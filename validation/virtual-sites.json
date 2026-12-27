@@ -1,0 +1,18 @@
+{
+ "note": "beads written as virtual sites, Barback against the published topology of the same molecule, using the published mapping",
+ "summary": {
+  "compared": 89,
+  "same": 89,
+  "sameWithSites": 20,
+  "sameWithNone": 69,
+  "different": 0,
+  "skipped": 1
+ },
+ "different": [],
+ "skipped": [
+  {
+   "id": "2T",
+   "why": "the published topology has 8 beads, Barback 6"
+  }
+ ]
+}

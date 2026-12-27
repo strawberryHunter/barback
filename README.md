@@ -44,7 +44,8 @@ network alone 87.8 %; together 88.3 %. They agree on 91 % of beads, and where th
 93.4 % of the time against 36.3 % where they do not — so the page marks the beads the two agree on.
 
 The written files were checked against the sources they came from: 88 of 90 index files hold exactly the
-groups of atoms the published ones do, and 130 topologies pass `gmx grompp` with no warning. The surfaces agree with `gmx sasa`
+groups of atoms the published ones do, 89 of 89 comparable topologies make exactly the virtual sites the
+published ones do, and 130 topologies pass `gmx grompp` with no warning. The surfaces agree with `gmx sasa`
 to 0.12 % (atoms) and 0.08 % (beads) over 154 structures. Numbers and how they were measured: [`validation/`](validation).
 
 **It is a first draft of a model, not a finished one.** A bead type that is one level off is common, and the
@@ -78,7 +79,7 @@ reads what it is handed and writes nothing.
 
 ```sh
 npm install
-npm test          # 164 tests; three of them read a PDF back and need a Python with
+npm test          # 168 tests; three of them read a PDF back and need a Python with
                   # pypdf: BARBACK_PYTHON=/path/to/python npm test
 npm run build     # the page, into dist/
 npm run build:node
@@ -89,8 +90,10 @@ The library of published models is built from the sources below with
 the mapping weights with `npx vite-node scripts/train_mapping.ts`, the free-energy fit with
 `npx vite-node scripts/fit_logp.ts`, and the network with `npx vite-node scripts/export_beads.ts` followed by
 `python scripts/train_types.py` (PyTorch; the weights ship as int8 and the browser runs them on its own).
-`npx vite-node scripts/benchmark.ts` writes the tables above, and `npx vite-node scripts/check_guide.ts`
-checks every sentence of the bead-type guide against the official interaction table.
+`npx vite-node scripts/benchmark.ts` writes the tables above, `npx vite-node scripts/check_guide.ts`
+checks every sentence of the bead-type guide against the official interaction table, and
+`npx vite-node scripts/check_sites.ts -- --sm <M3-Small-Molecules>` compares the virtual sites with the
+published topologies.
 
 ## What it is built on
 

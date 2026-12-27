@@ -50,7 +50,7 @@ const tests: [string, Record<string, number>][] = [
   ["another\nlibrary", external.summary],
 ];
 const bars: [string, string, ReturnType<typeof rgb>][] = [
-  ["mapping", "published beads found", ACCENT],
+  ["beads found", "published beads found", ACCENT],
   ["type", "same type for the published atoms", GREEN],
   ["+/-1 level", "at most one level apart", WARM],
 ];
