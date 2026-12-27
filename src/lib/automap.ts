@@ -40,6 +40,8 @@ export interface AutoMap {
   match: Match | null;
   /** probability of the whole mapping; 1 for a published model */
   coverProbability: number;
+  /** how many ways the heavy atoms can be cut into beads at all; 1 for a published model */
+  covers: number;
 }
 
 export interface Engine {
@@ -158,9 +160,9 @@ export function typeTile(chem: Chem, tile: Tile, charge: number, engine: Engine,
 export function autoMap(chem: Chem, engine: Engine, options: AutoMapOptions = {}): AutoMap {
   const matches = findPublished(chem, engine.molecules).filter((m) => !options.skip?.(engine.molecules.indexOf(m.molecule)));
   const match = matches[0] ?? null;
-  if (match?.sameHydrogens && !options.predict) return { beads: publishedMap(chem, match), origin: "published", match, coverProbability: 1 };
+  if (match?.sameHydrogens && !options.predict) return { beads: publishedMap(chem, match), origin: "published", match, coverProbability: 1, covers: 1 };
   const problem = mappingProblem(chem, engine.counts);
-  const { tiles, probability, coverProbability } = solve(problem, engine.weights);
+  const { tiles, probability, coverProbability, covers } = solve(problem, engine.weights);
   // beads in the order of their first own atom
   const order = tiles.map((_, i) => i).sort((a, b) => Math.min(...tiles[a].atoms) - Math.min(...tiles[b].atoms) || a - b);
   const sorted = order.map((i) => tiles[i]);
@@ -173,5 +175,5 @@ export function autoMap(chem: Chem, engine: Engine, options: AutoMapOptions = {}
     const centreOf = beadsOfRing(ring, sorted);
     if (centreOf.length >= 3) beads.push({ atoms: [], shared: [], w0: [], h0: [], type: "TC4", charge: 0, centreOf, votes: [], mappingProbability: 1 });
   }
-  return { beads, origin: "predicted", match, coverProbability };
+  return { beads, origin: "predicted", match, coverProbability, covers };
 }

@@ -208,9 +208,8 @@ export function prepare(raw: RawStructure, options: { slack?: number } = {}): Pr
       );
   } else {
     counts = atoms.map((a, i) => (a.el === "H" ? 0 : nbr[i].filter((j) => atoms[j].el === "H").length));
-    const bare = atoms.filter((a, i) => a.el !== "H" && !counts[i] && (VALENCE[a.el] ?? 0) > nbr[i].length).length;
+    // whether hydrogens are really missing is decided by the perception below, which knows the double bonds
     if (nH < heavyCount / 3) notes.push(`the file holds ${nH} hydrogens for ${heavyCount} other atoms: check that none are missing`);
-    else if (bare) notes.push(`${bare} atoms have no hydrogen although their valence leaves room for one`);
   }
   const out: InputMolecule[] = [];
   for (const members of components(nbr)) {

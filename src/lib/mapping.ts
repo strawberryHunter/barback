@@ -188,9 +188,16 @@ export function mappingProblem(chem: Chem, counts: TileCounts, tiles = allTiles(
 export const scores = (rows: readonly (readonly [number, number][])[], weights: ArrayLike<number>) => Float64Array.from(rows, (r) => r.reduce((t, [k, v]) => t + weights[k] * v, 0));
 
 /** The most probable mapping with the probability of each bead. */
-export function solve(p: Problem, weights: ArrayLike<number>): { tiles: Tile[]; probability: number[]; coverProbability: number } {
+export function solve(p: Problem, weights: ArrayLike<number>): { tiles: Tile[]; probability: number[]; coverProbability: number; covers: number } {
   const s = scores(p.rows, weights);
   const best = bestPath(p.lattice, s);
   const { logZ, p: prob } = marginals(p.lattice, s);
-  return { tiles: best.tiles.map((i) => p.tiles[i]), probability: best.tiles.map((i) => Math.min(1, prob[i])), coverProbability: Math.exp(best.score - logZ) };
+  // with every tile equally likely the sum over the lattice counts the mappings the molecule allows
+  const { logZ: logCount } = marginals(p.lattice, new Float64Array(p.rows.length));
+  return {
+    tiles: best.tiles.map((i) => p.tiles[i]),
+    probability: best.tiles.map((i) => Math.min(1, prob[i])),
+    coverProbability: Math.exp(best.score - logZ),
+    covers: Math.exp(logCount),
+  };
 }
