@@ -1,14 +1,14 @@
 /**
- * The files BeadLens writes: the mapping as .ndx and .map, the coarse-grained model as .itp and .gro.
+ * The files Barback writes: the mapping as .ndx and .map, the coarse-grained model as .itp and .gro.
  * Positions in the .itp and .gro are nanometre, as GROMACS wants them; everything handed in is Angstrom.
  *
  * Force constants are not fitted here. The ones written are the median of the 90 published Martini 3
  * small-molecule topologies (bonds 17000 kJ mol^-1 nm^-2, quartiles 5000 and 25000; improper dihedrals
  * 100 kJ mol^-1 rad^-2) and the standard 1000000 of a constraint line. Bond lengths and constraint lengths
  * come from the structure that was handed in. Angles and proper dihedrals are left out on purpose: they belong
- * to the distributions of the atomistic run, which BeadLens compares for you.
+ * to the distributions of the atomistic run, which Barback compares for you.
  */
-import { components, neighbours } from "./graph";
+import { bridges, components, neighbours, type Bond } from "./graph";
 import { beadBonds, beadPositions, beadWeights, distance, type Mapping } from "./geometry";
 import type { Chem } from "./perceive";
 
@@ -83,10 +83,27 @@ export function orderAround(group: readonly number[], positions: readonly (reado
     .map((x) => x.k);
 }
 
-/** The ring systems, as groups of beads: beads that hold ring atoms and are bonded to each other. */
+/**
+ * The ring systems, as groups of beads: beads that hold ring atoms and are held rigid together. Two such beads
+ * belong to one system when they share an atom or when an atom of one is bonded to an atom of the other inside a
+ * ring. A bond that lies in no ring is left out, so two rings joined by a single bond -- the two thiophenes of
+ * bithiophene, the base and the sugar of a nucleotide -- stay two systems that can turn against each other, as
+ * the published models write them.
+ */
 export function ringSystems(chem: Chem, beads: readonly Bead[]): number[][] {
   const inRing = beads.map((b) => b.atoms.some((a) => chem.ring[a] > 0));
-  const bonds = beadBonds(beads, chem.bonds).filter(([i, j]) => inRing[i] && inRing[j]);
+  const bridge = bridges(chem.nbr);
+  const owner = new Map<number, number[]>();
+  beads.forEach((b, k) => {
+    if (inRing[k]) for (const a of b.atoms) owner.set(a, [...(owner.get(a) ?? []), k]);
+  });
+  const bonds: Bond[] = [];
+  for (const list of owner.values()) for (const i of list) for (const j of list) if (i < j) bonds.push([i, j]);
+  for (const [a, b] of chem.bonds) {
+    if (bridge.has(a < b ? `${a}-${b}` : `${b}-${a}`)) continue;
+    // the two beads come from different atoms, so either order is possible
+    for (const i of owner.get(a) ?? []) for (const j of owner.get(b) ?? []) if (i !== j) bonds.push(i < j ? [i, j] : [j, i]);
+  }
   const nbr = neighbours(beads.length, bonds);
   const members = new Set(beads.flatMap((_, i) => (inRing[i] ? [i] : [])));
   return components(nbr, members).filter((group) => group.length > 1);
@@ -177,7 +194,7 @@ const fixed = (x: number, n = 3) => x.toFixed(n);
 export function writeNdx(input: WriteInput): string {
   const heavy = input.heavyNumbers ?? input.chem.atoms.map((_, i) => i + 1);
   // a bead without shared atoms lists each of its atoms once, as the published index files do
-  const out: string[] = [`; ${input.name}: atoms of each Martini 3 bead, written by BeadLens`];
+  const out: string[] = [`; ${input.name}: atoms of each Martini 3 bead, written by Barback`];
   input.beads.forEach((bead, k) => {
     if (!bead.atoms.length) return; // a site without atoms is built from other beads, not from atoms
     const scale = bead.shared.length ? 1 : 2;
@@ -206,7 +223,7 @@ export function writeMap(input: WriteInput): string {
   });
   const rows = [...beadOf.keys()].sort((a, b) => a - b).map((n) => `${n}\t${names[n - 1] ?? `A${n}`}\t${beadOf.get(n)!.join(" ")}`);
   return [
-    `; ${input.name}: atom to bead map, written by BeadLens`,
+    `; ${input.name}: atom to bead map, written by Barback`,
     "[ to ]",
     "martini",
     "",
@@ -222,7 +239,7 @@ export function writeMap(input: WriteInput): string {
 /** The coarse-grained structure as a .gro file (nanometre), one residue, box 5 nm around the molecule. */
 export function writeGro(input: WriteInput, positions: readonly (readonly number[])[]): string {
   const name = input.name.slice(0, 5);
-  const lines = [`${input.name} mapped to Martini 3 by BeadLens`, `${positions.length}`.padStart(5)];
+  const lines = [`${input.name} mapped to Martini 3 by Barback`, `${positions.length}`.padStart(5)];
   positions.forEach((p, k) => {
     const bead = beadName(input.beads[k], k, input.chem);
     lines.push(`${"1".padStart(5)}${name.padEnd(5)}${bead.slice(0, 5).padStart(5)}${`${k + 1}`.padStart(5)}${p.map((v) => (v / 10).toFixed(3).padStart(8)).join("")}`);
@@ -267,6 +284,17 @@ export function writeItp(input: WriteInput, positions: readonly (readonly number
     const frame = frames[s].filter((k) => !site.has(k));
     for (const k of group) mass.set(k, site.has(k) ? 0 : Math.round((100 * total) / frame.length) / 100);
   });
+  // a bead with no atoms of its own sits at the centre of geometry of the beads it marks, as the published
+  // models write the middle of a sugar or of a ring system: a virtual site of its own, without mass
+  const centres: [number, number[]][] = [];
+  beads.forEach((bead, k) => {
+    if (bead.atoms.length) return;
+    const from = bead.centreOf ?? [];
+    if (from.length >= 2) {
+      centres.push([k, [...from]]);
+      mass.set(k, 0);
+    } else notes.push(`${label(k)} holds no atoms and marks no other beads: it is written without a position and has to be placed by hand`);
+  });
   const atoms = beads.map((bead, k) => {
     const m = mass.get(k);
     return `${`${k + 1}`.padStart(4)}  ${bead.type.padEnd(6)} 1   ${name.padEnd(5)} ${label(k).padEnd(5)} ${`${k + 1}`.padStart(3)}  ${bead.charge.toFixed(1).padStart(5)}${m === undefined ? "" : `  ${m.toFixed(1).padStart(6)}`}`;
@@ -275,8 +303,12 @@ export function writeItp(input: WriteInput, positions: readonly (readonly number
   systems.forEach((group, s) => group.forEach((k) => inSystem.set(k, s)));
   const bonds: string[] = [];
   const constraints: string[] = [];
+  /** beads that something holds in place: a bond, a constraint, or a line that builds them from other beads */
+  const held = new Set<number>([...site.keys(), ...centres.map(([k]) => k)]);
   for (const [i, j] of beadBonds(beads, chem.bonds)) {
     if (site.has(i) || site.has(j)) continue; // a virtual site has no bonded terms
+    held.add(i);
+    held.add(j);
     const together = inSystem.get(i) !== undefined && inSystem.get(i) === inSystem.get(j);
     const line = `${`${i + 1}`.padStart(4)} ${`${j + 1}`.padStart(4)}   1   ${fixed(nm(i, j))}`;
     if (together) constraints.push(`${line} ${CONSTRAINT_K} ; mapped`);
@@ -297,6 +329,8 @@ export function writeItp(input: WriteInput, positions: readonly (readonly number
     for (const [i, j] of keep) {
       if (has(i, j) || `${i}-${j}` === drop || `${j}-${i}` === drop) continue;
       listed.add(`${i + 1}-${j + 1}`);
+      held.add(i);
+      held.add(j);
       constraints.push(`${`${i + 1}`.padStart(4)} ${`${j + 1}`.padStart(4)}   1   ${fixed(nm(i, j))} ${CONSTRAINT_K} ; ring ${s + 1}, mapped`);
     }
     if (flat) impropers.push(`${real.map((k) => `${k + 1}`.padStart(4)).join(" ")}   2   ${0}   ${IMPROPER_K} ; keeps ring ${s + 1} flat`);
@@ -310,7 +344,7 @@ export function writeItp(input: WriteInput, positions: readonly (readonly number
   const out: string[] = [
     `;;;;;; ${input.name.toUpperCase()}`,
     ";",
-    "; Martini 3 model written by BeadLens. Bead types and the mapping come from the published models of",
+    "; Martini 3 model written by Barback. Bead types and the mapping come from the published models of",
     "; similar molecules; lengths come from the structure you handed in. Check them before you use this.",
     ";",
     "; Angles and proper dihedrals are not written: take them from the distributions of your atomistic run.",
@@ -330,13 +364,19 @@ export function writeItp(input: WriteInput, positions: readonly (readonly number
   if (planar.length) out.push("[ virtual_sites3 ]", "; site from       funct a b", ...planar, "");
   const out3 = siteLines.filter((l) => !planar.includes(l));
   if (out3.length) out.push("[ virtual_sites3 ]", "; site from       funct a b c (3out)", ...out3, "");
-  const exclusions = systems.map((group) => group.map((k) => k + 1).join(" ")).filter((line) => line.includes(" "));
+  if (centres.length) out.push("[ virtual_sitesn ]", "; site funct from (funct 1 = centre of geometry)", ...centres.map(([k, from]) => `${`${k + 1}`.padStart(4)}   1   ${from.map((i) => `${i + 1}`.padStart(4)).join(" ")}`), "");
+  // GROMACS excludes the first bead of a line from every other bead on it, so a group of n needs n-1 lines
+  const exclusions: string[] = [];
+  for (const group of systems) for (let i = 0; i + 1 < group.length; i++) exclusions.push(group.slice(i).map((k) => k + 1).join(" "));
+  for (const [k, from] of centres) exclusions.push([k + 1, ...from.map((i) => i + 1)].join(" "));
   if (exclusions.length) out.push("[ exclusions ]", "; the beads of a ring system do not see each other", ...exclusions, "");
   if (constraints.length) notes.push("constraint lines carry no force constant: a number there is read as the B-state length in a free-energy run");
+  // a bead in no bond, no constraint and no virtual site would fly off, and grompp does not complain about it
+  if (beads.length > 1) for (let k = 0; k < beads.length; k++) if (!held.has(k)) notes.push(`nothing holds ${label(k)} in place: it is in no bond, no constraint and no virtual site`);
   return { text: `${out.join("\n")}\n`, notes };
 }
 
-/** Everything BeadLens knows about the molecule, for people who want to read it with a script. */
+/** Everything Barback knows about the molecule, for people who want to read it with a script. */
 export function writeJson(data: unknown): string {
   return `${JSON.stringify(data, null, 1)}\n`;
 }

@@ -99,6 +99,59 @@ describe("writers", () => {
     expect(() => virtualSite3([1, 1, 0], [0, 0, 0], [1, 0, 0], [2, 0, 0])).toThrow(/in a line/);
   });
 
+  it("keeps two rings joined by a single bond as two systems", () => {
+    // bithiophene-like: two five-rings, one bond between them; the published model turns one against the other
+    const chem = perceive({
+      atoms: Array.from({ length: 10 }, (_, i) => ({ el: i === 0 || i === 5 ? "S" : "C", nH: i === 0 || i === 5 ? 0 : 1 })),
+      bonds: [[0, 1], [1, 2], [2, 3], [3, 4], [0, 4], [5, 6], [6, 7], [7, 8], [8, 9], [5, 9], [4, 9]],
+    });
+    expect(chem.ring.filter((r) => r > 0)).toHaveLength(10);
+    // the first ring is listed backwards, so a ring bond joins a later bead to an earlier one
+    const beads: Bead[] = [
+      { atoms: [4], shared: [] }, { atoms: [2, 3], shared: [] }, { atoms: [0, 1], shared: [] },
+      { atoms: [5, 6], shared: [] }, { atoms: [7, 8], shared: [] }, { atoms: [9], shared: [] },
+    ].map((b) => ({ ...b, type: "TC5", charge: 0 }));
+    expect(ringSystems(chem, beads)).toEqual([[0, 1, 2], [3, 4, 5]]);
+  });
+
+  it("writes one exclusion line per bead of a system, as GROMACS reads them", () => {
+    // four beads in a ring system: the first bead of a line is excluded from the rest, so three lines are needed
+    const chem = perceive({
+      atoms: Array.from({ length: 8 }, () => ({ el: "C", nH: 1 })),
+      bonds: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [0, 7]],
+    });
+    const beads: Bead[] = [0, 2, 4, 6].map((a) => ({ atoms: [a, a + 1], shared: [], type: "TC5", charge: 0 }));
+    const positions: [number, number, number][] = [[0, 0, 0], [3, 0, 0], [3, 3, 0], [0, 3, 0]];
+    const { text } = writeItp({ name: "RING", chem, beads, hydrogens: chem.atoms.map(() => []) }, positions);
+    const lines = text.split("[ exclusions ]")[1].trim().split("\n").filter((l) => !l.startsWith(";"));
+    expect(lines).toEqual(["1 2 3 4", "2 3 4", "3 4"]);
+  });
+
+  it("writes a bead without atoms as a virtual site at the centre of the beads it marks", () => {
+    const { input, positions } = toluene();
+    const beads: Bead[] = [...input.beads, { atoms: [], shared: [], centreOf: [0, 1, 2], type: "TC4", charge: 0 }];
+    const all = [...positions, [0, 0, 0] as [number, number, number]];
+    const { text, notes } = writeItp({ ...input, beads }, all);
+    expect(text).toContain("[ virtual_sitesn ]");
+    expect(text.split("[ virtual_sitesn ]")[1].trim().split("\n")[1].trim()).toBe("5   1      1    2    3");
+    expect(text.split("\n").find((l) => l.trim().startsWith("5  TC4"))).toMatch(/\s0\.0\s*$/); // no mass of its own
+    expect(text.split("[ exclusions ]")[1]).toContain("5 1 2 3");
+    expect(notes.some((n) => n.includes("placed by hand"))).toBe(false);
+    // a bead that marks nothing cannot be placed, and the note says so
+    const lost = writeItp({ ...input, beads: [...input.beads, { atoms: [], shared: [], type: "TC4", charge: 0 }] }, all);
+    expect(lost.notes.some((n) => n.includes("placed by hand"))).toBe(true);
+  });
+
+  it("says when nothing holds a bead in place", () => {
+    const { input, positions } = toluene();
+    expect(writeItp(input, positions).notes.some((n) => n.includes("nothing holds"))).toBe(false);
+    // atom 0 joins the methyl bead to the ring; some published mappings leave an atom in no bead, and then
+    // the bead on the far side of it has no partner at all
+    const cut: Bead[] = input.beads.map((b, k) => (k === 0 ? { ...b, atoms: [1] } : b));
+    const { notes } = writeItp({ ...input, beads: cut }, positions);
+    expect(notes.filter((n) => n.includes("nothing holds"))).toEqual(["nothing holds C4 in place: it is in no bond, no constraint and no virtual site"]);
+  });
+
   it("writes a .gro in nanometre", () => {
     const { input, positions } = toluene();
     const gro = writeGro(input, positions);

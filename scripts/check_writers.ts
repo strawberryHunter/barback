@@ -27,9 +27,29 @@ function groups(text: string): number[][] {
   return out.map((g) => g.sort((a, b) => a - b));
 }
 
+/**
+ * Beads of a written topology that nothing holds in place: they are in no bond and no constraint, and they are
+ * not virtual sites. A bead like that flies off in the first step, and grompp does not complain about it.
+ */
+function looseBeads(itp: string): number[] {
+  // a topology may hold the same section more than once: planar and 3out virtual sites are written apart
+  const section = (name: string) =>
+    itp
+      .split(`[ ${name} ]`)
+      .slice(1)
+      .flatMap((part) => part.split("[")[0].split("\n").map((l) => l.split(";")[0].trim()).filter(Boolean).map((l) => l.split(/\s+/).map(Number)));
+  const held = new Set<number>();
+  for (const row of [...section("bonds"), ...section("constraints")]) held.add(row[0]), held.add(row[1]);
+  for (const row of [...section("virtual_sites3"), ...section("virtual_sitesn")]) held.add(row[0]);
+  const all = section("atoms").map((row) => row[0]);
+  // a molecule of one bead has nothing to hold it to
+  return all.length > 1 ? all.filter((k) => !held.has(k)) : [];
+}
+
 let same = 0;
 let checked = 0;
-for (let i = 1; i + 1 < args.length + 1; i += 2) {
+let loose = 0;
+for (let i = 1; i < args.length; i += args[i + 1]?.endsWith(".ndx") ? 2 : 1) {
   const file = args[i];
   const id = file.split("/").pop()!.split("_")[0].replace(/\.[a-z0-9]+$/i, "");
   const raw = readStructure(readFileSync(file, "utf8"), file.split("/").pop());
@@ -52,11 +72,16 @@ for (let i = 1; i + 1 < args.length + 1; i += 2) {
   const positions = beadPositions(mapped.beads, m.xyz, m.hydrogens, raw.atoms.map((a) => a.xyz));
   const ndx = writeNdx(input);
   const { text, notes } = writeItp(input, positions);
+  const free = looseBeads(text);
+  if (free.length) {
+    loose++;
+    console.log(`${id}: beads ${free.join(", ")} are in no bond, no constraint and no virtual site`);
+  }
   writeFileSync(`${folder}/${id}.itp`, text);
   writeFileSync(`${folder}/${id}.gro`, writeGro(input, positions));
   writeFileSync(`${folder}/${id}.ndx`, ndx);
   writeFileSync(`${folder}/${id}.map`, writeMap(input));
-  const published = args[i + 1] ? groups(readFileSync(args[i + 1], "utf8")) : null;
+  const published = args[i + 1]?.endsWith(".ndx") ? groups(readFileSync(args[i + 1], "utf8")) : null;
   if (published) {
     checked++;
     const mine = groups(ndx);
@@ -64,9 +89,9 @@ for (let i = 1; i + 1 < args.length + 1; i += 2) {
     if (equal) same++;
     else
       console.log(
-        `${id}: the index file differs\n  BeadLens  ${mine.map((g) => g.join(",")).join(" | ")}\n  published ${published.map((g) => g.join(",")).join(" | ")}`,
+        `${id}: the index file differs\n  Barback  ${mine.map((g) => g.join(",")).join(" | ")}\n  published ${published.map((g) => g.join(",")).join(" | ")}`,
       );
   }
   console.log(`${id}: ${mapped.origin}, ${mapped.beads.length} beads (${mapped.beads.map((b) => b.type).join(" ")})${notes.length ? `\n  ${notes.join("\n  ")}` : ""}`);
 }
-console.log(`${same} of ${checked} index files equal the published one; files are in ${folder}`);
+console.log(`${same} of ${checked} index files equal the published one; ${loose} topologies leave a bead unheld; files are in ${folder}`);
