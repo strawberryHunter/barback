@@ -21,7 +21,10 @@ export function crc32(data: Uint8Array): number {
 
 export interface ZipEntry {
   name: string;
-  text: string;
+  /** the file as text; leave it out and give bytes for anything that is not text */
+  text?: string;
+  /** the file as bytes, for a PDF or a picture */
+  bytes?: Uint8Array;
 }
 
 /** The entries as one zip file. Dates are set to a fixed time, so the same input gives the same bytes. */
@@ -33,7 +36,8 @@ export function zip(entries: readonly ZipEntry[]): Uint8Array {
   let offset = 0;
   for (const entry of entries) {
     const name = encoder.encode(entry.name);
-    const data = encoder.encode(entry.text);
+    if ((entry.text === undefined) === (entry.bytes === undefined)) throw new Error(`${entry.name}: give a zip entry either text or bytes, not both and not neither`);
+    const data = entry.bytes ?? encoder.encode(entry.text);
     const sum = crc32(data);
     const local = new Uint8Array(30 + name.length);
     const view = new DataView(local.buffer);

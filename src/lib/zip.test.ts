@@ -30,4 +30,13 @@ describe("zip", () => {
   it("refuses to write an empty zip", () => {
     expect(() => zip([])).toThrow(/at least one file/);
   });
+
+  it("holds bytes as they are and says when an entry has neither text nor bytes", () => {
+    const bytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0, 255, 128]);
+    const out = zip([{ name: "a.pdf", bytes }]);
+    const at = out.length - 22 - (46 + 5) - (30 + 5) - bytes.length;
+    expect([...out.slice(at + 30 + 5, at + 30 + 5 + bytes.length)]).toEqual([...bytes]);
+    expect(() => zip([{ name: "b.txt" }])).toThrow(/either text or bytes/);
+    expect(() => zip([{ name: "b.txt", text: "x", bytes }])).toThrow(/either text or bytes/);
+  });
 });

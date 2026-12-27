@@ -1,4 +1,4 @@
-import { AlertTriangle, Download, RefreshCw } from "lucide-react";
+import { AlertTriangle, Download, FileText, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Beads } from "./components/Beads";
 import { Landing } from "./components/Landing";
@@ -6,6 +6,7 @@ import { Structure } from "./components/Structure";
 import { TopBar } from "./components/TopBar";
 import { Button, Card, Formula, Pill, Stat } from "./components/ui";
 import type { Analysis } from "./lib/analyze";
+import { report } from "./lib/report";
 import { zip } from "./lib/zip";
 import { chartTheme, useTheme } from "./theme";
 import { analyzeFile, warmUp } from "./worker/client";
@@ -88,18 +89,23 @@ export default function App() {
   }, [run]);
 
   const molecule = analysis?.molecules[which] ?? null;
+  const stem = (molecule?.match?.id ?? molecule?.name ?? "molecule").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 20) || "molecule";
+  const paper = useCallback(() => {
+    if (!analysis) return;
+    download(`${stem}_martini3.pdf`, report(analysis, which) as BlobPart, "application/pdf");
+  }, [analysis, stem, which]);
   const everything = useCallback(() => {
     if (!analysis || !molecule?.files) return;
-    const stem = (molecule.match?.id ?? molecule.name ?? "molecule").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 20) || "molecule";
     const files = [
       { name: `${stem}/${stem}_mapping.ndx`, text: molecule.files.ndx },
       { name: `${stem}/${stem}_mapping.map`, text: molecule.files.map },
       { name: `${stem}/${stem}_cg.itp`, text: molecule.files.itp },
       { name: `${stem}/${stem}_cg.gro`, text: molecule.files.gro },
       { name: `${stem}/${stem}_beadlens.json`, text: `${JSON.stringify({ file: analysis.file, molecule: { ...molecule, files: undefined } }, null, 1)}\n` },
+      { name: `${stem}/${stem}_report.pdf`, bytes: report(analysis, which) },
     ];
     download(`${stem}_martini3.zip`, zip(files), "application/zip");
-  }, [analysis, molecule]);
+  }, [analysis, molecule, stem, which]);
 
   return (
     <div className="min-h-dvh">
@@ -136,6 +142,9 @@ export default function App() {
             <div className="flex-1" />
             <Button icon={<RefreshCw className="size-3.5" />} onClick={() => setAnalysis(null)}>
               Another file
+            </Button>
+            <Button icon={<FileText className="size-3.5" />} onClick={paper}>
+              Report (PDF)
             </Button>
             <Button variant="primary" icon={<Download className="size-3.5" />} onClick={everything} disabled={!molecule.files}>
               Download everything
