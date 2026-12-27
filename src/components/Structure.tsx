@@ -1,86 +1,355 @@
-/** The molecule as a drawing: the atoms and bonds of the file, with every bead laid over its atoms. */
-import { useMemo } from "react";
+/** The molecule as a drawing: the bonds and letters of chemistry, with each bead as a broad stroke over its atoms. */
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { MoleculeResult } from "../lib/analyze";
-import { closest, fit, project, springLayout, type Point } from "../lib/layout";
-import { splitType } from "../lib/typing";
-import type { ChartTheme } from "../theme";
-import { cx } from "./ui";
+import { familyColour, ELEMENT, OTHER_ELEMENT } from "../lib/colours";
+import {
+  depict,
+  thumb,
+  type Depiction,
+  type Letter,
+  type Thumb,
+} from "../lib/depict";
+import type { Point } from "../lib/layout";
+import type { Chem } from "../lib/perceive";
+import type { VirtualSite } from "../lib/writers";
+import { cx, FOCUS } from "./ui";
 
-/** A colour for each family of bead types, from the figure colours of the page. */
-export function familyColour(type: string, theme: ChartTheme): string {
-  const family = splitType(type).family;
-  const index = { P: 0, N: 2, C: 3, X: 6, Q: 7, D: 4 }[family as "P"] ?? 1;
-  return theme.series[index % theme.series.length];
+const path = (lines: readonly (readonly [Point, Point])[]) =>
+  lines
+    .map(
+      ([a, b]) =>
+        `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`,
+    )
+    .join("");
+
+/** The element, its hydrogens and its charge, each in the place the drawing gave it. */
+function Letters({
+  letters,
+  chem,
+  dark,
+  opacity,
+}: {
+  letters: readonly Letter[];
+  chem: Pick<Chem, "atoms">;
+  dark: boolean;
+  opacity?: (atom: number) => number;
+}) {
+  return (
+    <>
+      {letters.map((l, k) => (
+        <text
+          key={k}
+          x={l.at[0]}
+          y={l.at[1] + 0.35 * l.size}
+          textAnchor="middle"
+          fontSize={l.size}
+          fontWeight={600}
+          opacity={opacity?.(l.atom) ?? 1}
+          fill={
+            ELEMENT[chem.atoms[l.atom].el] ?? (dark ? "#b8c3b4" : OTHER_ELEMENT)
+          }
+        >
+          {l.text}
+        </text>
+      ))}
+    </>
+  );
 }
 
-const ELEMENT_COLOUR: Record<string, string> = { C: "#5b6273", N: "#2f6fd0", O: "#d2412f", S: "#c9a227", P: "#d4761f", F: "#2aa36b", Cl: "#36a05a", Br: "#9a5b2d", I: "#7b48b5" };
-
-export function Structure({ molecule, theme, selected, onSelect, size = 760 }: { molecule: MoleculeResult; theme: ChartTheme; selected: number | null; onSelect: (k: number | null) => void; size?: number }) {
-  const { points, radius, height } = useMemo(() => {
-    const flat = molecule.xyz.length === molecule.chem.atoms.length ? project(molecule.xyz) : springLayout(molecule.chem);
-    // a box with the shape of the molecule, so that no space is wasted around it
-    const wide = Math.max(...flat.map((q) => q[0])) - Math.min(...flat.map((q) => q[0]));
-    const tall = Math.max(...flat.map((q) => q[1])) - Math.min(...flat.map((q) => q[1]));
-    const box = Math.round(size * Math.min(0.85, Math.max(0.42, (tall + 1e-6) / (wide + 1e-6))));
-    const p = fit(flat, size, box, 44);
-    return { points: p, radius: Math.max(6, Math.min(14, closest(p) / 2.4)), height: box };
-  }, [molecule, size]);
-
-  const beadAt = (atoms: readonly number[]): Point => [
-    atoms.reduce((t, a) => t + points[a][0], 0) / atoms.length,
-    atoms.reduce((t, a) => t + points[a][1], 0) / atoms.length,
-  ];
-
+/** The broad stroke that marks out one bead, with its name written beside it. */
+function Bead({
+  d,
+  type,
+  shape,
+  label,
+  dark,
+  state,
+  onClick,
+}: {
+  d: Pick<Depiction, "atoms" | "reach" | "fontSize">;
+  type: string;
+  shape: readonly (readonly [number, number])[];
+  label: Point | null;
+  dark: boolean;
+  state: "on" | "off" | "plain";
+  onClick?: () => void;
+}) {
+  const colour = familyColour(type);
+  const lines = shape.map(([a, b]) => [d.atoms[a], d.atoms[b]] as const);
+  const dim = state === "off" ? 0.3 : 1;
   return (
-    <svg viewBox={`0 0 ${size} ${height}`} className="mx-auto block max-h-[58vh] w-full select-none" role="img" aria-label={`${molecule.name} with its Martini 3 beads`}>
-      <title>{`${molecule.name}: ${molecule.beads.length} beads`}</title>
-      {/* the beads: a soft disc over each of their atoms, joined by a thick line */}
-      {molecule.beads.map((bead, k) => {
-        if (!bead.atoms.length) return null;
-        const colour = familyColour(bead.type, theme);
-        const on = selected === null || selected === k;
-        return (
-          <g key={`bead-${k}`} opacity={on ? 1 : 0.25} onClick={() => onSelect(selected === k ? null : k)} className="cursor-pointer">
-            {bead.atoms.map((a) => (
-              <circle key={a} cx={points[a][0]} cy={points[a][1]} r={radius * (bead.shared.includes(a) ? 1.5 : 1.95)} fill={colour} opacity={bead.shared.includes(a) ? 0.16 : 0.26} />
-            ))}
-            {bead.atoms.flatMap((a, i) =>
-              bead.atoms.slice(i + 1).map((b) => (
-                <line key={`${a}-${b}`} x1={points[a][0]} y1={points[a][1]} x2={points[b][0]} y2={points[b][1]} stroke={colour} strokeWidth={radius * 3.7} strokeLinecap="round" opacity={0.2} />
-              )),
-            )}
-          </g>
-        );
-      })}
-      {/* the molecule itself */}
-      {molecule.chem.bonds.map(([i, j], k) => (
-        <line key={`bond-${k}`} x1={points[i][0]} y1={points[i][1]} x2={points[j][0]} y2={points[j][1]} stroke={theme.ink} strokeOpacity={0.55} strokeWidth={molecule.chem.order[k] > 1 ? 3.4 : 2} strokeLinecap="round" />
-      ))}
-      {molecule.chem.atoms.map((atom, i) => (
-        <g key={`atom-${i}`}>
-          <circle cx={points[i][0]} cy={points[i][1]} r={radius} fill={theme.surface} stroke={ELEMENT_COLOUR[atom.el] ?? theme.muted} strokeWidth={1.6} />
-          {atom.el !== "C" && (
-            <text x={points[i][0]} y={points[i][1] + radius * 0.37} textAnchor="middle" fontSize={radius * 1.15} fill={ELEMENT_COLOUR[atom.el] ?? theme.ink} fontWeight={600}>
-              {atom.el}
-            </text>
-          )}
-        </g>
-      ))}
-      {/* the name of each bead, at its centre */}
-      {molecule.beads.map((bead, k) => {
-        const where = bead.atoms.length ? beadAt(bead.atoms) : bead.centreOf?.length ? beadAt(bead.centreOf.flatMap((i) => molecule.beads[i].atoms)) : null;
-        if (!where) return null;
-        return (
-          <g key={`label-${k}`} opacity={selected === null || selected === k ? 1 : 0.3} onClick={() => onSelect(selected === k ? null : k)} className={cx("cursor-pointer")}>
-            <text x={where[0]} y={where[1] + 5} textAnchor="middle" fontSize={16} fontWeight={700} stroke={theme.surface} strokeWidth={4} strokeLinejoin="round" opacity={0.95}>
-              {bead.type}
-            </text>
-            <text x={where[0]} y={where[1] + 5} textAnchor="middle" fontSize={16} fontWeight={700} fill={familyColour(bead.type, theme)}>
-              {bead.type}
-            </text>
-          </g>
-        );
-      })}
+    <g className={onClick ? "cursor-pointer" : undefined} onClick={onClick}>
+      {lines.length > 0 && (
+        <path
+          d={path(lines)}
+          fill="none"
+          stroke={dark ? colour.fillDark : colour.fill}
+          strokeOpacity={(state === "on" ? 0.4 : 0.26) * dim}
+          strokeWidth={2 * d.reach}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+      {label && (
+        <text
+          x={label[0]}
+          y={label[1] + 0.35 * d.fontSize}
+          textAnchor="middle"
+          fontSize={d.fontSize}
+          fontWeight={700}
+          opacity={dim}
+          fill={dark ? colour.textDark : colour.text}
+        >
+          {type}
+        </text>
+      )}
+    </g>
+  );
+}
+
+/** How wide the drawing really is on the screen, so the letters come out the same size whatever the window. */
+function useWidth(fallback: number): [React.RefObject<HTMLDivElement>, number] {
+  const box = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(fallback);
+  useEffect(() => {
+    const element = box.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(([entry]) =>
+      setWidth(Math.max(240, Math.round(entry.contentRect.width))),
+    );
+    watch.observe(element);
+    return () => watch.disconnect();
+  }, []);
+  return [box, width];
+}
+
+export function Structure({
+  molecule,
+  dark,
+  selected,
+  onSelect,
+  width: given,
+  sites = [],
+}: {
+  molecule: Pick<MoleculeResult, "chem" | "beads" | "xyz" | "name" | "flat">;
+  dark: boolean;
+  selected?: number | null;
+  onSelect?: (k: number | null) => void;
+  width?: number;
+  sites?: readonly VirtualSite[];
+}) {
+  const [box, measured] = useWidth(given ?? 860);
+  const width = given ?? measured;
+  // the letters grow with the picture, so a wide screen gives a bigger drawing and not just a longer one
+  const d = useMemo(
+    () =>
+      depict(molecule, width, {
+        fontSize: Math.min(23, Math.max(13, width / 48)),
+      }),
+    [molecule, width],
+  );
+  const siteOf = new Map(sites.map((s) => [s.bead, s]));
+  return (
+    <div ref={box}>
+      <svg
+        viewBox={`0 0 ${d.width} ${d.height}`}
+        className="block w-full select-none"
+        role="img"
+        aria-label={`${molecule.name}: ${molecule.beads.length} Martini 3 beads over its atoms`}
+      >
+        {molecule.beads.map((bead, k) => (
+          <Bead
+            key={k}
+            d={d}
+            type={bead.type}
+            shape={d.shapes[k]}
+            label={d.labels[k]}
+            dark={dark}
+            state={
+              selected === null || selected === undefined
+                ? "plain"
+                : selected === k
+                  ? "on"
+                  : "off"
+            }
+            onClick={
+              onSelect ? () => onSelect(selected === k ? null : k) : undefined
+            }
+          />
+        ))}
+        {/* a bead whose place follows from others: a ring of dashes around its name, and lines to those others */}
+        {[...siteOf].map(([k, site]) => {
+          const at = d.labels[k] ?? d.centres[k];
+          if (!at) return null;
+          const colour = dark
+            ? familyColour(molecule.beads[k].type).fillDark
+            : familyColour(molecule.beads[k].type).fill;
+          const from = site.from
+            .map((j) => d.centres[j])
+            .filter((p): p is Point => !!p);
+          return (
+            <g
+              key={`site-${k}`}
+              opacity={
+                selected === null || selected === undefined || selected === k
+                  ? 0.75
+                  : 0.25
+              }
+            >
+              {selected === k &&
+                from.map((p, i) => (
+                  <line
+                    key={i}
+                    x1={at[0]}
+                    y1={at[1]}
+                    x2={p[0]}
+                    y2={p[1]}
+                    stroke={colour}
+                    strokeWidth={1}
+                    strokeDasharray="2 3"
+                  />
+                ))}
+              <circle
+                cx={at[0]}
+                cy={at[1]}
+                r={0.86 * d.fontSize}
+                fill="none"
+                stroke={colour}
+                strokeWidth={1.2}
+                strokeDasharray="3 3"
+              />
+            </g>
+          );
+        })}
+        <path
+          d={path(d.bonds.flat())}
+          fill="none"
+          stroke={dark ? "#dfe6da" : "#1b211a"}
+          strokeWidth={Math.max(1.1, 0.055 * d.fontSize * 2)}
+          strokeLinecap="round"
+        />
+        <Letters letters={d.letters} chem={molecule.chem} dark={dark} />
+      </svg>
+    </div>
+  );
+}
+
+/** One bead in its molecule, small: lines and letters only, with the bead marked. */
+export function BeadThumb({
+  chem,
+  flat,
+  atoms,
+  type,
+  dark,
+  width = 116,
+  height = 78,
+  className,
+}: {
+  chem: Chem;
+  flat: readonly Point[];
+  atoms: readonly number[];
+  type: string;
+  dark: boolean;
+  width?: number;
+  height?: number;
+  className?: string;
+}) {
+  const t: Thumb = useMemo(
+    () => thumb(chem, flat, atoms, { width, height }),
+    [chem, flat, atoms, width, height],
+  );
+  const colour = familyColour(type);
+  return (
+    <svg
+      viewBox={`0 0 ${t.width} ${t.height}`}
+      className={cx("block", className)}
+      aria-hidden="true"
+    >
+      {t.shape.length > 0 && (
+        <path
+          d={path(t.shape)}
+          fill="none"
+          stroke={dark ? colour.fillDark : colour.fill}
+          strokeOpacity={dark ? 0.36 : 0.42}
+          strokeWidth={2 * t.reach}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+      <path
+        d={path(t.bonds)}
+        fill="none"
+        stroke={dark ? "#dfe6da" : "#1b211a"}
+        strokeWidth={1.1}
+        strokeLinecap="round"
+      />
+      <Letters letters={t.letters} chem={chem} dark={dark} />
     </svg>
   );
 }
+
+/** A whole molecule, small, with every bead in its family colour: the thumbnails of the opened files and of a mapping. */
+export function MoleculeThumb({
+  molecule,
+  dark,
+  width = 120,
+  height = 76,
+  className,
+  title,
+}: {
+  molecule: Pick<MoleculeResult, "chem" | "beads" | "xyz" | "flat">;
+  dark: boolean;
+  width?: number;
+  height?: number;
+  className?: string;
+  title?: string;
+}) {
+  const d = useMemo(
+    () =>
+      depict(molecule, width, {
+        low: height / width,
+        high: height / width,
+        labels: false,
+      }),
+    [molecule, width, height],
+  );
+  return (
+    <svg
+      viewBox={`0 0 ${d.width} ${d.height}`}
+      className={cx("block", className)}
+      role={title ? "img" : "presentation"}
+      aria-label={title}
+    >
+      {molecule.beads.map((bead, k) =>
+        d.shapes[k].length ? (
+          <path
+            key={k}
+            d={path(
+              d.shapes[k].map(([a, b]) => [d.atoms[a], d.atoms[b]] as const),
+            )}
+            fill="none"
+            stroke={
+              dark
+                ? familyColour(bead.type).fillDark
+                : familyColour(bead.type).fill
+            }
+            strokeOpacity={dark ? 0.36 : 0.42}
+            strokeWidth={2 * d.reach}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        ) : null,
+      )}
+      <path
+        d={path(d.bonds.flat())}
+        fill="none"
+        stroke={dark ? "#dfe6da" : "#1b211a"}
+        strokeWidth={1.1}
+        strokeLinecap="round"
+      />
+      <Letters letters={d.letters} chem={molecule.chem} dark={dark} />
+    </svg>
+  );
+}
+
+export { FOCUS };

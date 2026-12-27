@@ -4,23 +4,25 @@ export function cx(...classes: (string | false | null | undefined)[]): string {
   return classes.filter(Boolean).join(" ");
 }
 
+export const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-paper";
+
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "secondary" | "ghost";
-  size?: "sm" | "md" | "lg";
+  variant?: "primary" | "plain" | "quiet";
+  size?: "sm" | "md";
   icon?: ReactNode;
 };
 
-export function Button({ variant = "secondary", size = "md", icon, className, children, ...rest }: ButtonProps) {
+export function Button({ variant = "plain", size = "md", icon, className, children, ...rest }: ButtonProps) {
   return (
     <button
       type="button"
       className={cx(
-        "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl font-medium transition-all",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:pointer-events-none disabled:opacity-40",
-        size === "sm" ? "h-8 px-2.5 text-[13px]" : size === "lg" ? "h-11 px-5 text-[15px]" : "h-9 px-3.5 text-sm",
-        variant === "primary" && "bg-accent text-white shadow-sm shadow-accent/30 hover:brightness-110",
-        variant === "secondary" && "border border-line bg-surface text-ink hover:border-muted/40 hover:bg-raised",
-        variant === "ghost" && "text-muted hover:bg-raised hover:text-ink",
+        "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-colors disabled:pointer-events-none disabled:opacity-40",
+        FOCUS,
+        size === "sm" ? "h-8 px-2.5 text-[13px]" : "h-9 px-3 text-sm",
+        variant === "primary" && "bg-accent text-on-accent hover:brightness-95",
+        variant === "plain" && "border border-line bg-paper text-ink hover:bg-raised",
+        variant === "quiet" && "text-muted hover:bg-raised hover:text-ink",
         className,
       )}
       {...rest}
@@ -33,40 +35,31 @@ export function Button({ variant = "secondary", size = "md", icon, className, ch
 
 export function IconButton({ label, className, children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
   return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      className={cx(
-        "inline-grid size-8 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-ink",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40",
-        className,
-      )}
-      {...rest}
-    >
+    <button type="button" aria-label={label} title={label} className={cx("inline-grid size-8 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-ink", FOCUS, className)} {...rest}>
       {children}
     </button>
   );
 }
 
-export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cx("rounded-2xl border border-line bg-surface shadow-soft", className)}>{children}</div>;
-}
-
-/** A short piece of text above a number, as in the strip of results. */
-export function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
+/** A panel with a heading; the heading is a real heading, not a label in capitals. */
+export function Panel({ title, action, className, children }: { title?: string; action?: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <div className="px-4 py-3" title={hint}>
-      <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{label}</div>
-      <div className="mt-0.5 text-[15px] font-semibold tabular-nums text-ink">{value}</div>
-    </div>
+    <section className={cx("rounded-xl border border-line bg-paper", className)}>
+      {title && (
+        <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
+          <h2 className="text-[13px] font-semibold text-ink">{title}</h2>
+          {action}
+        </header>
+      )}
+      {children}
+    </section>
   );
 }
 
 /** A molecular formula with the numbers set low, so C18H24O2 cannot be read as C18H2402. */
-export function Formula({ text }: { text: string }) {
+export function Formula({ text, className }: { text: string; className?: string }) {
   return (
-    <span className="font-mono text-[13px] text-muted">
+    <span className={cx("text-[13px] text-muted", className)}>
       {text.split(/(\d+)/).map((part, i) =>
         /^\d+$/.test(part) ? (
           <sub key={i} className="text-[10px]">
@@ -80,13 +73,13 @@ export function Formula({ text }: { text: string }) {
   );
 }
 
-export function Pill({ children, tone = "plain" }: { children: ReactNode; tone?: "plain" | "ok" | "warn" }) {
+export function Pill({ children, tone = "plain" }: { children: ReactNode; tone?: "plain" | "accent" | "warn" }) {
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-px text-[11.5px] font-medium",
-        tone === "ok" && "border-ok/30 bg-ok/10 text-ok",
-        tone === "warn" && "border-warn/30 bg-warn/10 text-warn",
+        "inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-px text-[11.5px]",
+        tone === "accent" && "border-accent/40 bg-accent/10 text-accent",
+        tone === "warn" && "border-warn/40 bg-warn/10 text-warn",
         tone === "plain" && "border-line text-muted",
       )}
     >

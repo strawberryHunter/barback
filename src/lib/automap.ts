@@ -1,10 +1,13 @@
 /** One call from a molecule to its Martini 3 beads: published model when there is one, otherwise mapping and types by example. */
+import netFile from "../data/typenet.json";
 import weightFile from "../data/weights.json";
 import { isomorphism } from "./graph";
+import { marginals } from "./lattice";
 import type { LibraryMolecule } from "./library";
-import { FEATURES, mappingProblem, sampleOf, solve, TileCounts } from "./mapping";
+import { FEATURES, mappingProblem, rankMappings, sampleOf, scores, solve, TileCounts } from "./mapping";
 import type { Chem } from "./perceive";
-import { atomLabels, type Tile } from "./tiles";
+import { atomLabels, tileId, type Tile } from "./tiles";
+import { beadGraph, netTypes, readTypeNet, type TypeNet, type TypeNetFile } from "./typenet";
 import { beadProfile, splitType, typedBeads, voteTypes, type TypedBead, type Vote } from "./typing";
 
 export interface BeadChoice {
@@ -20,6 +23,8 @@ export interface BeadChoice {
   charge: number;
   /** beads (numbers in this list) whose centre is the position, for a bead without atoms */
   centreOf: number[];
+  /** the published topology writes this bead as a virtual site (published models only) */
+  site?: boolean;
   /** how the type was chosen, best first; empty for a published model */
   votes: Vote[];
   /** probability of this group of atoms among all mappings of the molecule; 1 for a published model */
@@ -49,6 +54,8 @@ export interface Engine {
   counts: TileCounts;
   weights: Float64Array;
   typed: TypedBead[];
+  /** the second opinion on bead types; without it the similar beads decide alone */
+  net: TypeNet | null;
 }
 
 export function createEngine(molecules: readonly LibraryMolecule[]): Engine {
@@ -59,7 +66,7 @@ export function createEngine(molecules: readonly LibraryMolecule[]): Engine {
     if (!(f in table)) throw new Error(`src/data/weights.json has no weight for "${f}": run scripts/train_mapping.ts -- --write`);
     return table[f];
   });
-  return { molecules, counts, weights, typed: typedBeads(molecules) };
+  return { molecules, counts, weights, typed: typedBeads(molecules), net: readTypeNet(netFile as unknown as TypeNetFile) };
 }
 
 /** Published models of this molecule: same atoms, bonds and hydrogens first, then the same skeleton with other hydrogens. */
@@ -136,7 +143,7 @@ export function publishedMap(chem: Chem, match: Match): BeadChoice[] {
   return molecule.beads.map((b, k) => {
     let centreOf: number[] = [];
     if (!b.atoms.length) centreOf = b.centreOf.length ? b.centreOf : rings.length ? beadsOfRing(rings.shift()!, tiles) : [];
-    return { ...tiles[k], w0: own(b.w0), h0: own(b.h0), type: b.type, charge: charges[k], centreOf, votes: [], mappingProbability: 1 };
+    return { ...tiles[k], w0: own(b.w0), h0: own(b.h0), type: b.type, charge: charges[k], centreOf, site: b.site, votes: [], mappingProbability: 1 };
   });
 }
 
@@ -147,14 +154,47 @@ export interface AutoMapOptions {
   predict?: boolean;
 }
 
+/**
+ * The types that fit a bead, the best first: the mean of two answers, the votes of the published beads that look like it
+ * and the types the network gives it. Only Q and D beads carry a charge.
+ */
 export function typeTile(chem: Chem, tile: Tile, charge: number, engine: Engine, skip?: (molecule: number) => boolean): Vote[] {
   const profile = { ...beadProfile(chem, tile), charge };
   const votes = voteTypes(profile, engine.typed, undefined, skip);
-  // only Q and D beads carry a charge
   const fits = votes.filter((v) => ["Q", "D"].includes(splitType(v.type).family) === (charge !== 0));
   const list = fits.length ? fits : votes;
   const total = list.reduce((t, v) => t + v.part, 0);
-  return list.map((v) => ({ ...v, part: v.part / total }));
+  const similar = list.map((v) => ({ ...v, part: v.part / total }));
+  if (!engine.net) return similar;
+  const { types } = engine.net;
+  const answer = new Map(Array.from(netTypes(engine.net, beadGraph(chem, tile, charge)), (p, i) => [types[i], p]));
+  const both = similar.map((v) => {
+    const byNetwork = answer.get(v.type) ?? 0;
+    answer.delete(v.type);
+    return { ...v, part: (v.part + byNetwork) / 2, bySimilar: v.part, byNetwork };
+  });
+  // a type that none of the beads left in the vote has, in the tests that leave molecules out
+  for (const [type, byNetwork] of answer) if (byNetwork > 0) both.push({ type, part: byNetwork / 2, bySimilar: 0, byNetwork, beads: [] });
+  return both.sort((a, b) => b.part - a.part);
+}
+
+/**
+ * The beads for a set of tiles, in the order of their first atom: charge, type by vote, and a site at the centre of
+ * every sugar ring. `probability` is that of each tile, `typeOf` gives the votes for a tile with its charge.
+ */
+export function beadsOfTiles(chem: Chem, tiles: readonly Tile[], probability: readonly number[], typeOf: (tile: Tile, charge: number) => Vote[]): BeadChoice[] {
+  const order = tiles.map((_, i) => i).sort((a, b) => Math.min(...tiles[a].atoms) - Math.min(...tiles[b].atoms) || a - b);
+  const sorted = order.map((i) => tiles[i]);
+  const charges = beadCharges(chem, sorted);
+  const beads: BeadChoice[] = sorted.map((t, k) => {
+    const votes = typeOf(t, charges[k]);
+    return { ...t, w0: [], h0: [], type: votes[0].type, charge: charges[k], centreOf: [], votes, mappingProbability: probability[order[k]] };
+  });
+  for (const ring of sugarRings(chem)) {
+    const centreOf = beadsOfRing(ring, sorted);
+    if (centreOf.length >= 3) beads.push({ atoms: [], shared: [], w0: [], h0: [], type: "TC4", charge: 0, centreOf, votes: [], mappingProbability: 1 });
+  }
+  return beads;
 }
 
 export function autoMap(chem: Chem, engine: Engine, options: AutoMapOptions = {}): AutoMap {
@@ -163,17 +203,34 @@ export function autoMap(chem: Chem, engine: Engine, options: AutoMapOptions = {}
   if (match?.sameHydrogens && !options.predict) return { beads: publishedMap(chem, match), origin: "published", match, coverProbability: 1, covers: 1 };
   const problem = mappingProblem(chem, engine.counts);
   const { tiles, probability, coverProbability, covers } = solve(problem, engine.weights);
-  // beads in the order of their first own atom
-  const order = tiles.map((_, i) => i).sort((a, b) => Math.min(...tiles[a].atoms) - Math.min(...tiles[b].atoms) || a - b);
-  const sorted = order.map((i) => tiles[i]);
-  const charges = beadCharges(chem, sorted);
-  const beads: BeadChoice[] = sorted.map((t, k) => {
-    const votes = typeTile(chem, t, charges[k], engine, options.skip);
-    return { ...t, w0: [], h0: [], type: votes[0].type, charge: charges[k], centreOf: [], votes, mappingProbability: probability[order[k]] };
-  });
-  for (const ring of sugarRings(chem)) {
-    const centreOf = beadsOfRing(ring, sorted);
-    if (centreOf.length >= 3) beads.push({ atoms: [], shared: [], w0: [], h0: [], type: "TC4", charge: 0, centreOf, votes: [], mappingProbability: 1 });
-  }
-  return { beads, origin: "predicted", match, coverProbability, covers };
+  return { beads: beadsOfTiles(chem, tiles, probability, (t, charge) => typeTile(chem, t, charge, engine, options.skip)), origin: "predicted", match, coverProbability, covers };
+}
+
+export interface RankedMap {
+  beads: BeadChoice[];
+  /** probability of the mapping among all the molecule allows, with the ones its symmetry makes of it */
+  probability: number;
+}
+
+/** The most probable mappings of a molecule with their bead types, the best first, whether or not a model is published. */
+export function rankedMaps(chem: Chem, engine: Engine, wanted = 6): { maps: RankedMap[]; covers: number } {
+  const problem = mappingProblem(chem, engine.counts);
+  const { p } = marginals(problem.lattice, scores(problem.rows, engine.weights));
+  const at = new Map(problem.tiles.map((t, i) => [t, i]));
+  const { logZ } = marginals(problem.lattice, new Float64Array(problem.rows.length));
+  // the likely mappings have most of their beads in common, and typing a bead is what takes the time
+  const votes = new Map<string, Vote[]>();
+  const typeOf = (tile: Tile, charge: number) => {
+    const key = `${tileId(tile)}/${charge}`;
+    const known = votes.get(key) ?? typeTile(chem, tile, charge, engine);
+    votes.set(key, known);
+    return known;
+  };
+  return {
+    maps: rankMappings(chem, problem, engine.weights, wanted).map(({ tiles, probability }) => ({
+      beads: beadsOfTiles(chem, tiles, tiles.map((t) => Math.min(1, p[at.get(t)!])), typeOf),
+      probability,
+    })),
+    covers: Math.exp(logZ),
+  };
 }

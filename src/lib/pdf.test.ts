@@ -29,6 +29,14 @@ describe("pdf", () => {
     expect(text).toContain("(a \\(b\\) \\\\ c -> d \\262 \\267)");
   });
 
+  it("writes the signs a report uses as WinAnsi, never as a question mark", () => {
+    const page = new Page(100, 100);
+    page.text(1, 1, "O\u2212 7.56 \u00b1 0.67 cut\u2026");
+    const text = Buffer.from(pdf([page])).toString("latin1");
+    expect(text).toContain("(O- 7.56 \\261 0.67 cut\\205)");
+    expect(text).not.toContain("?");
+  });
+
   it("measures text so that centring works", () => {
     expect(textWidth("iii", 10)).toBeLessThan(textWidth("WWW", 10));
     expect(textWidth("", 10)).toBe(0);

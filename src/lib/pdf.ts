@@ -19,7 +19,7 @@ const BLACK = rgb(0, 0, 0);
 export type Font = "Helvetica" | "Helvetica-Bold" | "Courier";
 
 /** Widths of the Helvetica glyphs (1/1000 em) for the characters a report uses; enough to centre text. */
-const WIDTH: Record<string, number> = { " ": 278, "!": 278, '"': 355, "#": 556, $: 556, "%": 889, "&": 667, "'": 191, "(": 333, ")": 333, "*": 389, "+": 584, ",": 278, "-": 333, ".": 278, "/": 278, ":": 278, ";": 278, "<": 584, "=": 584, ">": 584, "?": 556, "@": 1015, "[": 278, "\\": 278, "]": 278, "^": 469, _: 556, "`": 333, "{": 334, "|": 260, "}": 334, "~": 584, "·": 333, "×": 584, "²": 333, "→": 1000, "±": 584, "°": 400, Å: 667, "≈": 549 };
+const WIDTH: Record<string, number> = { " ": 278, "!": 278, '"': 355, "#": 556, $: 556, "%": 889, "&": 667, "'": 191, "(": 333, ")": 333, "*": 389, "+": 584, ",": 278, "-": 333, ".": 278, "/": 278, ":": 278, ";": 278, "<": 584, "=": 584, ">": 584, "?": 556, "@": 1015, "[": 278, "\\": 278, "]": 278, "^": 469, _: 556, "`": 333, "{": 334, "|": 260, "}": 334, "~": 584, "·": 333, "×": 584, "²": 333, "→": 1000, "±": 584, "°": 400, Å: 667, "≈": 549, "…": 1000, "−": 333 };
 
 export function textWidth(text: string, size: number, font: Font = "Helvetica"): number {
   if (font === "Courier") return (text.length * 600 * size) / 1000;
@@ -36,7 +36,8 @@ export function textWidth(text: string, size: number, font: Font = "Helvetica"):
 
 /** Turns the characters a PDF string cannot hold into ones it can. */
 function pdfString(text: string): string {
-  const replace: Record<string, string> = { "→": "->", "·": "\\267", "×": "x", "²": "\\262", "±": "+/-", "≈": "~", Å: "A", "–": "-", "—": "-", "“": '"', "”": '"', "’": "'" };
+  // the escapes are WinAnsi octal codes: 267 middle dot, 262 superscript two, 261 plus-minus, 205 ellipsis
+  const replace: Record<string, string> = { "→": "->", "·": "\\267", "×": "x", "²": "\\262", "±": "\\261", "≈": "~", Å: "A", "–": "-", "—": "-", "−": "-", "“": '"', "”": '"', "’": "'", "…": "\\205" };
   // the table already holds PDF escapes, so a character is escaped before it is looked up, never after
   return [...text]
     .map((c) => replace[c] ?? (/[()\\]/.test(c) ? `\\${c}` : c.charCodeAt(0) > 255 ? "?" : c))
@@ -81,6 +82,18 @@ export class Page {
         `${(x - r).toFixed(2)} ${(y - k).toFixed(2)} ${(x - k).toFixed(2)} ${(y - r).toFixed(2)} ${x.toFixed(2)} ${(y - r).toFixed(2)} c ` +
         `${(x + k).toFixed(2)} ${(y - r).toFixed(2)} ${(x + r).toFixed(2)} ${(y - k).toFixed(2)} ${(x + r).toFixed(2)} ${y.toFixed(2)} c ` +
         `${fill && stroke ? "B" : fill ? "f" : "S"}${opacity < 1 ? " /GS100 gs" : ""}`,
+    );
+    return this;
+  }
+
+  /** Several line segments in one stroke, with round ends and corners, as a bead's shape is drawn. */
+  path(lines: readonly (readonly [readonly [number, number], readonly [number, number]])[], width: number, colour: Rgb, opacity = 1) {
+    if (!lines.length) return this;
+    this.colour(colour, true);
+    const at = ([x, y]: readonly [number, number]) => `${x.toFixed(2)} ${y.toFixed(2)}`;
+    this.parts.push(
+      `${opacity < 1 ? `/GS${Math.round(opacity * 100)} gs ` : ""}1 J 1 j ${width.toFixed(2)} w ` +
+        `${lines.map(([a, b]) => `${at(a)} m ${at(b)} l`).join(" ")} S 0 J 0 j${opacity < 1 ? " /GS100 gs" : ""}`,
     );
     return this;
   }

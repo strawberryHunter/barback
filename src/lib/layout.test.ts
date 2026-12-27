@@ -18,6 +18,14 @@ describe("layout", () => {
     expect(diagonal).toBeCloseTo(2 * Math.SQRT2, 6);
   });
 
+  it("keeps a straight molecule at its length", () => {
+    for (const d of [[1, 1, 1], [1, 0, 0], [0, 0, 1], [0.2, -3, 1]]) {
+      const p = project([0, 1, 2.5].map((t) => d.map((x) => t * x)));
+      expect(Math.hypot(p[0][0] - p[2][0], p[0][1] - p[2][1])).toBeCloseTo(2.5 * Math.hypot(...d), 6);
+      expect(p.every((q) => Math.abs(q[1]) < 1e-6)).toBe(true);
+    }
+  });
+
   it("draws a ring from its bonds alone, with every bond about the same length", () => {
     const chem = perceive({
       atoms: Array.from({ length: 6 }, () => ({ el: "C", nH: 1 })),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bestPath, buildLattice, marginals } from "./lattice";
+import { bestPath, bestPaths, buildLattice, marginals } from "./lattice";
 import { library } from "./library";
 import { perceive } from "./perceive";
 import { allTiles, tileId, type Tile } from "./tiles";
@@ -48,6 +48,28 @@ describe("lattice", () => {
       expect(logZ, id).toBeCloseTo(Math.log(z), 8);
       tiles.forEach((_, i) => expect(p[i]).toBeCloseTo(all.filter((s) => s.includes(i)).reduce((t, s) => t + Math.exp(value(s)), 0) / z, 8));
     }
+  });
+  it("lists the best covers in order, each once, as brute force ranks them", () => {
+    for (const id of ["TOLU", "BENZ", "IMID", "ACAC"]) {
+      const c = pick(id);
+      const tiles = allTiles(c, 4);
+      const score = tiles.map((_, i) => Math.sin(i * 12.9898) * 2 - 1);
+      const value = (s: number[]) => s.reduce((t, i) => t + score[i], 0);
+      const all = bruteForce(c.atoms.length, tiles).map(value).sort((a, b) => b - a);
+      const l = buildLattice(c, tiles)!;
+      for (const k of [1, 7, 50]) {
+        const paths = bestPaths(l, score, k);
+        expect(paths.length, `${id} ${k}`).toBe(Math.min(k, all.length));
+        paths.forEach((path, i) => {
+          expect(path.score, `${id} ${k} ${i}`).toBeCloseTo(all[i], 9);
+          expect(value(path.tiles)).toBeCloseTo(path.score, 9);
+        });
+        expect(new Set(paths.map((path) => [...path.tiles].sort((a, b) => a - b).join())).size).toBe(paths.length);
+      }
+      // asked for more than there are, it gives them all
+      expect(bestPaths(l, score, all.length + 5).length).toBe(all.length);
+    }
+    expect(() => bestPaths(buildLattice(pick("ETA"), allTiles(pick("ETA"), 4))!, new Float64Array(99), 0)).toThrow("best 0 covers");
   });
   it("returns null when an atom cannot be covered", () => {
     const c = perceive({ atoms: [{ el: "C", nH: 3 }, { el: "C", nH: 3 }], bonds: [[0, 1]] });

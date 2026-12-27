@@ -15,8 +15,9 @@ What is taken from each source: the atoms and bonds of every molecule, which ato
 types, and — for the metabolites — the simulated transfer free energies, the measured log P values and the
 published surfaces. No force-field code and no simulation output is redistributed.
 
-`public/example/ENAPH.pdb`, the example molecule the page opens with, is the atomistic 1-ethylnaphthalene
-structure from M3-Small-Molecules (Apache-2.0, same commit as above).
+`public/example/ENAPH.pdb` is the atomistic 1-ethylnaphthalene structure from M3-Small-Molecules (Apache-2.0,
+same commit as above). The other examples -- `ibuprofen.pdb`, `caffeine.pdb` and `ATP.pdb` -- were built for
+Barback from their SMILES with RDKit 2026.09.3 and relaxed with MMFF94.
 
 ## Libraries
 
@@ -25,7 +26,7 @@ structure from M3-Small-Molecules (Apache-2.0, same commit as above).
 | react, react-dom | MIT | the page |
 | tailwindcss, postcss, autoprefixer | MIT | its styling |
 | lucide-react | ISC | its icons |
-| @fontsource-variable/inter | OFL-1.1 | its typeface |
+| @fontsource-variable/atkinson-hyperlegible-next | OFL-1.1 | its typeface, drawn so that letters and figures cannot be mistaken for each other (C1 against Cl) |
 | vite, @vitejs/plugin-react, vite-node, vitest | MIT | building and testing |
 | typescript | Apache-2.0 | the language |
 | mp4-muxer | MIT | the MP4 container the film is written into |

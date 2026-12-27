@@ -1,8 +1,8 @@
-/** The page's side of the worker: one worker, one promise per file. */
-import type { Analysis } from "../lib/analyze";
-import type { FilmRequest, FilmResponse, Request, Response } from "./protocol";
+/** The page's side of the worker: one worker, one promise per request. */
+import type { Analysis, Choice } from "../lib/analyze";
+import type { Answer, FilmRequest, FilmResponse, Request, Response, Sketch } from "./protocol";
 
-type Waiting = { resolve: (a: Analysis) => void; reject: (e: Error) => void };
+type Waiting = { resolve: (a: Answer) => void; reject: (e: Error) => void };
 
 let worker: Worker | null = null;
 let next = 1;
@@ -15,7 +15,7 @@ function start(): Worker {
     const entry = waiting.get(event.data.id);
     if (!entry) return;
     waiting.delete(event.data.id);
-    if (event.data.ok) entry.resolve(event.data.analysis);
+    if (event.data.ok) entry.resolve(event.data.answer);
     else entry.reject(new Error(event.data.message));
   };
   worker.onerror = (event) => {
@@ -28,24 +28,51 @@ function start(): Worker {
   return worker;
 }
 
-function send(request: Omit<Request, "id">): Promise<Analysis> {
+/** A request without its id, one kind at a time: `Omit` on a union would lose the kinds. */
+type Asked = Request extends infer R ? (R extends { id: number } ? Omit<R, "id"> : never) : never;
+
+function send(request: Asked): Promise<Answer> {
   const id = next++;
   const w = start();
-  return new Promise<Analysis>((resolve, reject) => {
+  return new Promise<Answer>((resolve, reject) => {
     waiting.set(id, { resolve, reject });
-    w.postMessage({ ...request, id } satisfies Request);
+    w.postMessage({ ...request, id } as Request);
   });
+}
+
+/** What an answer must be for the caller to use it; a different kind means the worker and the page disagree. */
+function expect<K extends Answer["kind"]>(answer: Answer, kind: K): Extract<Answer, { kind: K }> {
+  if (answer.kind !== kind) throw new Error(`the worker answered "${answer.kind}" where "${kind}" was asked for`);
+  return answer as Extract<Answer, { kind: K }>;
 }
 
 /** Builds the published models in the worker, so the first file is answered at once. */
 export function warmUp(): void {
-  void send({ text: "", filename: "" }).catch(() => {
+  void send({ kind: "warm" }).catch(() => {
     // the worker reports its trouble when a real file is handed in
   });
 }
 
-export function analyzeFile(text: string, filename: string, predict = false): Promise<Analysis> {
-  return send({ text, filename, predict });
+export async function analyzeFile(text: string, filename: string, options: { alternatives?: number; choices?: Record<number, Choice> } = {}): Promise<Analysis> {
+  return expect(await send({ kind: "file", text, filename, ...options }), "analysis").analysis;
+}
+
+export async function analyzeModel(key: string, choices?: Record<number, Choice>): Promise<Analysis> {
+  return expect(await send({ kind: "model", key, choices }), "analysis").analysis;
+}
+
+export async function askCatalogue(): Promise<{ models: Extract<Answer, { kind: "catalogue" }>["models"]; counts: Record<string, number> }> {
+  const { models, counts } = expect(await send({ kind: "catalogue" }), "catalogue");
+  return { models, counts };
+}
+
+export async function askExamples(of: string, sketches = 12): Promise<Extract<Answer, { kind: "examples" }>> {
+  return expect(await send({ kind: "examples", of, sketches }), "examples");
+}
+
+export async function askSketches(keys: string[]): Promise<Sketch[]> {
+  if (!keys.length) return [];
+  return expect(await send({ kind: "sketches", keys }), "sketches").sketches;
 }
 
 /** Asks a second worker for the film. The promise gives the MP4; progress comes in while it is made. */

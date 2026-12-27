@@ -20,11 +20,20 @@ function axes(xyz: readonly (readonly number[])[]): { centre: number[]; e1: numb
   };
   let e1 = unit([1, 0.3, 0.1]);
   for (let k = 0; k < 60; k++) e1 = unit(times(e1));
+  const across = (v: number[]) => {
+    const d = v.reduce((t, x, c) => t + x * e1[c], 0);
+    return v.map((x, c) => x - d * e1[c]);
+  };
   let e2 = unit([0.2, 1, 0.4]);
   for (let k = 0; k < 60; k++) {
-    const v = times(e2);
-    const d = v.reduce((t, x, c) => t + x * e1[c], 0);
-    e2 = unit(v.map((x, c) => x - d * e1[c]));
+    const v = across(times(e2));
+    if (Math.hypot(...v) <= 1e-9 * (cov[0][0] + cov[1][1] + cov[2][2])) {
+      // a straight molecule spreads out in one direction only: any direction across it will do
+      const least = e1.reduce((best, x, c) => (Math.abs(x) < Math.abs(e1[best]) ? c : best), 0);
+      e2 = unit(across([0, 1, 2].map((c) => (c === least ? 1 : 0))));
+      break;
+    }
+    e2 = unit(v);
   }
   return { centre, e1, e2 };
 }

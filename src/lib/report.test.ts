@@ -19,6 +19,19 @@ describe("report", () => {
     expect(() => report(example(), 7)).toThrow(/no molecule 7/);
   });
 
+  it.skipIf(!canReadPdf())("carries the beads onto a second page rather than dropping them", () => {
+    const analysis = analyze(readFileSync("public/example/ATP.pdb", "utf8"), "ATP.pdb", { points: 240 });
+    const molecule = analysis.molecules[0];
+    expect(molecule.beads.length).toBe(13); // more beads than one page holds under the drawing
+    const file = join(mkdtempSync(join(tmpdir(), "barback-report-")), "atp.pdf");
+    writeFileSync(file, report(analysis, 0, new Date("2026-12-27T00:00:00Z")));
+    const { pages, text: out } = readPdf(file);
+    expect(pages).toBe(2);
+    expect(out).toContain("BEADS, CONTINUED");
+    for (const [k, bead] of molecule.beads.entries()) expect(out, `bead ${k + 1} (${bead.type}) is missing`).toContain(bead.type);
+    expect(out).toContain("barback · 2 of 2");
+  });
+
   it.skipIf(!canReadPdf())("holds the name, the beads and the numbers as readable text", () => {
     const analysis = example();
     const file = join(mkdtempSync(join(tmpdir(), "barback-report-")), "report.pdf");

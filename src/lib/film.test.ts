@@ -111,8 +111,27 @@ describe("film", () => {
       for (const s of r.text()) spoken.add(s);
     }
     const all = [...spoken].join(" | ");
-    expect(all).toContain("Worked out by Barback");
+    expect(all).toContain("Ready to run in Martini 3");
     expect(all).toMatch(/alike/); // "like p-cymene - 98% alike"
     expect(all).toMatch(/R takes 4 heavy atoms/);
+  });
+
+  it("lays the paper under every atom letter before it writes any of them", () => {
+    const analysis = analyze(readFileSync("src/lib/__fixtures__/ibuprofen.pdb", "utf8"), "ibuprofen.pdb", { points: 240 });
+    const f = film(analysis);
+    const elements = new Set(["O", "H", "N", "S", "P"]);
+    let checked = 0;
+    for (let i = 0; i < f.frames; i += 3) {
+      const r = recorder();
+      draw(r.ctx, f, i / FPS);
+      // the atom letters, and the white discs that clear the bond behind them
+      const letters = r.calls.map((c, k) => (c.op === "fillText" && elements.has(String(c.args[0])) ? k : -1)).filter((k) => k >= 0);
+      if (letters.length < 2) continue;
+      const paper = r.calls.map((c, k) => (c.op === "arc" && k < letters[letters.length - 1] ? k : -1)).filter((k) => k >= 0);
+      // a disc painted after a letter would cut into it: an O beside an H came out looking like a C
+      expect(Math.max(...paper), `frame ${i}`).toBeLessThan(letters[0]);
+      checked += 1;
+    }
+    expect(checked).toBeGreaterThan(20); // the letters are on the screen for most of the film
   });
 });

@@ -5,3 +5,4 @@ dist
 validation/reference
 validation/reference-amber
 bin
+__pycache__

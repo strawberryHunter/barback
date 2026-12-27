@@ -1,6 +1,6 @@
 {
   "name": "barback",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Atomistic structures to Martini 3 coarse-grained models, in the browser",
   "license": "MIT",
   "type": "module",
@@ -13,7 +13,7 @@
     "build:node": "tsc && vite build --config vite.node.config.ts"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "5.1.0",
+    "@fontsource-variable/atkinson-hyperlegible-next": "6.0.0",
     "@modelcontextprotocol/sdk": "1.32.3",
     "lucide-react": "0.460.0",
     "mp4-muxer": "5.2.2",

@@ -4,9 +4,10 @@
  * in the browser on a canvas and in a test on a context that only writes down what it was asked to draw.
  */
 import type { Analysis, MoleculeResult } from "./analyze";
-import { fit, project, springLayout, type Point } from "./layout";
+import { ELEMENT, familyColour, OTHER_ELEMENT } from "./colours";
+import { depict, type Depiction } from "./depict";
+import type { Point } from "./layout";
 import { beadRadius } from "./sasa";
-import { splitType } from "./typing";
 import { beadName } from "./writers";
 
 /** What the film needs from a canvas: a plain subset of CanvasRenderingContext2D. */
@@ -37,16 +38,15 @@ export const WIDTH = 1280;
 export const HEIGHT = 720;
 export const FPS = 30;
 
-const INK = "#12141a";
-const MUTED = "#6b7280";
-const PAPER = "#fbfbfd";
-const LINE = "#e3e5ea";
-const ACCENT = "#5b4cff";
-const FAMILY: Record<string, string> = { P: "#2679e0", N: "#00a98a", C: "#f5731f", X: "#6b4ce3", Q: "#ed4730", D: "#ec80ad" };
-const ELEMENT: Record<string, string> = { N: "#2e70d1", O: "#d14030", S: "#c9a325", P: "#d4761f", F: "#2aa36b", Cl: "#36a159", Br: "#995c2e", I: "#7a47b5" };
+const INK = "#1b211a";
+const MUTED = "#606a5e";
+const PAPER = "#ffffff";
+const LINE = "#dde2da";
+const ACCENT = "#56681c";
 
-const colourOf = (type: string) => FAMILY[splitType(type).family] ?? MUTED;
-const elementColour = (el: string) => ELEMENT[el] ?? "#8a9099";
+const colourOf = (type: string) => familyColour(type).fill;
+const nameColour = (type: string) => familyColour(type).text;
+const elementColour = (el: string) => ELEMENT[el] ?? OTHER_ELEMENT;
 
 /** 0 before `from`, 1 after `to`, and a smooth ride in between. */
 export function ease(t: number, from: number, to: number): number {
@@ -124,6 +124,8 @@ export interface Film {
   molecule: MoleculeResult;
   scenes: Scene[];
   duration: number;
+  /** the same drawing the page and the report use, moved into the middle of the frame */
+  picture: Depiction;
   points: Point[];
   centres: Point[];
   /** the scale from the drawing to nanometres, so bead sizes are the real ones */
@@ -134,23 +136,35 @@ export interface Film {
   source: string;
 }
 
+/** A carbon-carbon bond, in nanometre: the drawing has one length for every bond, and this is what it stands for. */
+const BOND_NM = 0.145;
+
 /** Gets a molecule ready to be filmed: where every atom sits on the screen and where its bead sits. */
 export function film(analysis: Analysis, which = 0): Film {
   const molecule = analysis.molecules[which];
   if (!molecule) throw new Error(`the analysis has no molecule ${which}`);
   if (!molecule.beads.length) throw new Error(`${molecule.name}: there are no beads to film`);
-  const flat = molecule.xyz.length === molecule.chem.atoms.length ? project(molecule.xyz) : springLayout(molecule.chem);
-  const box = { w: WIDTH - 360, h: HEIGHT - 260 };
-  const points = fit(flat, box.w, box.h, 60).map(([x, y]) => [x + 180, y + 150] as Point);
-  const centres = molecule.beads.map((bead) => {
-    const list = bead.atoms.length ? bead.atoms : (bead.centreOf ?? []).flatMap((i) => molecule.beads[i].atoms);
-    if (!list.length) throw new Error(`${molecule.name}: bead ${bead.type} has no atoms to sit on`);
-    return [list.reduce((t, a) => t + points[a][0], 0) / list.length, list.reduce((t, a) => t + points[a][1], 0) / list.length] as Point;
+  const box = { w: WIDTH - 300, h: HEIGHT - 290 };
+  const drawn = depict(molecule, box.w, { low: 0.26, high: box.h / box.w, fontSize: 22 });
+  // the picture is as wide as the box and as tall as the molecule needs: put it in the middle, a little above centre
+  const move = ([x, y]: Point): Point => [x + (WIDTH - drawn.width) / 2, y + 150 + (box.h - drawn.height) / 2];
+  const picture: Depiction = {
+    ...drawn,
+    atoms: drawn.atoms.map(move),
+    bonds: drawn.bonds.map((lines) => lines.map(([a, b]) => [move(a), move(b)] as [Point, Point])),
+    letters: drawn.letters.map((l) => ({ ...l, at: move(l.at) })),
+    centres: drawn.centres.map((c) => (c ? move(c) : null)),
+    labels: drawn.labels.map((c) => (c ? move(c) : null)),
+  };
+  const centres = picture.centres.map((c, k) => {
+    if (!c) throw new Error(`${molecule.name}: bead ${molecule.beads[k].type} has nothing to sit on`);
+    return c;
   });
-  // the picture is in Angstrom; a Martini bead is given in nanometres
-  const spread = Math.max(...points.map((p) => p[0])) - Math.min(...points.map((p) => p[0]));
-  const wide = molecule.xyz.length ? Math.max(...molecule.xyz.map((p) => p[0])) - Math.min(...molecule.xyz.map((p) => p[0])) : 0;
-  const perNm = wide > 1 ? (spread / wide) * 10 : 46;
+  const bonds = molecule.chem.bonds;
+  const length = bonds.length
+    ? bonds.reduce((s, [i, j]) => s + Math.hypot(picture.atoms[i][0] - picture.atoms[j][0], picture.atoms[i][1] - picture.atoms[j][1]), 0) / bonds.length
+    : 3 * picture.reach;
+  const perNm = length / BOND_NM;
   const list = scenes(molecule.beads.length);
   const total = list[list.length - 1].to;
   // the beads are drawn at the size they really have, so the picture has to make room for them
@@ -159,7 +173,7 @@ export function film(analysis: Analysis, which = 0): Film {
     ...centres.map((c, k) => Math.max(Math.abs(c[0] - WIDTH / 2), Math.abs(c[1] - (HEIGHT - 60) / 2)) + 0.72 * beadRadius(molecule.beads[k].type) * perNm),
   );
   const zoom = Math.min(1, Math.min((WIDTH / 2 - 30) / reach, (HEIGHT / 2 - 80) / reach, HEIGHT / 2.2 / widest));
-  return { molecule, scenes: list, duration: total, points, centres, perNm, zoom, frames: Math.round(total * FPS), source: analysis.file.name.split(/[\\/]/).pop() ?? "" };
+  return { molecule, scenes: list, duration: total, picture, points: picture.atoms, centres, perNm, zoom, frames: Math.round(total * FPS), source: analysis.file.name.split(/[\\/]/).pop() ?? "" };
 }
 
 /** The scene a moment belongs to. */
@@ -191,67 +205,77 @@ function caption(ctx: Ctx, line: string, under: string, alpha: number) {
   ctx.globalAlpha = 1;
 }
 
-/** The molecule itself: bonds, atoms, and the halos of the beads that have already formed. */
+/** The molecule itself: bonds, letters, and the shapes of the beads that have already formed. */
 function structure(ctx: Ctx, f: Film, t: number, opt: { atoms: number; bonds: number; halos: number[]; labels: number[]; pull: number; spheres: number; zoom: number }) {
-  const { molecule: m, points, centres } = f;
+  const { molecule: m, picture: d, points, centres } = f;
   const eye: Point = [WIDTH / 2, (HEIGHT - 60) / 2];
   const zoomed = (p: Point): Point => [eye[0] + (p[0] - eye[0]) * opt.zoom, eye[1] + (p[1] - eye[1]) * opt.zoom];
   const seat = (k: number) => zoomed(centres[k]);
-  const at = (i: number): Point => {
-    const home = m.beads.findIndex((b) => b.atoms.includes(i));
-    const p = opt.pull > 0 && home >= 0 ? ([points[i][0] + (centres[home][0] - points[i][0]) * opt.pull, points[i][1] + (centres[home][1] - points[i][1]) * opt.pull] as Point) : points[i];
-    return zoomed(p);
+  const homeOf = (i: number) => m.beads.findIndex((b) => b.atoms.includes(i));
+  /** a point of the picture carried along by however far its atom has moved into its bead */
+  const shift = (p: Point, i: number): Point => {
+    const home = homeOf(i);
+    if (opt.pull <= 0 || home < 0) return p;
+    return [p[0] + (centres[home][0] - points[i][0]) * opt.pull, p[1] + (centres[home][1] - points[i][1]) * opt.pull];
   };
-  // the halo of each bead
+  const at = (i: number): Point => zoomed(shift(points[i], i));
+  // the shape of each bead
   m.beads.forEach((bead, k) => {
     const grown = opt.halos[k] ?? 0;
-    if (grown <= 0.01 || !bead.atoms.length) return;
-    const colour = colourOf(bead.type);
-    ctx.globalAlpha = 0.22 * grown * (1 - 0.72 * opt.spheres);
-    const inside = m.chem.bonds.filter(([a, b]) => bead.atoms.includes(a) && bead.atoms.includes(b));
-    const pairs = inside.length ? inside : bead.atoms.flatMap((a, i) => bead.atoms.slice(i + 1).map((b) => [a, b] as [number, number]));
-    ctx.strokeStyle = colour;
+    if (grown <= 0.01 || !d.shapes[k].length) return;
+    ctx.globalAlpha = 0.3 * grown * (1 - 0.72 * opt.spheres);
+    ctx.strokeStyle = colourOf(bead.type);
     ctx.lineCap = "round";
-    ctx.lineWidth = 34 * grown * opt.zoom;
-    for (const [a, b] of pairs) {
-      ctx.beginPath();
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 2 * d.reach * grown * opt.zoom;
+    ctx.beginPath();
+    for (const [a, b] of d.shapes[k]) {
       ctx.moveTo(...at(a));
       ctx.lineTo(...at(b));
-      ctx.stroke();
     }
-    for (const a of bead.atoms) disc(ctx, ...at(a), 17 * grown * opt.zoom, colour);
-    ctx.globalAlpha = 1;
+    ctx.stroke();
     ctx.globalAlpha = 1;
   });
-  // the bonds
+  // the bonds, drawn in as the molecule arrives
   if (opt.bonds > 0.01) {
     ctx.lineCap = "round";
-    m.chem.bonds.forEach(([i, j], k) => {
-      const part = Math.min(1, Math.max(0, opt.bonds * m.chem.bonds.length - k));
+    ctx.globalAlpha = 0.95 * Math.min(1, opt.atoms);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = Math.max(1.6, 0.1 * d.fontSize) * opt.zoom;
+    ctx.beginPath();
+    d.bonds.forEach((lines, k) => {
+      const part = Math.min(1, Math.max(0, opt.bonds * d.bonds.length - k));
       if (part <= 0) return;
-      const [x1, y1] = at(i);
-      const [x2, y2] = at(j);
-      ctx.globalAlpha = 0.85 * Math.min(1, opt.atoms);
-      ctx.strokeStyle = "#4a4f57";
-      ctx.lineWidth = (m.chem.order[k] > 1 ? 4.2 : 2.6) * opt.zoom;
-      ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x1 + (x2 - x1) * part, y1 + (y2 - y1) * part);
-      ctx.stroke();
+      const [i, j] = m.chem.bonds[k];
+      for (const [a, b] of lines) {
+        // the line keeps its place in the picture while its atoms move
+        const from = shift(a, i);
+        const to = shift(b, j);
+        ctx.moveTo(...zoomed(from));
+        ctx.lineTo(...zoomed([from[0] + (to[0] - from[0]) * part, from[1] + (to[1] - from[1]) * part]));
+      }
     });
+    ctx.stroke();
     ctx.globalAlpha = 1;
   }
-  // the atoms
+  // what is written at the atoms: every patch of paper first, or the next one would cut into the letter before it
   if (opt.atoms > 0.01) {
-    m.chem.atoms.forEach((atom, i) => {
-      const born = Math.min(1, Math.max(0, opt.atoms * m.chem.atoms.length * 1.4 - i));
-      if (born <= 0) return;
-      ctx.globalAlpha = Math.min(1, opt.atoms) * born;
-      const [x, y] = at(i);
-      disc(ctx, x, y, 11 * born * opt.zoom, "#ffffff", elementColour(atom.el), 2.4 * opt.zoom);
-      if (atom.el !== "C") text(ctx, atom.el, x, y + 4.5 * opt.zoom, 13 * opt.zoom, elementColour(atom.el), "600", "center");
-      ctx.globalAlpha = 1;
-    });
+    const written = d.letters
+      .map((letter) => ({ letter, born: Math.min(1, Math.max(0, opt.atoms * m.chem.atoms.length * 1.4 - letter.atom)) }))
+      .filter((w) => w.born > 0)
+      .map(({ letter, born }) => {
+        const [x, y] = zoomed(shift(letter.at, letter.atom));
+        return { letter, born, x, y, size: letter.size * opt.zoom };
+      });
+    for (const w of written) {
+      ctx.globalAlpha = Math.min(1, opt.atoms) * w.born;
+      disc(ctx, w.x, w.y - 0.05 * w.size, 0.62 * w.size, PAPER);
+    }
+    for (const w of written) {
+      ctx.globalAlpha = Math.min(1, opt.atoms) * w.born;
+      text(ctx, w.letter.text, w.x, w.y + 0.35 * w.size, w.size, elementColour(m.chem.atoms[w.letter.atom].el), "600", "center");
+    }
+    ctx.globalAlpha = 1;
   }
   // the beads as they stand in the model
   if (opt.spheres > 0.01) {
@@ -269,12 +293,12 @@ function structure(ctx: Ctx, f: Film, t: number, opt: { atoms: number; bonds: nu
       ctx.globalAlpha = 1;
     });
   }
-  // the labels
+  // the names of the beads
   m.beads.forEach((bead, k) => {
     const shown = opt.labels[k] ?? 0;
     if (shown <= 0.01) return;
-    const colour = colourOf(bead.type);
-    const [x, y] = seat(k);
+    const colour = nameColour(bead.type);
+    const [x, y] = opt.spheres > 0.4 ? seat(k) : zoomed(d.labels[k] ?? d.centres[k] ?? [0, 0]);
     ctx.globalAlpha = shown;
     ctx.font = `600 17px "Helvetica Neue", Helvetica, Arial, sans-serif`;
     const w = ctx.measureText(bead.type).width + 14;
@@ -408,7 +432,7 @@ export function draw(ctx: Ctx, f: Film, t: number): void {
     ctx.globalAlpha = closing;
     ctx.fillStyle = PAPER;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
-    text(ctx, m.origin === "published" ? "This model is published" : "Worked out by Barback", WIDTH / 2, HEIGHT / 2 - 26, 40, INK, "600", "center");
+    text(ctx, m.origin === "published" ? "This model is published" : "Ready to run in Martini 3", WIDTH / 2, HEIGHT / 2 - 26, 40, INK, "600", "center");
     text(
       ctx,
       m.origin === "published" ? (m.match?.cite ?? "") : "index, mapping, topology and coordinates in one download",

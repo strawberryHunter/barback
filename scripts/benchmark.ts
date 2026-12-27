@@ -1,12 +1,13 @@
 /**
  * How often Barback finds the published mapping and bead types of molecules it has not seen.
  *
- *   npx vite-node scripts/benchmark.ts -- random       ten folds of molecules
- *   npx vite-node scripts/benchmark.ts -- similar      ten folds, molecules with similar fragments stay together
+ *   npx vite-node scripts/benchmark.ts -- random nets  ten folds of molecules
+ *   npx vite-node scripts/benchmark.ts -- similar nets ten folds, molecules with similar fragments stay together
  *   npx vite-node scripts/benchmark.ts -- external f   molecules of another data set (JSON in the format of library.json)
  *
- * For every test molecule the fragment counts, the weights and the beads that vote for types come from the other folds
- * only. Writes validation/benchmark-<name>.json; scripts/benchmark_report.ts makes the table from these files.
+ * For every test molecule the fragment counts, the weights, the beads that vote for types and the network that names
+ * types come from the other folds only; `nets` is the folder with the networks of the folds (scripts/train_types.py
+ * --folds random and --folds similar). Writes validation/benchmark-<name>.json; scripts/benchmark_report.ts makes the table from these files.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { autoMap, createEngine, findPublished, typeTile, beadCharges, type Engine } from "../src/lib/automap";
@@ -15,6 +16,7 @@ import { library, type LibraryMolecule } from "../src/lib/library";
 import { mappingProblem, publishedTiles, solve, TileCounts } from "../src/lib/mapping";
 import { perceive } from "../src/lib/perceive";
 import type { Tile } from "../src/lib/tiles";
+import { readTypeNet, type TypeNetFile } from "../src/lib/typenet";
 import { splitType, typedBeads } from "../src/lib/typing";
 import { clusters, entriesOf, fit, folds, FOLDS, prepare, SIMILAR } from "./cv";
 
@@ -31,8 +33,8 @@ interface Row {
   foundBeads: number;
   bonds: number;
   bondsRight: number;
-  /** for each published bead: published type, type given to the same atoms, part of the votes, best similarity */
-  types: { published: string; given: string; part: number; similarity: number }[];
+  /** for each published bead: published type, type given to the same atoms, its part, best similarity, and what the votes and the network say alone */
+  types: { published: string; given: string; part: number; similarity: number; votes: string; network: string }[];
   /** probability given to each predicted bead and whether it is a published one */
   probability: { p: number; right: boolean }[];
   /** beads with the published atoms and the published type */
@@ -47,8 +49,11 @@ function judge(id: string, m: { chem: LibraryMolecule["chem"] }, official: Tile[
   const b = pairs(made);
   const charge = beadCharges(c, official);
   const typed = official.map((t, k) => {
-    const [v] = typeTile(c, t, charge[k], engine, skip);
-    return { published: types[k], given: v.type, part: v.part, similarity: v.beads[0][1] };
+    const all = typeTile(c, t, charge[k], engine, skip);
+    const [v] = all;
+    const best = (of: (x: (typeof all)[number]) => number | undefined) => all.reduce((a, b) => ((of(b) ?? 0) > (of(a) ?? 0) ? b : a)).type;
+    // a type only the network knows has no published bead to compare with
+    return { published: types[k], given: v.type, part: v.part, similarity: v.beads[0]?.[1] ?? 0, votes: best((x) => x.bySimilar ?? x.part), network: best((x) => x.byNetwork) };
   });
   // a published bead counts as found with its type when a predicted bead has the same atoms (up to symmetry)
   const found = official.map((t) => commonTiles(c, [t], made) === 1);
@@ -81,6 +86,11 @@ export function summary(rows: readonly Row[]) {
     "predicted beads that are published ones, %": pct(sum((r) => r.foundBeads), sum((r) => r.made)),
     "bonds kept or cut as published, %": pct(sum((r) => r.bondsRight), sum((r) => r.bonds)),
     "same type for the published atoms, %": at((t) => t.given === t.published),
+    "the same, by the votes alone, %": at((t) => t.votes === t.published),
+    "the same, by the network alone, %": at((t) => t.network === t.published),
+    "votes and network agree, % of beads": at((t) => t.votes === t.network),
+    "same type where they agree, %": pct(types.filter((t) => t.votes === t.network && t.given === t.published).length, types.filter((t) => t.votes === t.network).length),
+    "same type where they do not, %": pct(types.filter((t) => t.votes !== t.network && t.given === t.published).length, types.filter((t) => t.votes !== t.network).length),
     "same family and level, %": at((t) => splitType(t.given).family === splitType(t.published).family && splitType(t.given).level === splitType(t.published).level),
     "same size, %": at((t) => splitType(t.given).size === splitType(t.published).size),
     "P, N, C types at most one level apart, %": pct(step.filter((d) => Math.abs(d) <= 1).length, step.length),
@@ -89,7 +99,7 @@ export function summary(rows: readonly Row[]) {
   };
 }
 
-function crossValidate(kind: "random" | "similar"): Row[] {
+function crossValidate(kind: "random" | "similar", nets: string): Row[] {
   const lib = library();
   const entries = entriesOf(lib);
   const counts = new TileCounts();
@@ -101,7 +111,8 @@ function crossValidate(kind: "random" | "similar"): Row[] {
     const test = entries.map((_, i) => i).filter((i) => fold[i] === k);
     for (const i of test) counts.add(entries[i].s, -1);
     const weights = fit(entries.filter((e, i) => fold[i] !== k && e.trainable).map((e) => prepare(e, counts))).x;
-    const engine: Engine = { molecules: lib, counts, weights, typed };
+    const net = readTypeNet(JSON.parse(readFileSync(`${nets}/${kind}-${k}.json`, "utf8")) as TypeNetFile);
+    const engine: Engine = { molecules: lib, counts, weights, typed, net };
     for (const i of test) {
       const e = entries[i];
       if (!e.trainable) continue;
@@ -158,7 +169,8 @@ const args = process.argv.slice(2).filter((a) => a !== "--");
 const kind = args[0];
 if (kind === "random" || kind === "similar" || kind === "external") {
   const t0 = performance.now();
-  const rows = kind === "external" ? external(args[1]) : crossValidate(kind);
+  if (!args[1]) throw new Error(kind === "external" ? "say which file holds the molecules" : "say which folder holds the networks of the folds");
+  const rows = kind === "external" ? external(args[1]) : crossValidate(kind, args[1]);
   const s = summary(rows);
   console.log(`${kind}${kind === "similar" ? ` (Tanimoto >= ${SIMILAR} kept together)` : ""}`);
   for (const [k, v] of Object.entries(s)) console.log(`  ${String(v).padStart(7)}  ${k}`);

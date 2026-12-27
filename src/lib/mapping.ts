@@ -4,10 +4,12 @@
  * Every way to cover the molecule with tiles has a score, the sum over its tiles of weights times features. The features
  * are how often the published models use the same fragment as a bead, and the size, ring state, cut bonds and symmetry
  * of the tile. The weights are fitted (scripts/train_mapping.ts) so that the published mappings are as probable as
- * possible among all covers, a conditional random field. The result is the most probable cover, and each of its beads
- * comes with the probability that a cover drawn from the model has it.
+ * possible among all covers, a conditional random field. Covers that the symmetry of the molecule turns into each other
+ * are one mapping. The result is the most probable mapping, and each of its beads comes with the probability that a
+ * cover drawn from the model has it.
  */
-import { bestPath, buildLattice, marginals, type Lattice } from "./lattice";
+import { sameMapping } from "./compare";
+import { bestPaths, buildLattice, marginals, type Lattice } from "./lattice";
 import type { LibraryMolecule } from "./library";
 import type { Chem } from "./perceive";
 import { allTiles, atomLabels, TileMaker, tileId, type Tile, type TileKeys } from "./tiles";
@@ -168,6 +170,7 @@ function orbitLabels(chem: Chem, fine: readonly string[]): string[] {
 }
 
 export interface Problem {
+  chem: Chem;
   tiles: Tile[];
   rows: [number, number][][];
   lattice: Lattice;
@@ -182,22 +185,62 @@ export function mappingProblem(chem: Chem, counts: TileCounts, tiles = allTiles(
   const kept = used.map((i) => tiles[i]);
   const lattice = buildLattice(chem, kept);
   if (!lattice) throw new Error("no set of beads covers this molecule");
-  return { tiles: kept, rows: used.map((i) => rows[i]), lattice };
+  return { chem, tiles: kept, rows: used.map((i) => rows[i]), lattice };
 }
 
 export const scores = (rows: readonly (readonly [number, number][])[], weights: ArrayLike<number>) => Float64Array.from(rows, (r) => r.reduce((t, [k, v]) => t + weights[k] * v, 0));
 
-/** The most probable mapping with the probability of each bead. */
+/** The most probable mapping, its probability with its mirror images, and the probability of each bead. */
 export function solve(p: Problem, weights: ArrayLike<number>): { tiles: Tile[]; probability: number[]; coverProbability: number; covers: number } {
-  const s = scores(p.rows, weights);
-  const best = bestPath(p.lattice, s);
-  const { logZ, p: prob } = marginals(p.lattice, s);
+  const [best] = rankMappings(p.chem, p, weights, 1);
+  const { p: prob } = marginals(p.lattice, scores(p.rows, weights));
+  const at = new Map(p.tiles.map((t, i) => [t, i]));
   // with every tile equally likely the sum over the lattice counts the mappings the molecule allows
   const { logZ: logCount } = marginals(p.lattice, new Float64Array(p.rows.length));
   return {
-    tiles: best.tiles.map((i) => p.tiles[i]),
-    probability: best.tiles.map((i) => Math.min(1, prob[i])),
-    coverProbability: Math.exp(best.score - logZ),
+    tiles: best.tiles,
+    probability: best.tiles.map((t) => Math.min(1, prob[at.get(t)!])),
+    coverProbability: best.probability,
     covers: Math.exp(logCount),
   };
+}
+
+export interface RankedMapping {
+  tiles: Tile[];
+  /** probability of this mapping among all the molecule allows, with its mirror images */
+  probability: number;
+}
+
+/** No more covers than this are listed while looking for different mappings. */
+const MAX_LISTED = 4096;
+
+/**
+ * The most probable mappings, the best first. Two mappings that the symmetry of the molecule turns into each other are
+ * the same model, so they are listed once with their probabilities added: benzene has two ways to be cut into three
+ * pairs of carbons, and they are one mapping.
+ */
+export function rankMappings(chem: Chem, p: Problem, weights: ArrayLike<number>, wanted: number): RankedMapping[] {
+  const s = scores(p.rows, weights);
+  const { logZ } = marginals(p.lattice, s);
+  const maker = new TileMaker(chem);
+  const key = p.tiles.map((t) => maker.keys(t).wide);
+  for (let k = Math.max(32, 4 * wanted); ; k *= 4) {
+    const paths = bestPaths(p.lattice, s, k);
+    const kinds: { signature: string; tiles: Tile[]; last: number; probability: number }[] = [];
+    for (const path of paths) {
+      const tiles = path.tiles.map((i) => p.tiles[i]);
+      const signature = path.tiles.map((i) => key[i]).sort((a, b) => a - b).join();
+      const same = kinds.find((x) => x.signature === signature && sameMapping(chem, x.tiles, tiles));
+      const probability = Math.exp(path.score - logZ);
+      if (same) {
+        same.probability += probability;
+        same.last = path.score;
+      } else kinds.push({ signature, tiles, last: path.score, probability });
+    }
+    kinds.sort((a, b) => b.probability - a.probability);
+    // the images of one mapping score the same, so a mapping that scores like the last one listed may have more of them
+    const end = paths[paths.length - 1].score;
+    const first = kinds.slice(0, wanted);
+    if (paths.length < k || k >= MAX_LISTED || (first.length === wanted && first.every((x) => x.last > end + 1e-9))) return first.map(({ tiles, probability }) => ({ tiles, probability: Math.min(1, probability) }));
+  }
 }

@@ -114,6 +114,38 @@ describe("writers", () => {
     expect(ringSystems(chem, beads)).toEqual([[0, 1, 2], [3, 4, 5]]);
   });
 
+  it("gives a bead that holds atoms of two ring systems to one of them", () => {
+    // two five-rings joined by a bond; the middle bead has one atom of the first and two of the second
+    const chem = perceive({
+      atoms: Array.from({ length: 10 }, () => ({ el: "C", nH: 1 })),
+      bonds: [[0, 1], [1, 2], [2, 3], [3, 4], [0, 4], [5, 6], [6, 7], [7, 8], [8, 9], [5, 9], [4, 5]],
+    });
+    const bead = (atoms: number[]): Bead => ({ atoms, shared: [], type: "TC5", charge: 0 });
+    expect(ringSystems(chem, [bead([0, 1]), bead([2, 3]), bead([4, 5, 6]), bead([7]), bead([8, 9])])).toEqual([[0, 1], [2, 3, 4]]);
+    // as much of either: the system with fewer beads of its own gets it, so that both can hold themselves
+    expect(ringSystems(chem, [bead([0, 1]), bead([2, 3]), bead([4, 5]), bead([6, 7]), bead([8]), bead([9])])).toEqual([[0, 1, 2], [3, 4, 5]]);
+  });
+
+  it("builds a virtual site where the published topology has one, and says which bead it is", () => {
+    // two rings with a side in common, five beads; the published model carries the mass on four of them
+    const chem = perceive({
+      atoms: Array.from({ length: 10 }, (_, i) => ({ el: "C", nH: i === 4 || i === 9 ? 0 : 1 })),
+      bonds: [...Array.from({ length: 10 }, (_, i) => [Math.min(i, (i + 1) % 10), Math.max(i, (i + 1) % 10)] as [number, number]), [4, 9]],
+    });
+    const positions: [number, number, number][] = [[0, 0, 0], [3, 0, 0], [3, 3, 0], [0, 3, 0], [1.2, 1.4, 0]];
+    const beads = (marked: number | null): Bead[] => [0, 1, 2, 3, 4].map((k) => ({ atoms: [2 * k, 2 * k + 1], shared: [], type: "TC5", charge: 0, site: k === marked }));
+    const write = (marked: number | null) => writeItp({ name: "RING", chem, beads: beads(marked), hydrogens: chem.atoms.map(() => []) }, positions);
+    expect(write(4).sites).toEqual([{ bead: 4, from: expect.any(Array), kind: "plane" }]);
+    // a corner marked by the published model is the one that gets no mass
+    const corner = write(2);
+    expect(corner.sites.map((s) => s.bead)).toEqual([2]);
+    expect(corner.sites[0].from).not.toContain(2);
+    expect(corner.text.split("[ virtual_sites3 ]")[1].trim().split("\n").find((l) => /^\s*\d/.test(l))).toMatch(/^\s*3\s/);
+    // a site off the plane of its three beads is built with the third number
+    positions[4] = [1.2, 1.4, 1.5];
+    expect(write(4).sites[0].kind).toBe("out");
+  });
+
   it("writes one exclusion line per bead of a system, as GROMACS reads them", () => {
     // four beads in a ring system: the first bead of a line is excluded from the rest, so three lines are needed
     const chem = perceive({

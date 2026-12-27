@@ -14,6 +14,10 @@ export interface BeadSummary {
   mapping: number;
   /** the published beads the type was read off, the closest first */
   like: string[];
+  /** the other types that fit, with their share */
+  alsoFits: { type: string; share: number }[];
+  /** the beads it is built from, when it is written as a virtual site */
+  virtualSiteOf: string[] | null;
 }
 
 export interface MoleculeSummary {
@@ -55,6 +59,8 @@ export function summarize(analysis: Analysis): Summary {
         charge: bead.charge,
         mapping: Number((m.detail[k]?.mappingProbability ?? 1).toFixed(3)),
         like: (m.detail[k]?.votes[0]?.evidence ?? []).slice(0, 3).map((e) => `${e.name || e.id} (${Math.round(100 * e.similarity)}%)`),
+        alsoFits: (m.detail[k]?.votes ?? []).filter((v) => v.type !== bead.type && v.part >= 0.02).slice(0, 4).map((v) => ({ type: v.type, share: Number(v.part.toFixed(2)) })),
+        virtualSiteOf: m.sites.find((s) => s.bead === k)?.from.map((i) => beadName(m.beads[i], i, m.chem)) ?? null,
       })),
       origin: m.origin,
       publishedModel: m.match ? { id: m.match.id, name: m.match.name, cite: m.match.cite, doi: m.match.doi } : null,
@@ -77,7 +83,8 @@ export function asText(summary: Summary): string {
     const width = Math.max(4, ...m.beads.map((b) => b.name.length));
     for (const b of m.beads) {
       const why = b.like.length ? `  like ${b.like[0]}` : "";
-      out.push(`  ${b.name.padEnd(width)}  ${b.type.padEnd(6)} ${b.atoms.join(" ") || "ring centre"}${b.charge ? `  charge ${b.charge > 0 ? "+" : ""}${b.charge}` : ""}${m.origin === "published" ? "" : `  ${Math.round(100 * b.mapping)}%${why}`}`);
+      const site = b.virtualSiteOf ? `  virtual site${b.virtualSiteOf.length ? ` of ${b.virtualSiteOf.join(" ")}` : ""}` : "";
+      out.push(`  ${b.name.padEnd(width)}  ${b.type.padEnd(6)} ${b.atoms.join(" ") || "ring centre"}${b.charge ? `  charge ${b.charge > 0 ? "+" : ""}${b.charge}` : ""}${m.origin === "published" ? "" : `  ${Math.round(100 * b.mapping)}%${why}`}${site}`);
     }
     if (m.surfaceAtoms !== null) out.push(`  surface ${m.surfaceAtoms} nm2 (atoms) -> ${m.surfaceBeads} nm2 (beads);  Rg ${m.rgAtoms} nm -> ${m.rgBeads} nm`);
     const p = m.logP;

@@ -18,6 +18,7 @@ A molecule is written as
          Any other atom counts once, together with its hydrogens. Exceptions: w0 = atoms that belong to the
          bead but have no weight in its position, h0 = atoms whose hydrogens have none.
          A bead without atoms is a virtual site: c = the beads (0-based) whose centre it marks.
+         v = 1 marks a bead with atoms that the published topology writes as a virtual site.
 
 For "sm" the mapping is read from the .ndx file, where an atom number written twice counts twice (this
 is how the published mappings weight atoms: own atoms 2, atoms shared by two beads 1). The bead types are
@@ -46,6 +47,17 @@ def element_of(mass):
     if el is None:
         raise ValueError(f"no element for mass {mass}")
     return el
+
+
+def readable(name):
+    """A published name as a chemist writes it. The tables have underscores for blanks, lost the comma of 1,6- and 5,10-, and are free with capitals."""
+    name = " ".join(name.replace("_", " ").split())
+    name = re.sub(r"\b16-bis", "1,6-bis", re.sub(r"^510-", "5,10-", name))
+    name = re.sub(r"(?<![A-Za-z])[A-Z](?=[a-z]{3})", lambda m: m[0].lower(), name)  # L-Alanine, Adenine
+    name = re.sub(r"\bD(?=[AGCTU][MDT]P\b)", "d", name)  # DATP is dATP
+    for lost, kept in (("n,n-", "N,N-"), ("n-boc", "N-Boc"), ("n-dmbi", "N-DMBI"), ("teg-dmbi", "TEG-DMBI"), ("-1h-", "-1H-")):
+        name = name.replace(lost, kept)
+    return name
 
 
 def sections(path):
@@ -96,6 +108,13 @@ def read_cg_itp(path):
         elif sec in ("bonds", "constraints"):
             dist[(int(f[0]) - 1, int(f[1]) - 1)] = float(f[3])
     return beads, dist
+
+
+def mark_sites(beads, path):
+    """Adds v = 1 to the beads with atoms that the topology builds from other beads instead of giving them a mass."""
+    for k in sorted({int(f[0]) - 1 for sec, f in sections(path) if sec and sec.startswith("virtual_sites")}):
+        if beads[k][1]:
+            beads[k][2:] = [{**(beads[k][2] if len(beads[k]) > 2 else {}), "v": 1}]
 
 
 def read_pdb(path):
@@ -205,18 +224,19 @@ def small_molecules(root, report):
         elements = [e for _, e in atoms]
         h_atoms, h_bonds, new, _ = heavy_graph(elements, bonds)
         bead_list = [[beads[k][1], sorted(new[i] for i in groups[k] if i in new)] for k in range(len(beads))]
+        mark_sites(bead_list, itp[0])
         dummies = [k + 1 for k, b in enumerate(bead_list) if b[0] == "U"]
         if dummies:
             report.append(f"sm {mol}: beads {dummies} are dummies (type U, no interactions): not listed")
             bead_list = [b for b in bead_list if b[0] != "U"]
-        missing = set(range(len(h_atoms))) - {a for _, g in bead_list for a in g}
+        missing = set(range(len(h_atoms))) - {a for b in bead_list for a in b[1]}
         if missing:
             report.append(f"sm {mol}: {len(missing)} heavy atoms in no bead")
         name, smiles = names.get(mol, (mol, (root / f"models/SMILES/{mol}.smiles").read_text().strip()))
         smiles = {"INDO": "c1ccc2c(c1)cc[nH]2"}.get(mol, smiles)  # the published string of indole has no NH and does not parse
         if hydrogens_from_smiles([list(x) for x in h_atoms], h_bonds, smiles) != "same":
             raise ValueError(f"sm {mol}: the atomistic itp and the SMILES are different molecules")
-        entry = {"id": mol, "name": name.lower(), "src": "sm", "smiles": smiles, "atoms": h_atoms, "bonds": h_bonds, "beads": bead_list}
+        entry = {"id": mol, "name": readable(name.lower()), "src": "sm", "smiles": smiles, "file": itp[0].relative_to(root).as_posix(), "atoms": h_atoms, "bonds": h_bonds, "beads": bead_list}
         note_conflicts(entry, report)
         out.append(entry)
     errors.sort()
@@ -334,10 +354,11 @@ def metabolome(root, report):
                 if len(members) < 2:
                     raise ValueError(f"met {mol}: bead {name} has no atoms and no virtual site line")
                 ordered[-1].append({"c": [int(x) - 1 for x in members]})
+        mark_sites(ordered, root / f"itps/molecules/{mol}.itp")
         covered = {a for b in ordered for a in b[1]}
         if len(covered) != len(atoms):
             report.append(f"met {mol}: {len(atoms) - len(covered)} heavy atoms in no bead")
-        entry = {"id": mol, "name": r["Metabolite name"].strip(), "src": "met", "smiles": smiles, "atoms": atoms, "bonds": bonds, "beads": ordered}
+        entry = {"id": mol, "name": readable(r["Metabolite name"]), "src": "met", "smiles": smiles, "file": f"itps/molecules/{mol}.itp", "atoms": atoms, "bonds": bonds, "beads": ordered}
         # kJ/mol: the column is called "Measured logP" but holds free energies (compare "Experimental dG" = 5.708 * logP)
         m = re.match(r"^\s*(-?[\d.]+)\s*\+/-\s*([\d.]+)", r["Measured logP"] or "")
         extra = {"logPexp": number(r["Experimental LogP"]), "ref": (r["experimental logP reference"] or "").strip() or None,
@@ -357,12 +378,12 @@ def atom_range(text):
     return list(range(int(first), int(last or first) + 1))
 
 
-def chains(table, itp, report):
+def chains(table, root, itp, report):
     """Molecules of chains.tsv; the bead types are checked against the solvent itp where the molecule is in it."""
     from rdkit import Chem
 
     published, mol = {}, None
-    for sec, f in sections(itp):
+    for sec, f in sections(Path(root) / itp):
         if sec == "moleculetype":
             mol = f[0]
             published[mol] = []
@@ -381,7 +402,7 @@ def chains(table, itp, report):
             not_in_itp.append(mid)
         elif [t for t, _ in beads] != published[mid]:
             raise ValueError(f"{mid}: {[t for t, _ in beads]} here, {published[mid]} in {itp}")
-        entry = {"id": mid, "name": name, "src": "sol", "smiles": smiles, "atoms": [[a.GetSymbol(), a.GetTotalNumHs()] for a in rd.GetAtoms()],
+        entry = {"id": mid, "name": name, "src": "sol", "smiles": smiles, **({"file": itp} if mid in published else {}), "atoms": [[a.GetSymbol(), a.GetTotalNumHs()] for a in rd.GetAtoms()],
                  "bonds": sorted(sorted((b.GetBeginAtomIdx(), b.GetEndAtomIdx())) for b in rd.GetBonds()), "beads": beads, "origin": origin}
         note_conflicts(entry, report)
         out.append(entry)
@@ -428,7 +449,7 @@ def lipid_groups(path):
     return smiles, [(n, [x for row in (rows[-1:] if all(x.isdigit() for x in rows[-1]) else rows) for x in row]) for n, rows in groups if rows]
 
 
-def lipid_entry(mol, name, elements, bonds, members, published, smiles, report):
+def lipid_entry(mol, name, file, elements, bonds, members, published, smiles, report):
     """One library entry from the atoms of each bead (indices into elements), or None with the reason in the report."""
     from rdkit import Chem
 
@@ -441,7 +462,7 @@ def lipid_entry(mol, name, elements, bonds, members, published, smiles, report):
     if Chem.MolFromSmiles(smiles) is None or hydrogens_from_smiles([list(x) for x in atoms], heavy, smiles) != "same":
         report.append(f"lip {mol}: the structure is another molecule than its SMILES: left out")
         return None
-    entry = {"id": mol, "name": name, "src": "lip", "smiles": smiles, "atoms": atoms, "bonds": heavy, "beads": beads}
+    entry = {"id": mol, "name": name, "src": "lip", "smiles": smiles, "file": file, "atoms": atoms, "bonds": heavy, "beads": beads}
     note_conflicts(entry, report)
     return entry
 
@@ -477,7 +498,8 @@ def ionizable_lipids(root, report):
         if len(elements) > 200:
             report.append(f"lip {mol}: single.pdb holds {len(elements)} atoms, not one molecule: left out")
             continue
-        entry = lipid_entry(mol, f"lipid fragment {parts[0].replace('_', '/')}" + (" (protonated)" if want else ""), elements,
+        entry = lipid_entry(mol, f"lipid fragment {parts[0].replace('_', '/') if re.fullmatch('[A-Z0-9]{2}_[A-Z0-9]{2}', parts[0]) else readable(parts[0])}" + (" (protonated)" if want else ""),
+                            f"Lipid_parameters/Fragments/{parts[0]}/{parts[0]}.itp", elements,
                             bonds_by_distance(elements, read_pdb(folder / "single.pdb")), [[int(x) for x in g] for _, g in groups], models[0], smiles, report)
         if entry:
             out.append(entry)
@@ -495,7 +517,7 @@ def ionizable_lipids(root, report):
             unknown = [x for _, g in groups for x in g if x not in index]
             if unknown:
                 report.append(f"lip {mol}: names of the mapping that the atomistic itp does not have: {' '.join(unknown)}")
-            entry = lipid_entry(mol, name + (" (protonated)" if mol != base else ""), [e for _, e in atoms], bonds, [[index[x] for x in g if x in index] for _, g in groups],
+            entry = lipid_entry(mol, name + (" (protonated)" if mol != base else ""), f"Lipid_parameters/Literature_known_lipids/{mol}/{mol}.itp", [e for _, e in atoms], bonds, [[index[x] for x in g if x in index] for _, g in groups],
                                 published, smiles.replace("N(C)(C)C", "[NH+](C)(C)C").replace("N(C)C", "[NH+](C)C") if mol != base else smiles, report)
             if entry:
                 out.append(entry)
@@ -516,8 +538,8 @@ def main():
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     report = []
-    solvents = Path(a.ff) / "martini_forcefields/regular/v3.0.0/gmx_files/martini_v3.0.0_solvents_v1.itp"
-    sm, met, sol = small_molecules(a.sm, report), metabolome(a.met, report), chains(Path(__file__).with_name("chains.tsv"), solvents, report)
+    solvents = "martini_forcefields/regular/v3.0.0/gmx_files/martini_v3.0.0_solvents_v1.itp"
+    sm, met, sol = small_molecules(a.sm, report), metabolome(a.met, report), chains(Path(__file__).with_name("chains.tsv"), a.ff, solvents, report)
     lip = ionizable_lipids(a.lip, report)
     data = {
         "sources": {

@@ -172,6 +172,35 @@ export function bestPath(l: Lattice, score: ArrayLike<number>): { tiles: number[
   return { tiles: tiles.reverse(), score: best[l.end] };
 }
 
+/** The k covers with the highest sums of scores, the best first; all of them when the molecule has fewer. */
+export function bestPaths(l: Lattice, score: ArrayLike<number>, k: number): { tiles: number[]; score: number }[] {
+  if (!Number.isInteger(k) || k < 1) throw new Error(`cannot list the best ${k} covers`);
+  // the k best ways to reach each state, best first: sum so far, last edge, place of the way it goes on from
+  const ways: [sum: number, edge: number, place: number][][] = Array.from({ length: l.states }, () => []);
+  ways[0].push([0, -1, -1]);
+  for (let e = 0; e < l.from.length; e++) {
+    const s = edgeScore(l, score, e);
+    const list = ways[l.to[e]];
+    const before = ways[l.from[e]];
+    for (let place = 0; place < before.length; place++) {
+      const sum = before[place][0] + s;
+      if (list.length === k && sum <= list[k - 1][0]) break;
+      let at = list.length;
+      while (at > 0 && list[at - 1][0] < sum) at--;
+      list.splice(at, 0, [sum, e, place]);
+      if (list.length > k) list.pop();
+    }
+  }
+  return ways[l.end].map((last) => {
+    const tiles: number[] = [];
+    for (let way = last; way[1] >= 0; way = ways[l.from[way[1]]][way[2]]) {
+      if (l.second[way[1]] >= 0) tiles.push(l.second[way[1]]);
+      tiles.push(l.tile[way[1]]);
+    }
+    return { tiles: tiles.reverse(), score: last[0] };
+  });
+}
+
 const logAdd = (a: number, b: number) => (a === -Infinity ? b : b === -Infinity ? a : a > b ? a + Math.log1p(Math.exp(b - a)) : b + Math.log1p(Math.exp(a - b)));
 
 /** Log of the sum of exp(score) over all covers, and the probability that a cover drawn with these weights has each tile. */

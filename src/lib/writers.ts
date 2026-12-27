@@ -8,7 +8,7 @@
  * come from the structure that was handed in. Angles and proper dihedrals are left out on purpose: they belong
  * to the distributions of the atomistic run, which Barback compares for you.
  */
-import { bridges, components, neighbours, type Bond } from "./graph";
+import { bridges, components, neighbours } from "./graph";
 import { beadBonds, beadPositions, beadWeights, distance, type Mapping } from "./geometry";
 import type { Chem } from "./perceive";
 
@@ -23,6 +23,17 @@ export interface Bead extends Mapping {
   charge: number;
   /** name in the topology, e.g. R1 or C1A */
   name?: string;
+  /** the published topology of this molecule writes the bead as a virtual site */
+  site?: boolean;
+}
+
+/** A bead without a mass of its own: its position follows from other beads. */
+export interface VirtualSite {
+  /** the bead and the ones it is built from, as numbers in the list of beads */
+  bead: number;
+  from: number[];
+  /** in the plane of three beads, out of their plane, or at the centre of a ring of beads */
+  kind: "plane" | "out" | "centre";
 }
 
 export interface WriteInput {
@@ -84,29 +95,32 @@ export function orderAround(group: readonly number[], positions: readonly (reado
 }
 
 /**
- * The ring systems, as groups of beads: beads that hold ring atoms and are held rigid together. Two such beads
- * belong to one system when they share an atom or when an atom of one is bonded to an atom of the other inside a
- * ring. A bond that lies in no ring is left out, so two rings joined by a single bond -- the two thiophenes of
- * bithiophene, the base and the sugar of a nucleotide -- stay two systems that can turn against each other, as
- * the published models write them.
+ * The rigid ring systems, as groups of beads. The rings of the molecule that share an atom or a side are one system; two
+ * rings joined by a single bond -- the two thiophenes of bithiophene, the base and the sugar of a nucleotide -- are two
+ * systems that can turn against each other, as the published models write them. A bead belongs to the system that has
+ * most of its atoms. One that holds as much of either goes to the smaller one, and bonds tie it to the other.
  */
 export function ringSystems(chem: Chem, beads: readonly Bead[]): number[][] {
-  const inRing = beads.map((b) => b.atoms.some((a) => chem.ring[a] > 0));
   const bridge = bridges(chem.nbr);
-  const owner = new Map<number, number[]>();
-  beads.forEach((b, k) => {
-    if (inRing[k]) for (const a of b.atoms) owner.set(a, [...(owner.get(a) ?? []), k]);
+  const ringAtoms = new Set(chem.ring.flatMap((rings, a) => (rings > 0 ? [a] : [])));
+  const rigid = chem.bonds.filter(([a, b]) => ringAtoms.has(a) && ringAtoms.has(b) && !bridge.has(a < b ? `${a}-${b}` : `${b}-${a}`));
+  const systems = components(neighbours(chem.atoms.length, rigid), ringAtoms);
+  const systemOf = new Map(systems.flatMap((atoms, s) => atoms.map((a): [number, number] => [a, s])));
+  const held = beads.map((bead) => {
+    const share = new Map<number, number>();
+    for (const a of bead.atoms) {
+      const s = systemOf.get(a);
+      if (s !== undefined) share.set(s, (share.get(s) ?? 0) + (bead.shared.includes(a) ? 0.5 : 1));
+    }
+    return share;
   });
-  const bonds: Bond[] = [];
-  for (const list of owner.values()) for (const i of list) for (const j of list) if (i < j) bonds.push([i, j]);
-  for (const [a, b] of chem.bonds) {
-    if (bridge.has(a < b ? `${a}-${b}` : `${b}-${a}`)) continue;
-    // the two beads come from different atoms, so either order is possible
-    for (const i of owner.get(a) ?? []) for (const j of owner.get(b) ?? []) if (i !== j) bonds.push(i < j ? [i, j] : [j, i]);
-  }
-  const nbr = neighbours(beads.length, bonds);
-  const members = new Set(beads.flatMap((_, i) => (inRing[i] ? [i] : [])));
-  return components(nbr, members).filter((group) => group.length > 1);
+  const sure = systems.map((_, s) => held.filter((share) => share.size === 1 && share.has(s)).length);
+  const groups = systems.map((): number[] => []);
+  held.forEach((share, k) => {
+    const [first] = [...share].sort((a, b) => b[1] - a[1] || sure[a[0]] - sure[b[0]] || a[0] - b[0]);
+    if (first) groups[first[0]].push(k);
+  });
+  return groups.filter((group) => group.length > 1).sort((a, b) => a[0] - b[0]);
 }
 
 /** The three of a group that span the widest triangle: the steadiest plane to build a virtual site on. */
@@ -149,6 +163,20 @@ export function frameBeads(group: readonly number[], positions: readonly (readon
     .slice(0, 2)
     .map((x) => x.i);
   return [...pair, ...far].sort((a, b) => a - b);
+}
+
+/** The beads of a ring system that carry its mass: the ones the published topology uses when they are three or four, otherwise the widest four. */
+function frameOf(group: readonly number[], beads: readonly Bead[], positions: readonly (readonly number[])[]): number[] {
+  const real = group.filter((k) => !beads[k].site);
+  if (real.length < group.length && (real.length === 3 || real.length === 4)) {
+    const [i, j, k] = widestTriangle(real, positions);
+    // half the product of the longest side and the height on it: three beads almost in a line cannot carry a site (Angstrom^2)
+    const base = distance(positions[i], positions[j]);
+    const along = [0, 1, 2].reduce((t, c) => t + (positions[k][c] - positions[i][c]) * (positions[j][c] - positions[i][c]), 0) / (base || 1);
+    const height = Math.sqrt(Math.max(0, distance(positions[i], positions[k]) ** 2 - along ** 2));
+    if ((base * height) / 2 > 0.5) return real;
+  }
+  return frameBeads(group, positions);
 }
 
 /** How far a point lies out of the plane of three others (same unit as the positions). */
@@ -252,6 +280,8 @@ export function writeGro(input: WriteInput, positions: readonly (readonly number
 export interface Topology {
   text: string;
   notes: string[];
+  /** the beads that are written as virtual sites */
+  sites: VirtualSite[];
 }
 
 /**
@@ -265,7 +295,7 @@ export function writeItp(input: WriteInput, positions: readonly (readonly number
   const label = (k: number) => beadName(beads[k], k, chem);
   const nm = (i: number, j: number) => distance(positions[i], positions[j]) / 10;
   const systems = ringSystems(chem, beads);
-  const frames = systems.map((group) => frameBeads(group, positions));
+  const frames = systems.map((group) => frameOf(group, beads, positions));
   const site = new Map<number, { from: number[]; a: number; b: number; c: number; planar: boolean }>();
   systems.forEach((group, s) => {
     const frame = frames[s];
@@ -373,7 +403,11 @@ export function writeItp(input: WriteInput, positions: readonly (readonly number
   if (constraints.length) notes.push("constraint lines carry no force constant: a number there is read as the B-state length in a free-energy run");
   // a bead in no bond, no constraint and no virtual site would fly off, and grompp does not complain about it
   if (beads.length > 1) for (let k = 0; k < beads.length; k++) if (!held.has(k)) notes.push(`nothing holds ${label(k)} in place: it is in no bond, no constraint and no virtual site`);
-  return { text: `${out.join("\n")}\n`, notes };
+  const sites: VirtualSite[] = [
+    ...[...site.entries()].map(([bead, p]): VirtualSite => ({ bead, from: p.from, kind: p.planar ? "plane" : "out" })),
+    ...centres.map(([bead, from]): VirtualSite => ({ bead, from, kind: "centre" })),
+  ].sort((a, b) => a.bead - b.bead);
+  return { text: `${out.join("\n")}\n`, notes, sites };
 }
 
 /** Everything Barback knows about the molecule, for people who want to read it with a script. */

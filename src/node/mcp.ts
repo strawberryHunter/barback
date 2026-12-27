@@ -7,33 +7,20 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { readFileSync } from "node:fs";
 import { z } from "zod";
 import { analyze } from "../lib/analyze";
-import { library, SOURCES } from "../lib/library";
-import { splitType } from "../lib/typing";
+import { keyOf, library, SOURCES } from "../lib/library";
+import { examplesOf, type Example } from "../lib/examples";
+import { explainType } from "../lib/guide";
+import { typedBeads, type TypedBead } from "../lib/typing";
 import { summarize } from "./summary";
 
-const FAMILY: Record<string, string> = {
-  P: "polar, like water and alcohols",
-  N: "in between, like ethers, amides and esters",
-  C: "apolar, like alkanes and aromatic rings",
-  X: "halogen compounds",
-  Q: "charged",
-  D: "a divalent charged bead",
-  W: "water",
-};
+let typed: TypedBead[] | null = null;
 
-const LABEL: Record<string, string> = {
-  a: "hydrogen bond acceptor",
-  d: "hydrogen bond donor",
-  e: "electron rich, as in a ring that donates electrons",
-  h: "hydrogen bond donor and acceptor",
-  n: "no hydrogen bonds",
-  p: "polarisable",
-  q: "charged",
-  r: "ring, with the interactions scaled for one",
-  v: "virtual site",
-};
-
-const SIZE: Record<string, string> = { R: "regular: about four heavy atoms, mass 72", S: "small: about three heavy atoms, mass 54", T: "tiny: about two heavy atoms, mass 36" };
+/** The atoms of a published bead with their hydrogens, such as "CH3 C O". */
+function groupOf(example: Example): string {
+  const molecule = library().find((m) => keyOf(m) === example.key);
+  if (!molecule) throw new Error(`the library has no molecule ${example.key}`);
+  return example.atoms.map((a) => `${molecule.chem.atoms[a].el}${molecule.chem.atoms[a].nH ? `H${molecule.chem.atoms[a].nH > 1 ? molecule.chem.atoms[a].nH : ""}` : ""}`).join(" ");
+}
 
 function read(args: { text?: string; path?: string; filename?: string }): { text: string; name: string } {
   if (args.text && args.path) throw new Error("give either the text of the structure or a path, not both");
@@ -115,23 +102,26 @@ export function createServer(version: string): McpServer {
     "explain_bead_type",
     {
       title: "Explain a Martini 3 bead type",
-      description: "Reads a bead type such as SN4a or TC5e and says what its size, family, level and labels mean.",
+      description: "Reads a bead type such as SN4a or TC5e and says what its size, family, level and labels mean, how strongly water and oil hold it, and which chemical groups of the published models have it.",
       inputSchema: { type: z.string().describe("a Martini 3 bead type, for example P4, SN4a, TC5e or Q5n") },
     },
     async ({ type }) => {
-      const parsed = splitType(type.trim());
-      if (!parsed.family || !FAMILY[parsed.family]) throw new Error(`${type} is not a Martini 3 bead type: the family should be one of P, N, C, X, Q, D or W`);
-      const labels = [...(parsed.labels ?? "")].map((l) => `${l}: ${LABEL[l] ?? "no meaning known here"}`);
+      const { size, family, level, labels } = explainType(type.trim());
+      typed ??= typedBeads(library());
+      const examples = examplesOf(type.trim(), typed, library());
       return {
         content: [
           {
             type: "text",
             text: [
-              `${type}`,
-              `size ${parsed.size}: ${SIZE[parsed.size] ?? "unknown"}`,
-              `family ${parsed.family}: ${FAMILY[parsed.family]}`,
-              parsed.level ? `level ${parsed.level}: the higher the number, the more polar within the family` : "no level",
-              ...labels,
+              type.trim(),
+              `size ${size.letter}: ${size.name.toLowerCase()}. ${size.words} Mass ${size.mass} u.`,
+              `family ${family.letter}: ${family.name.toLowerCase()}. ${family.words}`,
+              `level ${level.id}: ${level.words}`,
+              `attraction of a regular ${level.id} bead: ${level.water} kJ/mol with water, ${level.oil} kJ/mol with a carbon chain (C1)`,
+              ...labels.map((l) => `label ${l.letter}: ${l.name}. ${l.words}`),
+              examples.length ? `published beads of this type (${examples.length} different groups), the most common first:` : "no published model in the library has a bead of this type",
+              ...examples.slice(0, 8).map((e) => `  ${groupOf(e)} in ${e.name || e.id}${e.molecules > 1 ? ` and ${e.molecules - 1} more` : ""}`),
             ].join("\n"),
           },
         ],
