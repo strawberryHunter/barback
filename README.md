@@ -81,7 +81,7 @@ reads what it is handed and writes nothing.
 
 ```sh
 npm install
-npm test          # 180 tests; three of them read a PDF back and need a Python with
+npm test          # 204 tests; three of them read a PDF back and need a Python with
                   # pypdf: BARBACK_PYTHON=/path/to/python npm test
 npm run build     # the page, into dist/
 npm run build:node

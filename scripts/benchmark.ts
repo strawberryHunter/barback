@@ -23,7 +23,7 @@ import { clusters, entriesOf, fit, folds, FOLDS, prepare, SIMILAR } from "./cv";
 /** The polarity ladder of Martini 3, to say how far a wrong type is from the published one. */
 export const LADDER = ["P6", "P5", "P4", "P3", "P2", "P1", "N6", "N5", "N4", "N3", "N2", "N1", "C6", "C5", "C4", "C3", "C2", "C1"];
 
-interface Row {
+export interface Row {
   id: string;
   heavy: number;
   beads: number;
