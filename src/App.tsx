@@ -2,6 +2,7 @@ import { AlertTriangle, Download, FileText, Film, RefreshCw } from "lucide-react
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Beads } from "./components/Beads";
 import { Landing } from "./components/Landing";
+import { Partition } from "./components/Partition";
 import { Structure } from "./components/Structure";
 import { TopBar } from "./components/TopBar";
 import { Button, Card, Formula, Pill, Stat } from "./components/ui";
@@ -216,6 +217,7 @@ export default function App() {
                 <div className="border-b border-line px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">beads and their types</div>
                 <Beads molecule={molecule} theme={theme} selected={selected} onSelect={setSelected} />
               </Card>
+              {molecule.kind === "molecule" && molecule.beads.length > 0 && <Partition molecule={molecule} />}
               {(molecule.notes.length > 0 || analysis.file.notes.length > 0) && (
                 <Card className="space-y-1.5 px-4 py-3 text-[12.5px] text-muted">
                   {[...analysis.file.notes, ...molecule.notes].map((note) => (

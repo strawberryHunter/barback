@@ -1,0 +1,209 @@
+{
+ "fitted": 178,
+ "loo": {
+  "rmse": 3.6797351472515536,
+  "mae": 2.611339061345751,
+  "r2": 0.8992782867463428
+ },
+ "experiment": {
+  "molecules": 27,
+  "rmse": 2.0318228141984185,
+  "mae": 1.5147554213671315,
+  "r2": -2.0795939754778328
+ },
+ "simulationsAgainstExperiment": {
+  "molecules": 27,
+  "rmse": 2.4688275024192925
+ },
+ "molecules": [
+  {
+   "id": "CREN",
+   "name": "creatinine",
+   "logPexp": -1.76,
+   "logPcg": -1.168533443604184,
+   "logPfit": -1.5861729932047055
+  },
+  {
+   "id": "GABA",
+   "name": "GABA",
+   "logPexp": -3.17,
+   "logPcg": -4.187098845898051,
+   "logPfit": -3.349813208358211
+  },
+  {
+   "id": "GLR",
+   "name": "Glycerol",
+   "logPexp": -1.76,
+   "logPcg": -2.7452652265783453,
+   "logPfit": -2.701882829907382
+  },
+  {
+   "id": "1MNA",
+   "name": "1-methylnicotinamide",
+   "logPexp": 0,
+   "logPcg": -0.15942510250072076,
+   "logPfit": -0.9090936219920336
+  },
+  {
+   "id": "DFMN",
+   "name": "FMN",
+   "logPexp": -2.98363864951595,
+   "logPcg": -4.7459626667522254,
+   "logPfit": -4.631232022918128
+  },
+  {
+   "id": "FAD",
+   "name": "FAD",
+   "logPexp": -2.48636554126329,
+   "logPcg": -4.118773801969171,
+   "logPfit": -4.638971142865482
+  },
+  {
+   "id": "FMN",
+   "name": "FMN",
+   "logPexp": -2.98363864951595,
+   "logPcg": -4.8265511801042384,
+   "logPfit": -4.798106778118199
+  },
+  {
+   "id": "NCA",
+   "name": "nicotinamide",
+   "logPexp": -0.37,
+   "logPcg": -1.345477788137951,
+   "logPfit": -1.3126429090643401
+  },
+  {
+   "id": "RBF",
+   "name": "Riboflavin",
+   "logPexp": -1.49181932458377,
+   "logPcg": -1.7676915211343653,
+   "logPfit": -1.8522713606247982
+  },
+  {
+   "id": "TPP",
+   "name": "thiamin_diphosphate",
+   "logPexp": -3.08309327046966,
+   "logPcg": -4.696908789059696,
+   "logPfit": -4.853810177949656
+  },
+  {
+   "id": "TPPH",
+   "name": "thiamin_diphosphate",
+   "logPexp": -3.08309327046966,
+   "logPcg": -3.573925374741432,
+   "logPfit": -3.3947587218829693
+  },
+  {
+   "id": "ADE",
+   "name": "Adenine",
+   "logPexp": 0.05,
+   "logPcg": -0.4677637622823345,
+   "logPfit": -0.7352085955052771
+  },
+  {
+   "id": "ADO",
+   "name": "Adenosine",
+   "logPexp": -1.05,
+   "logPcg": -1.2876642894288983,
+   "logPfit": -1.3602744550840016
+  },
+  {
+   "id": "ADP",
+   "name": "ADP",
+   "logPexp": -3.48091175776861,
+   "logPcg": -6.05465004662078,
+   "logPfit": -5.9777680900905485
+  },
+  {
+   "id": "ADPH",
+   "name": "ADP",
+   "logPexp": -3.08309327046966,
+   "logPcg": -5.2032148838147325,
+   "logPfit": -4.5187166340238605
+  },
+  {
+   "id": "AMP",
+   "name": "AMP",
+   "logPexp": -3.48091175776861,
+   "logPcg": -4.828303104307543,
+   "logPfit": -4.39854700062062
+  },
+  {
+   "id": "ATP",
+   "name": "ATP",
+   "logPexp": -3.67982099967603,
+   "logPcg": -6.974410253355708,
+   "logPfit": -7.55698917956048
+  },
+  {
+   "id": "ATPH",
+   "name": "ATP",
+   "logPexp": -3.28200251411914,
+   "logPcg": -6.172028968242189,
+   "logPfit": -6.09793772349379
+  },
+  {
+   "id": "DGUO",
+   "name": "Deoxyguanosine",
+   "logPexp": -1.3,
+   "logPcg": -1.0774333850323436,
+   "logPfit": -1.1853216101721686
+  },
+  {
+   "id": "DURD",
+   "name": "Deoxyuridine",
+   "logPexp": -1.51,
+   "logPcg": -0.0367904082693971,
+   "logPfit": -0.681985185606237
+  },
+  {
+   "id": "GUA",
+   "name": "Guanine",
+   "logPexp": -0.91,
+   "logPcg": -1.6695837657493064,
+   "logPfit": -1.3243791277542432
+  },
+  {
+   "id": "GUO",
+   "name": "Guanosine",
+   "logPexp": -0.93,
+   "logPcg": -2.2372072076200045,
+   "logPfit": -1.9494449873329682
+  },
+  {
+   "id": "NAD",
+   "name": "NAD+",
+   "logPexp": -3.18254789316543,
+   "logPcg": -4.472662491036704,
+   "logPfit": -5.392681745587291
+  },
+  {
+   "id": "NADH",
+   "name": "NADH",
+   "logPexp": -3.08309327046966,
+   "logPcg": -4.19060269430466,
+   "logPfit": -4.845352360204978
+  },
+  {
+   "id": "NADP",
+   "name": "NADP+",
+   "logPexp": -2.98363864951595,
+   "logPcg": -10.415189388645988,
+   "logPfit": -8.430954291123907
+  },
+  {
+   "id": "NADPH",
+   "name": "NADPH",
+   "logPexp": -3.18254789316543,
+   "logPcg": -10.401173995019551,
+   "logPfit": -7.883624905741596
+  },
+  {
+   "id": "THD",
+   "name": "Thymidine",
+   "logPexp": -0.93,
+   "logPcg": 0.46601183807902996,
+   "logPfit": -0.37236899197229884
+  }
+ ]
+}

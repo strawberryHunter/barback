@@ -7,6 +7,8 @@ import type { Vote } from "./typing";
 import { beadPositions, massOf, radiusOfGyration } from "./geometry";
 import { atomRadius, beadRadius, DEFAULT_PROBE, sasa } from "./sasa";
 import { library, SOURCES, type SourceKey } from "./library";
+import fitted from "../data/logp.json";
+import { estimateLogP, RT_LN10, type LogPModel } from "./logp";
 import { formatOf, readStructure, type RawStructure } from "./formats/structure";
 import { prepare, type InputMolecule, type Kind } from "./input";
 import type { Chem } from "./perceive";
@@ -63,6 +65,26 @@ export interface MoleculeResult {
   sasaCG: number | null;
   /** the published surfaces of this molecule (nm^2), where the library holds them */
   sasaPublished: { aa: number; cg: number } | null;
+  /** how much the molecule prefers octanol over water */
+  logP: {
+    /** from the bead types, fitted on the published models: kJ/mol and log P */
+    dG: number;
+    value: number;
+    /** one standard error of that fit, from leaving molecules out */
+    sd: number;
+    /** bead groups the fit never saw, which make the number worth less */
+    unknown: string[];
+    /** true when the answer is one the fit can be trusted for */
+    trusted: boolean;
+    /** what the fit covers, as log P */
+    covers: { min: number; max: number };
+    /** the free energy simulated for the published model, kJ/mol, and the same as log P */
+    publishedDG: number | null;
+    published: number | null;
+    /** the measured log P the library holds for this molecule, and where it is from */
+    measured: number | null;
+    reference: string | null;
+  };
   files: Files | null;
   notes: string[];
 }
@@ -101,6 +123,9 @@ function filesOf(input: WriteInput, positions: [number, number, number][]): { fi
   };
 }
 
+/** The free-energy sum fitted on the published models (scripts/fit_logp.ts). */
+const MODEL = fitted as LogPModel;
+
 export interface AnalyzeOptions {
   /** the engine to use; one is built from the shipped library when none is given (about a second) */
   engine?: Engine;
@@ -136,6 +161,7 @@ export function analyze(text: string, filename = "", options: AnalyzeOptions = {
         sasaAA: null,
         sasaCG: null,
         sasaPublished: null,
+        logP: { dG: 0, value: 0, sd: MODEL.loo.rmse / RT_LN10, unknown: [], trusted: false, covers: { min: MODEL.range.min / RT_LN10, max: MODEL.range.max / RT_LN10 }, publishedDG: null, published: null, measured: null, reference: null },
         files: null,
         notes: m.notes,
       };
@@ -180,6 +206,8 @@ export function analyze(text: string, filename = "", options: AnalyzeOptions = {
         ).total
       : null;
     const published = mapped.match?.sameHydrogens ? mapped.match.molecule : null;
+    const charges = beads.map((b) => b.charge);
+    const guess = estimateLogP(beads.map((b) => b.type), charges, MODEL);
     return {
       name,
       kind: m.kind,
@@ -206,6 +234,18 @@ export function analyze(text: string, filename = "", options: AnalyzeOptions = {
       sasaAA,
       sasaCG,
       sasaPublished: published?.sasaAA && published.sasaCG ? { aa: published.sasaAA, cg: published.sasaCG } : null,
+      logP: {
+        dG: guess.dG,
+        value: guess.logP,
+        sd: guess.logPsd,
+        unknown: guess.unknown,
+        trusted: guess.inDomain,
+        covers: { min: MODEL.range.min / RT_LN10, max: MODEL.range.max / RT_LN10 },
+        publishedDG: published?.dGcg ?? null,
+        published: typeof published?.dGcg === "number" ? published.dGcg / RT_LN10 : null,
+        measured: published?.logPexp ?? null,
+        reference: published?.ref ?? null,
+      },
       rgAA: m.xyz.length ? radiusOfGyration(m.xyz, masses) / 10 : null,
       rgCG: positions.length ? radiusOfGyration(positions.filter((_, k) => beads[k].atoms.length), positions.map((_, k) => (beads[k].atoms.length ? 1 : 0)).filter(Boolean)) / 10 : null,
       files: written?.files ?? null,

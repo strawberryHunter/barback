@@ -132,6 +132,32 @@ export function report(analysis: Analysis, which = 0, when = new Date()): Uint8A
   });
   y -= 20;
   page.text(left, y - 10, "Surfaces use a 0.191 nm probe, the radius of Martini water; Rg is mass weighted for the atoms.", { size: 7.5, colour: MUTED });
+
+  // oil against water
+  y -= 32;
+  page.line(left, y, right, y, { colour: LINE, width: 0.5 });
+  y -= 14;
+  page.text(left, y, "OIL AGAINST WATER", { size: 7, font: "Helvetica-Bold", colour: MUTED });
+  y -= 14;
+  const p = m.logP;
+  const oil: [string, string][] = [];
+  if (p.published !== null) oil.push(["simulated, published model", `${p.published >= 0 ? "+" : ""}${p.published.toFixed(2)} log P`]);
+  if (p.measured !== null) oil.push(["measured in a lab", `${p.measured >= 0 ? "+" : ""}${p.measured.toFixed(2)} log P`]);
+  oil.push(["from the bead types", p.trusted ? `${p.value >= 0 ? "+" : ""}${p.value.toFixed(2)} ± ${p.sd.toFixed(2)} log P` : "not given"]);
+  const slot = (right - left) / Math.max(3, oil.length);
+  oil.forEach(([label, value], i) => {
+    page.text(left + i * slot, y, label.toUpperCase(), { size: 7, colour: MUTED });
+    page.text(left + i * slot, y - 12, value, { size: 11, font: "Helvetica-Bold", colour: INK });
+  });
+  y -= 22;
+  page.text(
+    left,
+    y - 10,
+    p.trusted
+      ? "The sum over beads was fitted on 178 published metabolite models; it reproduces their simulated free energies to 0.64 log P."
+      : `No number from the bead types: the fit covers ${p.covers.min.toFixed(1)} to ${p.covers.max.toFixed(1)} log P and this molecule falls outside it. Run a free-energy calculation.`,
+    { size: 7.5, colour: MUTED },
+  );
   y -= 24;
   page.line(left, y, right, y, { colour: LINE, width: 0.7 });
 
