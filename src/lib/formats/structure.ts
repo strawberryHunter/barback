@@ -319,5 +319,5 @@ export function readStructure(text: string, filename = ""): RawStructure {
   if (/^\[\s*(moleculetype|atoms)\s*\]/im.test(text)) return readItp(text);
   if (/^\s*\d+\s*$/.test(text.split(/\r?\n/)[1] ?? "")) return readGro(text);
   if (/^\s*\d+\s*$/.test(text.split(/\r?\n/)[0] ?? "")) return readXyz(text);
-  throw new Error(`${filename || "the file"} is not a structure BeadLens can read (PDB, GRO, ITP, XYZ, MOL/SDF, MOL2)`);
+  throw new Error(`${filename || "the file"} is not a structure Barback can read (PDB, GRO, ITP, XYZ, MOL/SDF, MOL2)`);
 }

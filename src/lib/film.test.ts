@@ -111,7 +111,7 @@ describe("film", () => {
       for (const s of r.text()) spoken.add(s);
     }
     const all = [...spoken].join(" | ");
-    expect(all).toContain("Worked out by BeadLens");
+    expect(all).toContain("Worked out by Barback");
     expect(all).toMatch(/alike/); // "like p-cymene - 98% alike"
     expect(all).toMatch(/R takes 4 heavy atoms/);
   });

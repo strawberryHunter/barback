@@ -16,7 +16,7 @@ describe("zip", () => {
       { name: "a.itp", text: "[ atoms ]\n1 TC5\n" },
       { name: "folder/b.ndx", text: "[ R1 ]\n1 2 3\n" },
     ]);
-    const dir = mkdtempSync(join(tmpdir(), "beadlens-zip-"));
+    const dir = mkdtempSync(join(tmpdir(), "barback-zip-"));
     writeFileSync(join(dir, "out.zip"), bytes);
     const list = execFileSync("unzip", ["-l", join(dir, "out.zip")], { encoding: "utf8" });
     expect(list).toContain("a.itp");

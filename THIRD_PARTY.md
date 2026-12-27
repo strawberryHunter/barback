@@ -1,10 +1,10 @@
-# What BeadLens is built on
+# What Barback is built on
 
-BeadLens ships a library of published Martini 3 models (`src/data/library.json`) that it learns from and
+Barback ships a library of published Martini 3 models (`src/data/library.json`) that it learns from and
 compares against. Each model stays the work of the people who published it; this is where each one comes from.
 All four sources are under the Apache License 2.0, a copy of which is in [`licences/Apache-2.0.txt`](licences/Apache-2.0.txt).
 
-| In BeadLens | Source | Commit | Licence | Paper |
+| In Barback | Source | Commit | Licence | Paper |
 |---|---|---|---|---|
 | 90 small molecules (`sm:`) | [M3-Small-Molecules](https://github.com/Martini-Force-Field-Initiative/M3-Small-Molecules) | `9a630c1` | Apache-2.0 | R. Alessandri et al., *Adv. Theory Simul.* **2022**, 5, 2100391 · [doi](https://doi.org/10.1002/adts.202100391) |
 | 178 metabolites (`met:`) | [M3-Metabolome](https://github.com/Martini-Force-Field-Initiative/M3-Metabolome) | `b970fd1` | Apache-2.0 | C. Brasnett et al., *J. Chem. Theory Comput.* **2026**, 22, 5858 · [doi](https://doi.org/10.1021/acs.jctc.6c00463) |
@@ -32,4 +32,4 @@ structure from M3-Small-Molecules (Apache-2.0, same commit as above).
 | @modelcontextprotocol/sdk, zod | MIT | the MCP server |
 
 The PDF writer, the zip writer, the surface calculation, the mapping model and everything else in `src/lib`
-were written for BeadLens.
+were written for Barback.

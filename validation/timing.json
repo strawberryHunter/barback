@@ -1,0 +1,26 @@
+{
+ "machine": "Apple M4 Max, macOS",
+ "node": "v22.24.0",
+ "engineBuildMs": 1351,
+ "note": "every molecule mapped from scratch (predict: true), surfaces with 960 points per sphere",
+ "rows": [
+  {
+   "molecule": "1-ethylnaphthalene (12 heavy atoms)",
+   "medianMs": 19.6,
+   "fastestMs": 19,
+   "slowestMs": 20.1
+  },
+  {
+   "molecule": "ibuprofen (15)",
+   "medianMs": 14,
+   "fastestMs": 13.8,
+   "slowestMs": 14.3
+  },
+  {
+   "molecule": "ATP (31)",
+   "medianMs": 43.4,
+   "fastestMs": 42.6,
+   "slowestMs": 57.5
+  }
+ ]
+}

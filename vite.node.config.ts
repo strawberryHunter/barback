@@ -1,4 +1,4 @@
-/** The Node side of BeadLens: the command line and the MCP server, bundled so neither needs TypeScript to run. */
+/** The Node side of Barback: the command line and the MCP server, bundled so neither needs TypeScript to run. */
 import { readFileSync } from "node:fs";
 import { defineConfig } from "vite";
 
@@ -13,7 +13,7 @@ export default defineConfig({
     emptyOutDir: true,
     minify: false,
     rollupOptions: {
-      input: { beadlens: "src/node/cli.ts", "beadlens-mcp": "src/node/mcp.ts" },
+      input: { barback: "src/node/cli.ts", "barback-mcp": "src/node/mcp.ts" },
       external: [/^node:/, /^@modelcontextprotocol\/sdk/, /^zod/],
       output: { format: "es", entryFileNames: "[name].mjs", chunkFileNames: "[name].mjs", banner: "#!/usr/bin/env node" },
     },

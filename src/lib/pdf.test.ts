@@ -8,7 +8,7 @@ import { Page, pdf, rgb, textWidth } from "./pdf";
 describe("pdf", () => {
   it("writes a file that starts and ends as a PDF", () => {
     const page = new Page(200, 100);
-    page.text(10, 50, "BeadLens", { size: 12, font: "Helvetica-Bold" });
+    page.text(10, 50, "Barback", { size: 12, font: "Helvetica-Bold" });
     page.disc(100, 50, 20, { fill: rgb(1, 0, 0), opacity: 0.25 });
     page.line(0, 0, 200, 100);
     page.box(5, 5, 50, 20, { stroke: rgb(0, 0, 1) });
@@ -39,7 +39,7 @@ describe("pdf", () => {
     const page = new Page(300, 200);
     page.text(20, 150, "1-ethylnaphthalene", { size: 14, font: "Helvetica-Bold" });
     page.text(20, 120, "6 beads", { size: 10 });
-    const dir = mkdtempSync(join(tmpdir(), "beadlens-pdf-"));
+    const dir = mkdtempSync(join(tmpdir(), "barback-pdf-"));
     const file = join(dir, "out.pdf");
     writeFileSync(file, pdf([page], { title: "report" }));
     const out = readPdf(file);

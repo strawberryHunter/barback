@@ -1,11 +1,11 @@
 /**
- * A PDF reader to check what BeadLens writes with, for the tests. Any Python with pypdf will do; set
- * BEADLENS_PYTHON to point at one. Where there is none the tests that need it are skipped by name, never
+ * A PDF reader to check what Barback writes with, for the tests. Any Python with pypdf will do; set
+ * BARBACK_PYTHON to point at one. Where there is none the tests that need it are skipped by name, never
  * quietly passed.
  */
 import { execFileSync } from "node:child_process";
 
-export const PYTHON = process.env.BEADLENS_PYTHON ?? "python3";
+export const PYTHON = process.env.BARBACK_PYTHON ?? "python3";
 
 let known: boolean | null = null;
 

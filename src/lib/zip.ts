@@ -1,5 +1,5 @@
 /**
- * A zip file with no compression, so that everything BeadLens writes can be downloaded as one file without
+ * A zip file with no compression, so that everything Barback writes can be downloaded as one file without
  * pulling in a library. Stored entries (method 0) are read by every tool that opens zip files.
  */
 

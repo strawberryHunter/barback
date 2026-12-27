@@ -9,7 +9,7 @@ export function Landing({ onFiles, onExample, busy, error }: { onFiles: () => vo
         Drop a molecule, get its <span className="text-gradient">Martini 3</span> beads.
       </h1>
       <p className="mt-4 max-w-[560px] text-[15px] leading-relaxed text-muted">
-        A structure file is all it takes: BeadLens groups the atoms into beads, gives every bead its type, and writes the
+        A structure file is all it takes: Barback groups the atoms into beads, gives every bead its type, and writes the
         mapping and the topology you need to run it. Published models are recognised and used as they are.
       </p>
       <button

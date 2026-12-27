@@ -1,6 +1,6 @@
 /**
- * The surface area of BeadLens against gmx sasa on the same structures. Both use the Martini water probe of
- * 0.191 nm. The script only computes the BeadLens side and writes a plain table; the gmx side is run by the
+ * The surface area of Barback against gmx sasa on the same structures. Both use the Martini water probe of
+ * 0.191 nm. The script only computes the Barback side and writes a plain table; the gmx side is run by the
  * shell command printed at the end, so that the numbers come from GROMACS itself.
  *
  *   npx vite-node scripts/check_sasa.ts -- structure.pdb [more files]

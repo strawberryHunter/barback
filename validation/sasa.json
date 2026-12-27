@@ -1,5 +1,5 @@
 {
- "what": "solvent accessible surface area of BeadLens against gmx sasa on the same structures, same radii, probe 0.191 nm",
+ "what": "solvent accessible surface area of Barback against gmx sasa on the same structures, same radii, probe 0.191 nm",
  "gmx": "GROMACS gmx sasa -probe 0.191 -ndots 4800 -surface 0, radii from vdwradii_AA.dat of the Martini 3 small-molecule tutorial (atoms) and from the bead sizes (beads)",
  "summary": {
   "aa 960 points": {
@@ -28,2156 +28,2156 @@
    "molecule": "1MIMI",
    "kind": "cg",
    "points": 960,
-   "beadlens": 2.9359,
+   "barback": 2.9359,
    "gmx": 2.932
   },
   {
    "molecule": "1MIMI",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 2.9378,
+   "barback": 2.9378,
    "gmx": 2.932
   },
   {
    "molecule": "2MPYR",
    "kind": "cg",
    "points": 960,
-   "beadlens": 3.2756,
+   "barback": 3.2756,
    "gmx": 3.277
   },
   {
    "molecule": "2MPYR",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 3.2771,
+   "barback": 3.2771,
    "gmx": 3.277
   },
   {
    "molecule": "2T",
    "kind": "cg",
    "points": 960,
-   "beadlens": 3.9464,
+   "barback": 3.9464,
    "gmx": 3.949
   },
   {
    "molecule": "2T",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 3.9483,
+   "barback": 3.9483,
    "gmx": 3.949
   },
   {
    "molecule": "3HT",
    "kind": "cg",
    "points": 960,
-   "beadlens": 4.6131,
+   "barback": 4.6131,
    "gmx": 4.623
   },
   {
    "molecule": "3HT",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 4.6248,
+   "barback": 4.6248,
    "gmx": 4.623
   },
   {
    "molecule": "3PT",
    "kind": "cg",
    "points": 960,
-   "beadlens": 3.7095,
+   "barback": 3.7095,
    "gmx": 3.705
   },
   {
    "molecule": "3PT",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 3.6998,
+   "barback": 3.6998,
    "gmx": 3.705
   },
   {
    "molecule": "4MIMI",
    "kind": "cg",
    "points": 960,
-   "beadlens": 3.0066,
+   "barback": 3.0066,
    "gmx": 3.008
   },
   {
    "molecule": "4MIMI",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 3.0081,
+   "barback": 3.0081,
    "gmx": 3.008
   },
   {
    "molecule": "4NIAN",
    "kind": "cg",
    "points": 960,
-   "beadlens": 4.1965,
+   "barback": 4.1965,
    "gmx": 4.2
   },
   {
    "molecule": "4NIAN",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 4.2021,
+   "barback": 4.2021,
    "gmx": 4.2
   },
   {
    "molecule": "ANTH",
    "kind": "cg",
    "points": 960,
-   "beadlens": 4.4373,
+   "barback": 4.4373,
    "gmx": 4.446
   },
   {
    "molecule": "ANTH",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 4.4388,
+   "barback": 4.4388,
    "gmx": 4.446
   },
   {
    "molecule": "BENZ",
    "kind": "cg",
    "points": 960,
-   "beadlens": 2.9531,
+   "barback": 2.9531,
    "gmx": 2.955
   },
   {
    "molecule": "BENZ",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 2.9558,
+   "barback": 2.9558,
    "gmx": 2.955
   },
   {
    "molecule": "BRA",
    "kind": "cg",
    "points": 960,
-   "beadlens": 3.7971,
+   "barback": 3.7971,
    "gmx": 3.784
   },
   {
    "molecule": "BRA",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 3.7868,
+   "barback": 3.7868,
    "gmx": 3.784
   },
   {
    "molecule": "BRBZ",
    "kind": "cg",
    "points": 960,
-   "beadlens": 3.1775,
+   "barback": 3.1775,
    "gmx": 3.183
   },
   {
    "molecule": "BRBZ",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 3.1837,
+   "barback": 3.1837,
    "gmx": 3.183
   },
   {
    "molecule": "BZDOL",
    "kind": "cg",
    "points": 960,
-   "beadlens": 3.4264,
+   "barback": 3.4264,
    "gmx": 3.442
   },
   {
    "molecule": "BZDOL",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 3.4347,
+   "barback": 3.4347,
    "gmx": 3.442
   },
   {
    "molecule": "BZQU",
    "kind": "cg",
    "points": 960,
-   "beadlens": 3.2625,
+   "barback": 3.2625,
    "gmx": 3.26
   },
   {
    "molecule": "BZQU",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 3.2686,
+   "barback": 3.2686,
    "gmx": 3.26
   },
   {
    "molecule": "BZTA",
    "kind": "cg",
    "points": 960,
-   "beadlens": 3.6006,
+   "barback": 3.6006,
    "gmx": 3.601
   },
   {
    "molecule": "BZTA",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 3.601,
+   "barback": 3.601,
    "gmx": 3.601
   },
   {
    "molecule": "BZTH",
    "kind": "cg",
    "points": 960,
-   "beadlens": 3.6331,
+   "barback": 3.6331,
    "gmx": 3.634
   },
   {
    "molecule": "BZTH",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 3.6316,
+   "barback": 3.6316,
    "gmx": 3.634
   },
   {
    "molecule": "CAFF",
    "kind": "cg",
    "points": 960,
-   "beadlens": 4.3131,
+   "barback": 4.3131,
    "gmx": 4.317
   },
   {
    "molecule": "CAFF",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 4.3204,
+   "barback": 4.3204,
    "gmx": 4.317
   },
   {
    "molecule": "CHEX",
    "kind": "cg",
    "points": 960,
-   "beadlens": 2.8676,
+   "barback": 2.8676,
    "gmx": 2.88
   },
   {
    "molecule": "CHEX",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 2.8778,
+   "barback": 2.8778,
    "gmx": 2.88
   },
   {
    "molecule": "CHEXE",
    "kind": "cg",
    "points": 960,
-   "beadlens": 2.8931,
+   "barback": 2.8931,
    "gmx": 2.901
   },
   {
    "molecule": "CHEXE",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 2.8973,
+   "barback": 2.8973,
    "gmx": 2.901
   },
   {
    "molecule": "CLPR",
    "kind": "cg",
    "points": 960,
-   "beadlens": 4.7317,
+   "barback": 4.7317,
    "gmx": 4.723
   },
   {
    "molecule": "CLPR",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 4.7271,
+   "barback": 4.7271,
    "gmx": 4.723
   },
   {
    "molecule": "CLTL",
    "kind": "cg",
    "points": 960,
-   "beadlens": 3.4883,
+   "barback": 3.4883,
    "gmx": 3.497
   },
   {
    "molecule": "CLTL",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 3.4962,
+   "barback": 3.4962,
    "gmx": 3.497
   },
   {
    "molecule": "CNAP",
    "kind": "cg",
    "points": 960,
-   "beadlens": 3.9575,
+   "barback": 3.9575,
    "gmx": 3.964
   },
   {
    "molecule": "CNAP",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 3.9635,
+   "barback": 3.9635,
    "gmx": 3.964
   },
   {
    "molecule": "CPR",
    "kind": "cg",
    "points": 960,
-   "beadlens": 2.2273,
+   "barback": 2.2273,
    "gmx": 2.227
   },
   {
    "molecule": "CPR",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 2.2273,
+   "barback": 2.2273,
    "gmx": 2.227
   },
   {
    "molecule": "CYPE",
    "kind": "cg",
    "points": 960,
-   "beadlens": 2.597,
+   "barback": 2.597,
    "gmx": 2.612
   },
   {
    "molecule": "CYPE",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 2.6073,
+   "barback": 2.6073,
    "gmx": 2.612
   },
   {
    "molecule": "CYPOL",
    "kind": "cg",
    "points": 960,
-   "beadlens": 2.8607,
+   "barback": 2.8607,
    "gmx": 2.846
   },
   {
    "molecule": "CYPOL",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 2.8435,
+   "barback": 2.8435,
    "gmx": 2.846
   },
   {
    "molecule": "DBRBZ",
    "kind": "cg",
    "points": 960,
-   "beadlens": 3.3976,
+   "barback": 3.3976,
    "gmx": 3.402
   },
   {
    "molecule": "DBRBZ",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 3.3995,
+   "barback": 3.3995,
    "gmx": 3.402
   },
   {
    "molecule": "DCLBZ",
    "kind": "cg",
    "points": 960,
-   "beadlens": 3.3774,
+   "barback": 3.3774,
    "gmx": 3.376
   },
   {
    "molecule": "DCLBZ",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 3.3767,
+   "barback": 3.3767,
    "gmx": 3.376
   },
   {
    "molecule": "DIOX",
    "kind": "cg",
    "points": 960,
-   "beadlens": 2.798,
+   "barback": 2.798,
    "gmx": 2.786
   },
   {
    "molecule": "DIOX",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 2.7878,
+   "barback": 2.7878,
    "gmx": 2.786
   },
   {
    "molecule": "DMBZQ",
    "kind": "cg",
    "points": 960,
-   "beadlens": 3.832,
+   "barback": 3.832,
    "gmx": 3.841
   },
   {
    "molecule": "DMBZQ",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 3.846,
+   "barback": 3.846,
    "gmx": 3.841
   },
   {
    "molecule": "DXLA",
    "kind": "cg",
    "points": 960,
-   "beadlens": 2.6277,
+   "barback": 2.6277,
    "gmx": 2.637
   },
   {
    "molecule": "DXLA",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 2.6409,
+   "barback": 2.6409,
    "gmx": 2.637
   },
   {
    "molecule": "ENAPH",
    "kind": "cg",
    "points": 960,
-   "beadlens": 4.1546,
+   "barback": 4.1546,
    "gmx": 4.148
   },
   {
    "molecule": "ENAPH",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 4.1446,
+   "barback": 4.1446,
    "gmx": 4.148
   },
   {
    "molecule": "FURA",
    "kind": "cg",
    "points": 960,
-   "beadlens": 2.6895,
+   "barback": 2.6895,
    "gmx": 2.68
   },
   {
    "molecule": "FURA",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 2.6765,
+   "barback": 2.6765,
    "gmx": 2.68
   },
   {
    "molecule": "IMID",
    "kind": "cg",
    "points": 960,
-   "beadlens": 2.6837,
+   "barback": 2.6837,
    "gmx": 2.669
   },
   {
    "molecule": "IMID",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 2.6734,
+   "barback": 2.6734,
    "gmx": 2.669
   },
   {
    "molecule": "IOPHE",
    "kind": "cg",
    "points": 960,
-   "beadlens": 3.5574,
+   "barback": 3.5574,
    "gmx": 3.576
   },
   {
    "molecule": "IOPHE",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 3.5746,
+   "barback": 3.5746,
    "gmx": 3.576
   },
   {
    "molecule": "MESI",
    "kind": "cg",
    "points": 960,
-   "beadlens": 4.0161,
+   "barback": 4.0161,
    "gmx": 4.001
   },
   {
    "molecule": "MESI",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 3.9975,
+   "barback": 3.9975,
    "gmx": 4.001
   },
   {
    "molecule": "MIND",
    "kind": "cg",
    "points": 960,
-   "beadlens": 3.8298,
+   "barback": 3.8298,
    "gmx": 3.814
   },
   {
    "molecule": "MIND",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 3.8252,
+   "barback": 3.8252,
    "gmx": 3.814
   },
   {
    "molecule": "MINDA",
    "kind": "cg",
    "points": 960,
-   "beadlens": 3.763,
+   "barback": 3.763,
    "gmx": 3.77
   },
   {
    "molecule": "MINDA",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 3.7756,
+   "barback": 3.7756,
    "gmx": 3.77
   },
   {
    "molecule": "MNAP",
    "kind": "cg",
    "points": 960,
-   "beadlens": 4.0498,
+   "barback": 4.0498,
    "gmx": 4.048
   },
   {
    "molecule": "MNAP",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 4.0507,
+   "barback": 4.0507,
    "gmx": 4.048
   },
   {
    "molecule": "MXYLE",
    "kind": "cg",
    "points": 960,
-   "beadlens": 3.6681,
+   "barback": 3.6681,
    "gmx": 3.652
   },
   {
    "molecule": "MXYLE",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 3.6519,
+   "barback": 3.6519,
    "gmx": 3.652
   },
   {
    "molecule": "NAPH",
    "kind": "cg",
    "points": 960,
-   "beadlens": 3.7687,
+   "barback": 3.7687,
    "gmx": 3.775
   },
   {
    "molecule": "NAPH",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 3.7775,
+   "barback": 3.7775,
    "gmx": 3.775
   },
   {
    "molecule": "NAPY",
    "kind": "cg",
    "points": 960,
-   "beadlens": 3.7019,
+   "barback": 3.7019,
    "gmx": 3.713
   },
   {
    "molecule": "NAPY",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 3.7003,
+   "barback": 3.7003,
    "gmx": 3.713
   },
   {
    "molecule": "NBAPH",
    "kind": "cg",
    "points": 960,
-   "beadlens": 4.7009,
+   "barback": 4.7009,
    "gmx": 4.697
   },
   {
    "molecule": "NBAPH",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 4.6962,
+   "barback": 4.6962,
    "gmx": 4.697
   },
   {
    "molecule": "NDMBI",
    "kind": "cg",
    "points": 960,
-   "beadlens": 5.8859,
+   "barback": 5.8859,
    "gmx": 5.889
   },
   {
    "molecule": "NDMBI",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 5.8841,
+   "barback": 5.8841,
    "gmx": 5.889
   },
   {
    "molecule": "OMA",
    "kind": "cg",
    "points": 960,
-   "beadlens": 3.8,
+   "barback": 3.8,
    "gmx": 3.812
   },
   {
    "molecule": "OMA",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 3.8106,
+   "barback": 3.8106,
    "gmx": 3.812
   },
   {
    "molecule": "OXYLE",
    "kind": "cg",
    "points": 960,
-   "beadlens": 3.6059,
+   "barback": 3.6059,
    "gmx": 3.605
   },
   {
    "molecule": "OXYLE",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 3.6025,
+   "barback": 3.6025,
    "gmx": 3.605
   },
   {
    "molecule": "PCRE",
    "kind": "cg",
    "points": 960,
-   "beadlens": 3.507,
+   "barback": 3.507,
    "gmx": 3.523
   },
   {
    "molecule": "PCRE",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 3.515,
+   "barback": 3.515,
    "gmx": 3.523
   },
   {
    "molecule": "PCYM",
    "kind": "cg",
    "points": 960,
-   "beadlens": 4.1539,
+   "barback": 4.1539,
    "gmx": 4.149
   },
   {
    "molecule": "PCYM",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 4.1474,
+   "barback": 4.1474,
    "gmx": 4.149
   },
   {
    "molecule": "PIPER",
    "kind": "cg",
    "points": 960,
-   "beadlens": 2.8723,
+   "barback": 2.8723,
    "gmx": 2.871
   },
   {
    "molecule": "PIPER",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 2.8672,
+   "barback": 2.8672,
    "gmx": 2.871
   },
   {
    "molecule": "PXYLE",
    "kind": "cg",
    "points": 960,
-   "beadlens": 3.6216,
+   "barback": 3.6216,
    "gmx": 3.625
   },
   {
    "molecule": "PXYLE",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 3.6163,
+   "barback": 3.6163,
    "gmx": 3.625
   },
   {
    "molecule": "PYAZ",
    "kind": "cg",
    "points": 960,
-   "beadlens": 2.8175,
+   "barback": 2.8175,
    "gmx": 2.824
   },
   {
    "molecule": "PYAZ",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 2.8251,
+   "barback": 2.8251,
    "gmx": 2.824
   },
   {
    "molecule": "PYMI",
    "kind": "cg",
    "points": 960,
-   "beadlens": 2.8767,
+   "barback": 2.8767,
    "gmx": 2.873
   },
   {
    "molecule": "PYMI",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 2.8675,
+   "barback": 2.8675,
    "gmx": 2.873
   },
   {
    "molecule": "PYRI",
    "kind": "cg",
    "points": 960,
-   "beadlens": 2.9091,
+   "barback": 2.9091,
    "gmx": 2.908
   },
   {
    "molecule": "PYRI",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 2.9118,
+   "barback": 2.9118,
    "gmx": 2.908
   },
   {
    "molecule": "PYRR",
    "kind": "cg",
    "points": 960,
-   "beadlens": 2.7964,
+   "barback": 2.7964,
    "gmx": 2.796
   },
   {
    "molecule": "PYRR",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 2.7903,
+   "barback": 2.7903,
    "gmx": 2.796
   },
   {
    "molecule": "QUIN",
    "kind": "cg",
    "points": 960,
-   "beadlens": 3.7324,
+   "barback": 3.7324,
    "gmx": 3.742
   },
   {
    "molecule": "QUIN",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 3.7389,
+   "barback": 3.7389,
    "gmx": 3.742
   },
   {
    "molecule": "STYR",
    "kind": "cg",
    "points": 960,
-   "beadlens": 3.3714,
+   "barback": 3.3714,
    "gmx": 3.374
   },
   {
    "molecule": "STYR",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 3.3699,
+   "barback": 3.3699,
    "gmx": 3.374
   },
   {
    "molecule": "TCLBZ",
    "kind": "cg",
    "points": 960,
-   "beadlens": 3.5683,
+   "barback": 3.5683,
    "gmx": 3.568
   },
   {
    "molecule": "TCLBZ",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 3.5729,
+   "barback": 3.5729,
    "gmx": 3.568
   },
   {
    "molecule": "TDMBI",
    "kind": "cg",
    "points": 960,
-   "beadlens": 8.8789,
+   "barback": 8.8789,
    "gmx": 8.893
   },
   {
    "molecule": "TDMBI",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 8.8968,
+   "barback": 8.8968,
    "gmx": 8.893
   },
   {
    "molecule": "TECE",
    "kind": "cg",
    "points": 960,
-   "beadlens": 5.2663,
+   "barback": 5.2663,
    "gmx": 5.276
   },
   {
    "molecule": "TECE",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 5.2674,
+   "barback": 5.2674,
    "gmx": 5.276
   },
   {
    "molecule": "THAZ",
    "kind": "cg",
    "points": 960,
-   "beadlens": 2.7582,
+   "barback": 2.7582,
    "gmx": 2.751
   },
   {
    "molecule": "THAZ",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 2.7517,
+   "barback": 2.7517,
    "gmx": 2.751
   },
   {
    "molecule": "THIO",
    "kind": "cg",
    "points": 960,
-   "beadlens": 2.7984,
+   "barback": 2.7984,
    "gmx": 2.806
   },
   {
    "molecule": "THIO",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 2.801,
+   "barback": 2.801,
    "gmx": 2.806
   },
   {
    "molecule": "THP",
    "kind": "cg",
    "points": 960,
-   "beadlens": 2.8328,
+   "barback": 2.8328,
    "gmx": 2.826
   },
   {
    "molecule": "THP",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 2.8268,
+   "barback": 2.8268,
    "gmx": 2.826
   },
   {
    "molecule": "THPY",
    "kind": "cg",
    "points": 960,
-   "beadlens": 3.5968,
+   "barback": 3.5968,
    "gmx": 3.571
   },
   {
    "molecule": "THPY",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 3.5666,
+   "barback": 3.5666,
    "gmx": 3.571
   },
   {
    "molecule": "THT",
    "kind": "cg",
    "points": 960,
-   "beadlens": 2.5278,
+   "barback": 2.5278,
    "gmx": 2.528
   },
   {
    "molecule": "THT",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 2.5225,
+   "barback": 2.5225,
    "gmx": 2.528
   },
   {
    "molecule": "XBZ",
    "kind": "cg",
    "points": 960,
-   "beadlens": 3.3599,
+   "barback": 3.3599,
    "gmx": 3.365
   },
   {
    "molecule": "XBZ",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 3.3676,
+   "barback": 3.3676,
    "gmx": 3.365
   },
   {
    "molecule": "XNAPH",
    "kind": "cg",
    "points": 960,
-   "beadlens": 4.2138,
+   "barback": 4.2138,
    "gmx": 4.21
   },
   {
    "molecule": "XNAPH",
    "kind": "cg",
    "points": 4800,
-   "beadlens": 4.208,
+   "barback": 4.208,
    "gmx": 4.21
   },
   {
    "molecule": "1MIMI",
    "kind": "aa",
    "points": 960,
-   "beadlens": 2.9818,
+   "barback": 2.9818,
    "gmx": 2.966
   },
   {
    "molecule": "1MIMI",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 2.9619,
+   "barback": 2.9619,
    "gmx": 2.966
   },
   {
    "molecule": "2MPYR",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.2265,
+   "barback": 3.2265,
    "gmx": 3.213
   },
   {
    "molecule": "2MPYR",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.209,
+   "barback": 3.209,
    "gmx": 3.213
   },
   {
    "molecule": "2NIMX",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.9562,
+   "barback": 3.9562,
    "gmx": 3.961
   },
   {
    "molecule": "2NIMX",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.9569,
+   "barback": 3.9569,
    "gmx": 3.961
   },
   {
    "molecule": "2NITL",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.6643,
+   "barback": 3.6643,
    "gmx": 3.658
   },
   {
    "molecule": "2NITL",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.665,
+   "barback": 3.665,
    "gmx": 3.658
   },
   {
    "molecule": "2T",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.9333,
+   "barback": 3.9333,
    "gmx": 3.922
   },
   {
    "molecule": "2T",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.921,
+   "barback": 3.921,
    "gmx": 3.922
   },
   {
    "molecule": "3HT",
    "kind": "aa",
    "points": 960,
-   "beadlens": 4.7266,
+   "barback": 4.7266,
    "gmx": 4.741
   },
   {
    "molecule": "3HT",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 4.7418,
+   "barback": 4.7418,
    "gmx": 4.741
   },
   {
    "molecule": "3PT",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.773,
+   "barback": 3.773,
    "gmx": 3.776
   },
   {
    "molecule": "3PT",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.7715,
+   "barback": 3.7715,
    "gmx": 3.776
   },
   {
    "molecule": "4MIMI",
    "kind": "aa",
    "points": 960,
-   "beadlens": 2.9775,
+   "barback": 2.9775,
    "gmx": 2.988
   },
   {
    "molecule": "4MIMI",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 2.9787,
+   "barback": 2.9787,
    "gmx": 2.988
   },
   {
    "molecule": "4NIAN",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.9411,
+   "barback": 3.9411,
    "gmx": 3.954
   },
   {
    "molecule": "4NIAN",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.9394,
+   "barback": 3.9394,
    "gmx": 3.954
   },
   {
    "molecule": "ACPH",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.6312,
+   "barback": 3.6312,
    "gmx": 3.641
   },
   {
    "molecule": "ACPH",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.6282,
+   "barback": 3.6282,
    "gmx": 3.641
   },
   {
    "molecule": "ANIL",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.1957,
+   "barback": 3.1957,
    "gmx": 3.185
   },
   {
    "molecule": "ANIL",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.1776,
+   "barback": 3.1776,
    "gmx": 3.185
   },
   {
    "molecule": "ANTH",
    "kind": "aa",
    "points": 960,
-   "beadlens": 4.4089,
+   "barback": 4.4089,
    "gmx": 4.407
   },
   {
    "molecule": "ANTH",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 4.4151,
+   "barback": 4.4151,
    "gmx": 4.407
   },
   {
    "molecule": "BEAL",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.3581,
+   "barback": 3.3581,
    "gmx": 3.35
   },
   {
    "molecule": "BEAL",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.3505,
+   "barback": 3.3505,
    "gmx": 3.35
   },
   {
    "molecule": "BENZ",
    "kind": "aa",
    "points": 960,
-   "beadlens": 2.9499,
+   "barback": 2.9499,
    "gmx": 2.958
   },
   {
    "molecule": "BENZ",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 2.9537,
+   "barback": 2.9537,
    "gmx": 2.958
   },
   {
    "molecule": "BRA",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.8119,
+   "barback": 3.8119,
    "gmx": 3.834
   },
   {
    "molecule": "BRA",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.821,
+   "barback": 3.821,
    "gmx": 3.834
   },
   {
    "molecule": "BRBZ",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.3207,
+   "barback": 3.3207,
    "gmx": 3.323
   },
   {
    "molecule": "BRBZ",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.3279,
+   "barback": 3.3279,
    "gmx": 3.323
   },
   {
    "molecule": "BZDOL",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.2986,
+   "barback": 3.2986,
    "gmx": 3.288
   },
   {
    "molecule": "BZDOL",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.2917,
+   "barback": 3.2917,
    "gmx": 3.288
   },
   {
    "molecule": "BZIM",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.3872,
+   "barback": 3.3872,
    "gmx": 3.404
   },
   {
    "molecule": "BZIM",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.4073,
+   "barback": 3.4073,
    "gmx": 3.404
   },
   {
    "molecule": "BZNI",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.3949,
+   "barback": 3.3949,
    "gmx": 3.388
   },
   {
    "molecule": "BZNI",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.3818,
+   "barback": 3.3818,
    "gmx": 3.388
   },
   {
    "molecule": "BZQU",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.2299,
+   "barback": 3.2299,
    "gmx": 3.229
   },
   {
    "molecule": "BZQU",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.2317,
+   "barback": 3.2317,
    "gmx": 3.229
   },
   {
    "molecule": "BZTA",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.4929,
+   "barback": 3.4929,
    "gmx": 3.498
   },
   {
    "molecule": "BZTA",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.4895,
+   "barback": 3.4895,
    "gmx": 3.498
   },
   {
    "molecule": "BZTF",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.5431,
+   "barback": 3.5431,
    "gmx": 3.562
   },
   {
    "molecule": "BZTF",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.559,
+   "barback": 3.559,
    "gmx": 3.562
   },
   {
    "molecule": "BZTH",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.5605,
+   "barback": 3.5605,
    "gmx": 3.548
   },
   {
    "molecule": "BZTH",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.5589,
+   "barback": 3.5589,
    "gmx": 3.548
   },
   {
    "molecule": "CAFF",
    "kind": "aa",
    "points": 960,
-   "beadlens": 4.3637,
+   "barback": 4.3637,
    "gmx": 4.349
   },
   {
    "molecule": "CAFF",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 4.3306,
+   "barback": 4.3306,
    "gmx": 4.349
   },
   {
    "molecule": "CHEXE",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.1161,
+   "barback": 3.1161,
    "gmx": 3.131
   },
   {
    "molecule": "CHEXE",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.1221,
+   "barback": 3.1221,
    "gmx": 3.131
   },
   {
    "molecule": "CHEX",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.1864,
+   "barback": 3.1864,
    "gmx": 3.176
   },
   {
    "molecule": "CHEX",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.1702,
+   "barback": 3.1702,
    "gmx": 3.176
   },
   {
    "molecule": "CLBZ",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.238,
+   "barback": 3.238,
    "gmx": 3.24
   },
   {
    "molecule": "CLBZ",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.238,
+   "barback": 3.238,
    "gmx": 3.24
   },
   {
    "molecule": "CLPR",
    "kind": "aa",
    "points": 960,
-   "beadlens": 4.9852,
+   "barback": 4.9852,
    "gmx": 4.998
   },
   {
    "molecule": "CLPR",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 4.9827,
+   "barback": 4.9827,
    "gmx": 4.998
   },
   {
    "molecule": "CLTL",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.5118,
+   "barback": 3.5118,
    "gmx": 3.498
   },
   {
    "molecule": "CLTL",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.5074,
+   "barback": 3.5074,
    "gmx": 3.498
   },
   {
    "molecule": "CNAP",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.9303,
+   "barback": 3.9303,
    "gmx": 3.921
   },
   {
    "molecule": "CNAP",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.9181,
+   "barback": 3.9181,
    "gmx": 3.921
   },
   {
    "molecule": "CPR",
    "kind": "aa",
    "points": 960,
-   "beadlens": 2.4219,
+   "barback": 2.4219,
    "gmx": 2.418
   },
   {
    "molecule": "CPR",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 2.4221,
+   "barback": 2.4221,
    "gmx": 2.418
   },
   {
    "molecule": "CUME",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.8256,
+   "barback": 3.8256,
    "gmx": 3.824
   },
   {
    "molecule": "CUME",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.8232,
+   "barback": 3.8232,
    "gmx": 3.824
   },
   {
    "molecule": "CYPE",
    "kind": "aa",
    "points": 960,
-   "beadlens": 2.9322,
+   "barback": 2.9322,
    "gmx": 2.935
   },
   {
    "molecule": "CYPE",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 2.9285,
+   "barback": 2.9285,
    "gmx": 2.935
   },
   {
    "molecule": "CYPOL",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.0879,
+   "barback": 3.0879,
    "gmx": 3.09
   },
   {
    "molecule": "CYPOL",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.0844,
+   "barback": 3.0844,
    "gmx": 3.09
   },
   {
    "molecule": "CYPO",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.0632,
+   "barback": 3.0632,
    "gmx": 3.046
   },
   {
    "molecule": "CYPO",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.0376,
+   "barback": 3.0376,
    "gmx": 3.046
   },
   {
    "molecule": "DBRBZ",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.6267,
+   "barback": 3.6267,
    "gmx": 3.627
   },
   {
    "molecule": "DBRBZ",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.6302,
+   "barback": 3.6302,
    "gmx": 3.627
   },
   {
    "molecule": "DCLBZ",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.5338,
+   "barback": 3.5338,
    "gmx": 3.524
   },
   {
    "molecule": "DCLBZ",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.5223,
+   "barback": 3.5223,
    "gmx": 3.524
   },
   {
    "molecule": "DIOX",
    "kind": "aa",
    "points": 960,
-   "beadlens": 2.9631,
+   "barback": 2.9631,
    "gmx": 2.96
   },
   {
    "molecule": "DIOX",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 2.9581,
+   "barback": 2.9581,
    "gmx": 2.96
   },
   {
    "molecule": "DMAN",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.7464,
+   "barback": 3.7464,
    "gmx": 3.748
   },
   {
    "molecule": "DMAN",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.7497,
+   "barback": 3.7497,
    "gmx": 3.748
   },
   {
    "molecule": "DMBZQ",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.7999,
+   "barback": 3.7999,
    "gmx": 3.805
   },
   {
    "molecule": "DMBZQ",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.7985,
+   "barback": 3.7985,
    "gmx": 3.805
   },
   {
    "molecule": "DXLA",
    "kind": "aa",
    "points": 960,
-   "beadlens": 2.7034,
+   "barback": 2.7034,
    "gmx": 2.703
   },
   {
    "molecule": "DXLA",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 2.6992,
+   "barback": 2.6992,
    "gmx": 2.703
   },
   {
    "molecule": "EBEN",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.5561,
+   "barback": 3.5561,
    "gmx": 3.585
   },
   {
    "molecule": "EBEN",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.5822,
+   "barback": 3.5822,
    "gmx": 3.585
   },
   {
    "molecule": "ENAPH",
    "kind": "aa",
    "points": 960,
-   "beadlens": 4.1979,
+   "barback": 4.1979,
    "gmx": 4.218
   },
   {
    "molecule": "ENAPH",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 4.2094,
+   "barback": 4.2094,
    "gmx": 4.218
   },
   {
    "molecule": "FURA",
    "kind": "aa",
    "points": 960,
-   "beadlens": 2.6362,
+   "barback": 2.6362,
    "gmx": 2.643
   },
   {
    "molecule": "FURA",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 2.6383,
+   "barback": 2.6383,
    "gmx": 2.643
   },
   {
    "molecule": "IMID",
    "kind": "aa",
    "points": 960,
-   "beadlens": 2.6167,
+   "barback": 2.6167,
    "gmx": 2.618
   },
   {
    "molecule": "IMID",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 2.623,
+   "barback": 2.623,
    "gmx": 2.618
   },
   {
    "molecule": "INDA",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.4041,
+   "barback": 3.4041,
    "gmx": 3.403
   },
   {
    "molecule": "INDA",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.4087,
+   "barback": 3.4087,
    "gmx": 3.403
   },
   {
    "molecule": "INDO",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.477,
+   "barback": 3.477,
    "gmx": 3.47
   },
   {
    "molecule": "INDO",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.4735,
+   "barback": 3.4735,
    "gmx": 3.47
   },
   {
    "molecule": "IOBZ",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.4451,
+   "barback": 3.4451,
    "gmx": 3.439
   },
   {
    "molecule": "IOBZ",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.4388,
+   "barback": 3.4388,
    "gmx": 3.439
   },
   {
    "molecule": "IOPHE",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.5539,
+   "barback": 3.5539,
    "gmx": 3.544
   },
   {
    "molecule": "IOPHE",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.5439,
+   "barback": 3.5439,
    "gmx": 3.544
   },
   {
    "molecule": "MBZOA",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.8645,
+   "barback": 3.8645,
    "gmx": 3.858
   },
   {
    "molecule": "MBZOA",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.8553,
+   "barback": 3.8553,
    "gmx": 3.858
   },
   {
    "molecule": "MCYPE",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.2251,
+   "barback": 3.2251,
    "gmx": 3.235
   },
   {
    "molecule": "MCYPE",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.2312,
+   "barback": 3.2312,
    "gmx": 3.235
   },
   {
    "molecule": "MESI",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.9219,
+   "barback": 3.9219,
    "gmx": 3.912
   },
   {
    "molecule": "MESI",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.9139,
+   "barback": 3.9139,
    "gmx": 3.912
   },
   {
    "molecule": "MINDA",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.7118,
+   "barback": 3.7118,
    "gmx": 3.718
   },
   {
    "molecule": "MINDA",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.7061,
+   "barback": 3.7061,
    "gmx": 3.718
   },
   {
    "molecule": "MIND",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.7615,
+   "barback": 3.7615,
    "gmx": 3.768
   },
   {
    "molecule": "MIND",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.7685,
+   "barback": 3.7685,
    "gmx": 3.768
   },
   {
    "molecule": "MNAP",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.9208,
+   "barback": 3.9208,
    "gmx": 3.938
   },
   {
    "molecule": "MNAP",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.9424,
+   "barback": 3.9424,
    "gmx": 3.938
   },
   {
    "molecule": "MXYLE",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.6116,
+   "barback": 3.6116,
    "gmx": 3.59
   },
   {
    "molecule": "MXYLE",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.5906,
+   "barback": 3.5906,
    "gmx": 3.59
   },
   {
    "molecule": "NAPH",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.6771,
+   "barback": 3.6771,
    "gmx": 3.682
   },
   {
    "molecule": "NAPH",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.6867,
+   "barback": 3.6867,
    "gmx": 3.682
   },
   {
    "molecule": "NAPY",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.56,
+   "barback": 3.56,
    "gmx": 3.569
   },
   {
    "molecule": "NAPY",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.5655,
+   "barback": 3.5655,
    "gmx": 3.569
   },
   {
    "molecule": "NBAPH",
    "kind": "aa",
    "points": 960,
-   "beadlens": 5.0167,
+   "barback": 5.0167,
    "gmx": 5.026
   },
   {
    "molecule": "NBAPH",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 5.0155,
+   "barback": 5.0155,
    "gmx": 5.026
   },
   {
    "molecule": "NDMBI",
    "kind": "aa",
    "points": 960,
-   "beadlens": 5.9163,
+   "barback": 5.9163,
    "gmx": 5.963
   },
   {
    "molecule": "NDMBI",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 5.9583,
+   "barback": 5.9583,
    "gmx": 5.963
   },
   {
    "molecule": "NIBZ",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.443,
+   "barback": 3.443,
    "gmx": 3.444
   },
   {
    "molecule": "NIBZ",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.4424,
+   "barback": 3.4424,
    "gmx": 3.444
   },
   {
    "molecule": "OMA",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.7294,
+   "barback": 3.7294,
    "gmx": 3.729
   },
   {
    "molecule": "OMA",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.7308,
+   "barback": 3.7308,
    "gmx": 3.729
   },
   {
    "molecule": "OXYLE",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.5309,
+   "barback": 3.5309,
    "gmx": 3.527
   },
   {
    "molecule": "OXYLE",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.5325,
+   "barback": 3.5325,
    "gmx": 3.527
   },
   {
    "molecule": "PBEN",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.8974,
+   "barback": 3.8974,
    "gmx": 3.917
   },
   {
    "molecule": "PBEN",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.9155,
+   "barback": 3.9155,
    "gmx": 3.917
   },
   {
    "molecule": "PBZOA",
    "kind": "aa",
    "points": 960,
-   "beadlens": 4.5058,
+   "barback": 4.5058,
    "gmx": 4.533
   },
   {
    "molecule": "PBZOA",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 4.5341,
+   "barback": 4.5341,
    "gmx": 4.533
   },
   {
    "molecule": "PCRE",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.4479,
+   "barback": 3.4479,
    "gmx": 3.439
   },
   {
    "molecule": "PCRE",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.4415,
+   "barback": 3.4415,
    "gmx": 3.439
   },
   {
    "molecule": "PCYM",
    "kind": "aa",
    "points": 960,
-   "beadlens": 4.1248,
+   "barback": 4.1248,
    "gmx": 4.155
   },
   {
    "molecule": "PCYM",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 4.1522,
+   "barback": 4.1522,
    "gmx": 4.155
   },
   {
    "molecule": "PHEN",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.1157,
+   "barback": 3.1157,
    "gmx": 3.123
   },
   {
    "molecule": "PHEN",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.1204,
+   "barback": 3.1204,
    "gmx": 3.123
   },
   {
    "molecule": "PIPER",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.1186,
+   "barback": 3.1186,
    "gmx": 3.123
   },
   {
    "molecule": "PIPER",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.1164,
+   "barback": 3.1164,
    "gmx": 3.123
   },
   {
    "molecule": "PXYLE",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.6016,
+   "barback": 3.6016,
    "gmx": 3.596
   },
   {
    "molecule": "PXYLE",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.5916,
+   "barback": 3.5916,
    "gmx": 3.596
   },
   {
    "molecule": "PYAZ",
    "kind": "aa",
    "points": 960,
-   "beadlens": 2.7937,
+   "barback": 2.7937,
    "gmx": 2.812
   },
   {
    "molecule": "PYAZ",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 2.8084,
+   "barback": 2.8084,
    "gmx": 2.812
   },
   {
    "molecule": "PYLI",
    "kind": "aa",
    "points": 960,
-   "beadlens": 2.8572,
+   "barback": 2.8572,
    "gmx": 2.868
   },
   {
    "molecule": "PYLI",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 2.8655,
+   "barback": 2.8655,
    "gmx": 2.868
   },
   {
    "molecule": "PYMI",
    "kind": "aa",
    "points": 960,
-   "beadlens": 2.793,
+   "barback": 2.793,
    "gmx": 2.801
   },
   {
    "molecule": "PYMI",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 2.8025,
+   "barback": 2.8025,
    "gmx": 2.801
   },
   {
    "molecule": "PYRI",
    "kind": "aa",
    "points": 960,
-   "beadlens": 2.8816,
+   "barback": 2.8816,
    "gmx": 2.873
   },
   {
    "molecule": "PYRI",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 2.8801,
+   "barback": 2.8801,
    "gmx": 2.873
   },
   {
    "molecule": "PYRR",
    "kind": "aa",
    "points": 960,
-   "beadlens": 2.6851,
+   "barback": 2.6851,
    "gmx": 2.699
   },
   {
    "molecule": "PYRR",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 2.7049,
+   "barback": 2.7049,
    "gmx": 2.699
   },
   {
    "molecule": "QUIN",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.6289,
+   "barback": 3.6289,
    "gmx": 3.622
   },
   {
    "molecule": "QUIN",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.6263,
+   "barback": 3.6263,
    "gmx": 3.622
   },
   {
    "molecule": "STYR",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.4998,
+   "barback": 3.4998,
    "gmx": 3.502
   },
   {
    "molecule": "STYR",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.4992,
+   "barback": 3.4992,
    "gmx": 3.502
   },
   {
    "molecule": "TCLBZ",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.7634,
+   "barback": 3.7634,
    "gmx": 3.761
   },
   {
    "molecule": "TCLBZ",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.7659,
+   "barback": 3.7659,
    "gmx": 3.761
   },
   {
    "molecule": "TDMBI",
    "kind": "aa",
    "points": 960,
-   "beadlens": 8.8888,
+   "barback": 8.8888,
    "gmx": 8.911
   },
   {
    "molecule": "TDMBI",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 8.9079,
+   "barback": 8.9079,
    "gmx": 8.911
   },
   {
    "molecule": "TECE",
    "kind": "aa",
    "points": 960,
-   "beadlens": 5.1368,
+   "barback": 5.1368,
    "gmx": 5.153
   },
   {
    "molecule": "TECE",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 5.1411,
+   "barback": 5.1411,
    "gmx": 5.153
   },
   {
    "molecule": "THAZ",
    "kind": "aa",
    "points": 960,
-   "beadlens": 2.7065,
+   "barback": 2.7065,
    "gmx": 2.708
   },
   {
    "molecule": "THAZ",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 2.717,
+   "barback": 2.717,
    "gmx": 2.708
   },
   {
    "molecule": "THF",
    "kind": "aa",
    "points": 960,
-   "beadlens": 2.8269,
+   "barback": 2.8269,
    "gmx": 2.825
   },
   {
    "molecule": "THF",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 2.8233,
+   "barback": 2.8233,
    "gmx": 2.825
   },
   {
    "molecule": "THIO",
    "kind": "aa",
    "points": 960,
-   "beadlens": 2.784,
+   "barback": 2.784,
    "gmx": 2.784
   },
   {
    "molecule": "THIO",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 2.7875,
+   "barback": 2.7875,
    "gmx": 2.784
   },
   {
    "molecule": "THPH",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.2836,
+   "barback": 3.2836,
    "gmx": 3.299
   },
   {
    "molecule": "THPH",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.3035,
+   "barback": 3.3035,
    "gmx": 3.299
   },
   {
    "molecule": "THPY",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.4812,
+   "barback": 3.4812,
    "gmx": 3.486
   },
   {
    "molecule": "THPY",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.4773,
+   "barback": 3.4773,
    "gmx": 3.486
   },
   {
    "molecule": "THP",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.0673,
+   "barback": 3.0673,
    "gmx": 3.062
   },
   {
    "molecule": "THP",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.0632,
+   "barback": 3.0632,
    "gmx": 3.062
   },
   {
    "molecule": "THT",
    "kind": "aa",
    "points": 960,
-   "beadlens": 2.964,
+   "barback": 2.964,
    "gmx": 2.959
   },
   {
    "molecule": "THT",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 2.9582,
+   "barback": 2.9582,
    "gmx": 2.959
   },
   {
    "molecule": "TOLU",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.2678,
+   "barback": 3.2678,
    "gmx": 3.275
   },
   {
    "molecule": "TOLU",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.2725,
+   "barback": 3.2725,
    "gmx": 3.275
   },
   {
    "molecule": "XBZ",
    "kind": "aa",
    "points": 960,
-   "beadlens": 3.4492,
+   "barback": 3.4492,
    "gmx": 3.458
   },
   {
    "molecule": "XBZ",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 3.4517,
+   "barback": 3.4517,
    "gmx": 3.458
   },
   {
    "molecule": "XNAPH",
    "kind": "aa",
    "points": 960,
-   "beadlens": 4.1385,
+   "barback": 4.1385,
    "gmx": 4.146
   },
   {
    "molecule": "XNAPH",
    "kind": "aa",
    "points": 4800,
-   "beadlens": 4.1437,
+   "barback": 4.1437,
    "gmx": 4.146
   }
  ]

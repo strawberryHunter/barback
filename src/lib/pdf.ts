@@ -1,5 +1,5 @@
 /**
- * A small PDF writer: pages, text in the base fonts, lines, discs and boxes. Enough for the report BeadLens
+ * A small PDF writer: pages, text in the base fonts, lines, discs and boxes. Enough for the report Barback
  * hands out, and it keeps the page free of a PDF library.
  *
  * Lengths are PDF points (72 to the inch). The origin is the bottom left corner, as PDF counts it.
@@ -129,7 +129,7 @@ export function pdf(pages: readonly Page[], meta: { title: string; author?: stri
   }
   const tree = add(`<< /Type /Pages /Kids [${kids.map((k) => `${k} 0 R`).join(" ")}] /Count ${kids.length} >>`);
   if (tree !== pagesId) throw new Error(`the page tree came out as object ${tree}, not ${pagesId}`);
-  const info = add(`<< /Title (${pdfString(meta.title)}) /Author (${pdfString(meta.author ?? "BeadLens")}) /Subject (${pdfString(meta.subject ?? "")}) /Producer (BeadLens) >>`);
+  const info = add(`<< /Title (${pdfString(meta.title)}) /Author (${pdfString(meta.author ?? "Barback")}) /Subject (${pdfString(meta.subject ?? "")}) /Producer (Barback) >>`);
   const root = add(`<< /Type /Catalog /Pages ${tree} 0 R >>`);
   let out = "%PDF-1.4\n%\xe2\xe3\xcf\xd3\n";
   const offsets: number[] = [];

@@ -27,7 +27,7 @@ describe("the command line", () => {
   }, 60_000);
 
   it("writes the files and a report", () => {
-    const dir = mkdtempSync(join(tmpdir(), "beadlens-cli-"));
+    const dir = mkdtempSync(join(tmpdir(), "barback-cli-"));
     const { text } = run(["public/example/ENAPH.pdb", "--out", dir, "--points", "240"]);
     expect(text).toContain("wrote ENAPH_mapping.ndx");
     for (const name of ["ENAPH_mapping.ndx", "ENAPH_mapping.map", "ENAPH_cg.itp", "ENAPH_cg.gro", "ENAPH_report.pdf"]) expect(existsSync(join(dir, name)), name).toBe(true);

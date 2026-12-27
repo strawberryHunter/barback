@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 export type ThemeMode = "system" | "light" | "dark";
 
-const KEY = "beadlens:theme";
+const KEY = "barback:theme";
 
 /** The saved choice; "system" when there is none or the storage cannot be read (private windows). */
 export function savedTheme(storage: Pick<Storage, "getItem"> | undefined): ThemeMode {

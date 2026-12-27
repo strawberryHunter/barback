@@ -15,6 +15,898 @@
   "molecules": 27,
   "rmse": 2.4688275024192925
  },
+ "fittedAgainstSimulated": [
+  {
+   "id": "AAD",
+   "dGsimulated": -26.84,
+   "dGfitted": -25.559465291623948
+  },
+  {
+   "id": "AALA",
+   "dGsimulated": -16.25,
+   "dGfitted": -17.404967901953178
+  },
+  {
+   "id": "ACAR",
+   "dGsimulated": -15.2,
+   "dGfitted": -12.288789430302561
+  },
+  {
+   "id": "ADMA",
+   "dGsimulated": -25.29,
+   "dGfitted": -26.442780856988026
+  },
+  {
+   "id": "AGLU",
+   "dGsimulated": -25.27,
+   "dGfitted": -23.605383545089314
+  },
+  {
+   "id": "ASER",
+   "dGsimulated": -18.14,
+   "dGfitted": -21.6678511645645
+  },
+  {
+   "id": "CAR3",
+   "dGsimulated": -9.8,
+   "dGfitted": -12.792672639781763
+  },
+  {
+   "id": "CAR4",
+   "dGsimulated": -8.67,
+   "dGfitted": -12.020005118625484
+  },
+  {
+   "id": "CAR5",
+   "dGsimulated": -4.32,
+   "dGfitted": -11.247337597469205
+  },
+  {
+   "id": "CART",
+   "dGsimulated": -26.66,
+   "dGfitted": -28.55069773248254
+  },
+  {
+   "id": "CASP",
+   "dGsimulated": -28.41,
+   "dGfitted": -29.6067901606273
+  },
+  {
+   "id": "CHT",
+   "dGsimulated": -18.43,
+   "dGfitted": -21.339330544376693
+  },
+  {
+   "id": "CIT",
+   "dGsimulated": -28.4,
+   "dGfitted": -25.47648965180396
+  },
+  {
+   "id": "CNO",
+   "dGsimulated": -19.84,
+   "dGfitted": -20.027177012255656
+  },
+  {
+   "id": "CRE",
+   "dGsimulated": -22.92,
+   "dGfitted": -23.61070309871839
+  },
+  {
+   "id": "CREN",
+   "dGsimulated": -6.67,
+   "dGfitted": -9.053890517710386
+  },
+  {
+   "id": "CYST",
+   "dGsimulated": -35.98,
+   "dGfitted": -34.4480314238743
+  },
+  {
+   "id": "GABA",
+   "dGsimulated": -23.9,
+   "dGfitted": -19.120765624674384
+  },
+  {
+   "id": "GPC",
+   "dGsimulated": -31.26,
+   "dGfitted": -29.69325813140698
+  },
+  {
+   "id": "GSH",
+   "dGsimulated": -36.45,
+   "dGfitted": -34.50208325479265
+  },
+  {
+   "id": "GSSG",
+   "dGsimulated": -56.9,
+   "dGfitted": -60.69951335244269
+  },
+  {
+   "id": "MTA",
+   "dGsimulated": -4.46,
+   "dGfitted": -3.691109158332992
+  },
+  {
+   "id": "SACH",
+   "dGsimulated": -37.18,
+   "dGfitted": -38.34982704012063
+  },
+  {
+   "id": "TAU",
+   "dGsimulated": -29.45,
+   "dGfitted": -23.24160998516968
+  },
+  {
+   "id": "TMG",
+   "dGsimulated": -27.45,
+   "dGfitted": -27.19010854709952
+  },
+  {
+   "id": "LALA",
+   "dGsimulated": -22.8,
+   "dGfitted": -22.78284265147643
+  },
+  {
+   "id": "LARG",
+   "dGsimulated": -31.24,
+   "dGfitted": -30.469781502792195
+  },
+  {
+   "id": "LASN",
+   "dGsimulated": -29.37,
+   "dGfitted": -28.197705695807485
+  },
+  {
+   "id": "LASP",
+   "dGsimulated": -27.29,
+   "dGfitted": -30.624384657213987
+  },
+  {
+   "id": "LCYS",
+   "dGsimulated": -22.14,
+   "dGfitted": -19.339667111908785
+  },
+  {
+   "id": "LGLN",
+   "dGsimulated": -27.95,
+   "dGfitted": -29.39387775248232
+  },
+  {
+   "id": "LGLU",
+   "dGsimulated": -31.62,
+   "dGfitted": -32.42722645424045
+  },
+  {
+   "id": "LGLY",
+   "dGsimulated": -24.9,
+   "dGfitted": -23.41301746910814
+  },
+  {
+   "id": "LILE",
+   "dGsimulated": -18.32,
+   "dGfitted": -19.3692112892293
+  },
+  {
+   "id": "LLEU",
+   "dGsimulated": -18.24,
+   "dGfitted": -19.3692112892293
+  },
+  {
+   "id": "LLYS",
+   "dGsimulated": -32.22,
+   "dGfitted": -30.469781502792195
+  },
+  {
+   "id": "LMET",
+   "dGsimulated": -15.61,
+   "dGfitted": -16.624100207109212
+  },
+  {
+   "id": "LPHE",
+   "dGsimulated": -12.36,
+   "dGfitted": -15.796839416044632
+  },
+  {
+   "id": "LPRO",
+   "dGsimulated": -19.68,
+   "dGfitted": -22.57278437893252
+  },
+  {
+   "id": "LSER",
+   "dGsimulated": -26.54,
+   "dGfitted": -25.78559070591525
+  },
+  {
+   "id": "LTHR",
+   "dGsimulated": -26.42,
+   "dGfitted": -26.57644845151762
+  },
+  {
+   "id": "LTRP",
+   "dGsimulated": -8,
+   "dGfitted": -9.696204399999985
+  },
+  {
+   "id": "LVAL",
+   "dGsimulated": -19.55,
+   "dGfitted": -22.57278437893252
+  },
+  {
+   "id": "3PG",
+   "dGsimulated": -34.34,
+   "dGfitted": -36.02193988855332
+  },
+  {
+   "id": "DR1P",
+   "dGsimulated": -27.27,
+   "dGfitted": -26.06526542506491
+  },
+  {
+   "id": "DR5P",
+   "dGsimulated": -26.73,
+   "dGfitted": -29.215023584157965
+  },
+  {
+   "id": "E4P",
+   "dGsimulated": -31.96,
+   "dGfitted": -32.093335198216096
+  },
+  {
+   "id": "F6P",
+   "dGsimulated": -33.52,
+   "dGfitted": -33.17254520102605
+  },
+  {
+   "id": "FBP",
+   "dGsimulated": -48.06,
+   "dGfitted": -49.21571067519936
+  },
+  {
+   "id": "G1P",
+   "dGsimulated": -33.02,
+   "dGfitted": -33.085087453073726
+  },
+  {
+   "id": "G3P",
+   "dGsimulated": -33.66,
+   "dGfitted": -33.061224576736095
+  },
+  {
+   "id": "G6P",
+   "dGsimulated": -33.46,
+   "dGfitted": -33.17254520102605
+  },
+  {
+   "id": "GL2P",
+   "dGsimulated": -33.73,
+   "dGfitted": -36.02193988855332
+  },
+  {
+   "id": "GL6P",
+   "dGsimulated": -39.84,
+   "dGfitted": -36.43709451377478
+  },
+  {
+   "id": "GLR",
+   "dGsimulated": -15.67,
+   "dGfitted": -15.42237286756395
+  },
+  {
+   "id": "GN6P",
+   "dGsimulated": -30.26,
+   "dGfitted": -30.09611143017937
+  },
+  {
+   "id": "M6P",
+   "dGsimulated": -32.51,
+   "dGfitted": -33.17254520102605
+  },
+  {
+   "id": "MANA",
+   "dGsimulated": -13.58,
+   "dGfitted": -13.965488208053735
+  },
+  {
+   "id": "MN6P",
+   "dGsimulated": -30.14,
+   "dGfitted": -30.09611143017937
+  },
+  {
+   "id": "PRP",
+   "dGsimulated": -51.19,
+   "dGfitted": -55.57172113018565
+  },
+  {
+   "id": "PRPP",
+   "dGsimulated": -48.81,
+   "dGfitted": -47.243441554422574
+  },
+  {
+   "id": "R1P",
+   "dGsimulated": -30.67,
+   "dGfitted": -30.426888922927702
+  },
+  {
+   "id": "R5P",
+   "dGsimulated": -30.42,
+   "dGfitted": -30.514346670880023
+  },
+  {
+   "id": "RI5P",
+   "dGsimulated": -36,
+   "dGfitted": -34.46590843502321
+  },
+  {
+   "id": "S7P",
+   "dGsimulated": -41.88,
+   "dGfitted": -39.21105490863743
+  },
+  {
+   "id": "X5P",
+   "dGsimulated": -35.15,
+   "dGfitted": -34.46590843502321
+  },
+  {
+   "id": "10FG",
+   "dGsimulated": -35.45,
+   "dGfitted": -36.60045047033964
+  },
+  {
+   "id": "10MG",
+   "dGsimulated": -43.45,
+   "dGfitted": -40.09139465924521
+  },
+  {
+   "id": "1MNA",
+   "dGsimulated": -0.91,
+   "dGfitted": -5.189115032929086
+  },
+  {
+   "id": "5FG",
+   "dGsimulated": -35.6,
+   "dGfitted": -36.60045047033964
+  },
+  {
+   "id": "5FTF",
+   "dGsimulated": -22.15,
+   "dGfitted": -20.421724070657945
+  },
+  {
+   "id": "5MG",
+   "dGsimulated": -18.58,
+   "dGfitted": -18.138184638876446
+  },
+  {
+   "id": "ACOA",
+   "dGsimulated": -36.63,
+   "dGfitted": -37.29902056645008
+  },
+  {
+   "id": "COA",
+   "dGsimulated": -35.73,
+   "dGfitted": -34.31062072954353
+  },
+  {
+   "id": "DFAD",
+   "dGsimulated": -24.7,
+   "dGfitted": -25.325011415240798
+  },
+  {
+   "id": "DFMN",
+   "dGsimulated": -27.09,
+   "dGfitted": -26.435116394775047
+  },
+  {
+   "id": "DRBF",
+   "dGsimulated": -15.53,
+   "dGfitted": -12.862347524017402
+  },
+  {
+   "id": "FAD",
+   "dGsimulated": -23.51,
+   "dGfitted": -26.479291364974994
+  },
+  {
+   "id": "FMN",
+   "dGsimulated": -27.55,
+   "dGfitted": -27.387639083172747
+  },
+  {
+   "id": "NCA",
+   "dGsimulated": -7.68,
+   "dGfitted": -7.4925781982366875
+  },
+  {
+   "id": "NIC",
+   "dGsimulated": -12.05,
+   "dGfitted": -9.919257159643188
+  },
+  {
+   "id": "NICR",
+   "dGsimulated": -33.2,
+   "dGfitted": -39.81801369607779
+  },
+  {
+   "id": "PALP",
+   "dGsimulated": -20.42,
+   "dGfitted": -18.466911075785838
+  },
+  {
+   "id": "PAU",
+   "dGsimulated": -22.55,
+   "dGfitted": -24.17245517552761
+  },
+  {
+   "id": "RBF",
+   "dGsimulated": -10.09,
+   "dGfitted": -10.5727825275254
+  },
+  {
+   "id": "THFG",
+   "dGsimulated": -21.2,
+   "dGfitted": -20.934306387918973
+  },
+  {
+   "id": "TPP",
+   "dGsimulated": -26.81,
+   "dGfitted": -27.705594618728366
+  },
+  {
+   "id": "TPPH",
+   "dGsimulated": -20.4,
+   "dGfitted": -19.377315042965304
+  },
+  {
+   "id": "DPP",
+   "dGsimulated": -32.39,
+   "dGfitted": -26.333071127407234
+  },
+  {
+   "id": "ADE",
+   "dGsimulated": -2.67,
+   "dGfitted": -4.196577649412378
+  },
+  {
+   "id": "ADO",
+   "dGsimulated": -7.35,
+   "dGfitted": -7.764459515532349
+  },
+  {
+   "id": "ADP",
+   "dGsimulated": -34.56,
+   "dGfitted": -34.12115706156003
+  },
+  {
+   "id": "ADPH",
+   "dGsimulated": -29.7,
+   "dGfitted": -25.79287748579696
+  },
+  {
+   "id": "ADPR",
+   "dGsimulated": -22.86,
+   "dGfitted": -24.99913585405415
+  },
+  {
+   "id": "ALLA",
+   "dGsimulated": -23.97,
+   "dGfitted": -24.50398156749988
+  },
+  {
+   "id": "AMP",
+   "dGsimulated": -27.56,
+   "dGfitted": -25.106948076427724
+  },
+  {
+   "id": "ATP",
+   "dGsimulated": -39.81,
+   "dGfitted": -43.13536604669234
+  },
+  {
+   "id": "ATPH",
+   "dGsimulated": -35.23,
+   "dGfitted": -34.807086470929264
+  },
+  {
+   "id": "CDP",
+   "dGsimulated": -36.78,
+   "dGfitted": -36.92488235640255
+  },
+  {
+   "id": "CDPH",
+   "dGsimulated": -31.78,
+   "dGfitted": -28.59660278063948
+  },
+  {
+   "id": "CMP",
+   "dGsimulated": -30.91,
+   "dGfitted": -27.91067337127024
+  },
+  {
+   "id": "CTP",
+   "dGsimulated": -41.51,
+   "dGfitted": -45.93909134153485
+  },
+  {
+   "id": "CTPH",
+   "dGsimulated": -38.07,
+   "dGfitted": -37.610811765771786
+  },
+  {
+   "id": "CYD",
+   "dGsimulated": -9.91,
+   "dGfitted": -10.568184810374866
+  },
+  {
+   "id": "CYO",
+   "dGsimulated": -6.44,
+   "dGfitted": -7.0003029442548925
+  },
+  {
+   "id": "DADO",
+   "dGsimulated": 0.65,
+   "dGfitted": -3.402836017669559
+  },
+  {
+   "id": "DADP",
+   "dGsimulated": -23.62,
+   "dGfitted": -21.43125398793417
+  },
+  {
+   "id": "DADPH",
+   "dGsimulated": -23.82,
+   "dGfitted": -21.43125398793417
+  },
+  {
+   "id": "DAMP",
+   "dGsimulated": -22.26,
+   "dGfitted": -20.745324578564933
+  },
+  {
+   "id": "DATP",
+   "dGsimulated": -35.16,
+   "dGfitted": -38.773742548829546
+  },
+  {
+   "id": "DATPH",
+   "dGsimulated": -30.12,
+   "dGfitted": -30.44546297306648
+  },
+  {
+   "id": "DCDP",
+   "dGsimulated": -31.38,
+   "dGfitted": -32.563258858539754
+  },
+  {
+   "id": "DCDPH",
+   "dGsimulated": -26.97,
+   "dGfitted": -24.23497928277669
+  },
+  {
+   "id": "DCMP",
+   "dGsimulated": -25.39,
+   "dGfitted": -23.549049873407448
+  },
+  {
+   "id": "DCTP",
+   "dGsimulated": -39.12,
+   "dGfitted": -41.57746784367205
+  },
+  {
+   "id": "DCTPH",
+   "dGsimulated": -33.51,
+   "dGfitted": -33.24918826790899
+  },
+  {
+   "id": "DCYD",
+   "dGsimulated": -2.48,
+   "dGfitted": -6.206561312512076
+  },
+  {
+   "id": "DGDP",
+   "dGsimulated": -32.4,
+   "dGfitted": -33.12252456032611
+  },
+  {
+   "id": "DGDPH",
+   "dGsimulated": -27,
+   "dGfitted": -24.794244984563047
+  },
+  {
+   "id": "DGMP",
+   "dGsimulated": -26.59,
+   "dGfitted": -24.108315575193807
+  },
+  {
+   "id": "DGTP",
+   "dGsimulated": -37.63,
+   "dGfitted": -42.13673354545841
+  },
+  {
+   "id": "DGTPH",
+   "dGsimulated": -32.04,
+   "dGfitted": -33.80845396969535
+  },
+  {
+   "id": "DGUO",
+   "dGsimulated": -6.15,
+   "dGfitted": -6.765827014298435
+  },
+  {
+   "id": "DNAD",
+   "dGsimulated": -27.63,
+   "dGfitted": -35.60212596597397
+  },
+  {
+   "id": "DTDP",
+   "dGsimulated": -30.54,
+   "dGfitted": -28.48218329061586
+  },
+  {
+   "id": "DTDPH",
+   "dGsimulated": -24.57,
+   "dGfitted": -20.153903714852795
+  },
+  {
+   "id": "DTMP",
+   "dGsimulated": -22.76,
+   "dGfitted": -19.467974305483555
+  },
+  {
+   "id": "DTTP",
+   "dGsimulated": -36.49,
+   "dGfitted": -37.496392275748164
+  },
+  {
+   "id": "DTTPH",
+   "dGsimulated": -32.43,
+   "dGfitted": -29.1681126999851
+  },
+  {
+   "id": "DUDP",
+   "dGsimulated": -29.66,
+   "dGfitted": -30.249475465984602
+  },
+  {
+   "id": "DUDPH",
+   "dGsimulated": -24.95,
+   "dGfitted": -21.92119589022154
+  },
+  {
+   "id": "DUMP",
+   "dGsimulated": -22.77,
+   "dGfitted": -21.235266480852296
+  },
+  {
+   "id": "DURD",
+   "dGsimulated": -0.21,
+   "dGfitted": -3.8927779199569272
+  },
+  {
+   "id": "DUTP",
+   "dGsimulated": -35.26,
+   "dGfitted": -39.26368445111691
+  },
+  {
+   "id": "DUTPH",
+   "dGsimulated": -31.87,
+   "dGfitted": -30.935404875353846
+  },
+  {
+   "id": "GDP",
+   "dGsimulated": -36.78,
+   "dGfitted": -37.48414805818891
+  },
+  {
+   "id": "GDPH",
+   "dGsimulated": -32.08,
+   "dGfitted": -29.155868482425838
+  },
+  {
+   "id": "GMP",
+   "dGsimulated": -31.54,
+   "dGfitted": -28.469939073056597
+  },
+  {
+   "id": "GTP",
+   "dGsimulated": -41.04,
+   "dGfitted": -46.49835704332121
+  },
+  {
+   "id": "GTPH",
+   "dGsimulated": -38.37,
+   "dGfitted": -38.170077467558144
+  },
+  {
+   "id": "GUA",
+   "dGsimulated": -9.53,
+   "dGfitted": -7.559568646041251
+  },
+  {
+   "id": "GUO",
+   "dGsimulated": -12.77,
+   "dGfitted": -11.127450512161225
+  },
+  {
+   "id": "INOS",
+   "dGsimulated": -7.17,
+   "dGfitted": -7.764459515532349
+  },
+  {
+   "id": "NAD",
+   "dGsimulated": -25.53,
+   "dGfitted": -30.781478647393367
+  },
+  {
+   "id": "NADH",
+   "dGsimulated": -23.92,
+   "dGfitted": -27.657317314671918
+  },
+  {
+   "id": "NADP",
+   "dGsimulated": -59.45,
+   "dGfitted": -48.12396720828873
+  },
+  {
+   "id": "NADPH",
+   "dGsimulated": -59.37,
+   "dGfitted": -44.99980587556729
+  },
+  {
+   "id": "THD",
+   "dGsimulated": 2.66,
+   "dGfitted": -2.1254857445881834
+  },
+  {
+   "id": "THY",
+   "dGsimulated": -0.24,
+   "dGfitted": -2.919227376331002
+  },
+  {
+   "id": "UDP",
+   "dGsimulated": -33.73,
+   "dGfitted": -34.6110989638474
+  },
+  {
+   "id": "UDPA",
+   "dGsimulated": -29.51,
+   "dGfitted": -29.35914162525727
+  },
+  {
+   "id": "UDPF",
+   "dGsimulated": -29.74,
+   "dGfitted": -30.200437073402437
+  },
+  {
+   "id": "UDPG",
+   "dGsimulated": -28.6,
+   "dGfitted": -29.35914162525727
+  },
+  {
+   "id": "UDPH",
+   "dGsimulated": -29.57,
+   "dGfitted": -26.28281938808433
+  },
+  {
+   "id": "UMP",
+   "dGsimulated": -27.94,
+   "dGfitted": -25.596889978715087
+  },
+  {
+   "id": "URA",
+   "dGsimulated": -3.69,
+   "dGfitted": -4.686519551699744
+  },
+  {
+   "id": "URD",
+   "dGsimulated": -7.59,
+   "dGfitted": -8.254401417819718
+  },
+  {
+   "id": "UTP",
+   "dGsimulated": -39.11,
+   "dGfitted": -43.625307948979696
+  },
+  {
+   "id": "UTPH",
+   "dGsimulated": -36.36,
+   "dGfitted": -35.297028373216634
+  },
+  {
+   "id": "ACEH",
+   "dGsimulated": 1.11,
+   "dGfitted": -1.0609162452292953
+  },
+  {
+   "id": "ACET",
+   "dGsimulated": -17.09,
+   "dGfitted": -15.516020345248467
+  },
+  {
+   "id": "2PG",
+   "dGsimulated": -33.92,
+   "dGfitted": -36.02193988855332
+  },
+  {
+   "id": "3GPP",
+   "dGsimulated": -43.76,
+   "dGfitted": -47.06325052230436
+  },
+  {
+   "id": "ACEP",
+   "dGsimulated": -25.43,
+   "dGfitted": -18.40340480612467
+  },
+  {
+   "id": "DHAP",
+   "dGsimulated": -29.35,
+   "dGfitted": -29.233300636127122
+  },
+  {
+   "id": "G3H",
+   "dGsimulated": -30.3,
+   "dGfitted": -29.720761961408986
+  },
+  {
+   "id": "LAC",
+   "dGsimulated": -18.62,
+   "dGfitted": -18.679451327657947
+  },
+  {
+   "id": "PEP",
+   "dGsimulated": -29.32,
+   "dGfitted": -29.044719055656792
+  },
+  {
+   "id": "PYR",
+   "dGsimulated": -19.41,
+   "dGfitted": -17.90674021477371
+  },
+  {
+   "id": "SAM",
+   "dGsimulated": -29.12,
+   "dGfitted": -32.74407023232246
+  },
+  {
+   "id": "SPER",
+   "dGsimulated": -45.95,
+   "dGfitted": -37.57463908911248
+  },
+  {
+   "id": "2HG",
+   "dGsimulated": -23.97,
+   "dGfitted": -22.781958206692583
+  },
+  {
+   "id": "ACEN",
+   "dGsimulated": -25.61,
+   "dGfitted": -24.853701587477428
+  },
+  {
+   "id": "FUM",
+   "dGsimulated": -22.11,
+   "dGfitted": -18.913597682867263
+  },
+  {
+   "id": "KGLU",
+   "dGsimulated": -22.74,
+   "dGfitted": -21.31957423084699
+  },
+  {
+   "id": "MALA",
+   "dGsimulated": -22.22,
+   "dGfitted": -21.461825073813927
+  },
+  {
+   "id": "MCIT",
+   "dGsimulated": -26.7,
+   "dGfitted": -30.069331068960512
+  },
+  {
+   "id": "SUCC",
+   "dGsimulated": -20.69,
+   "dGfitted": -20.409384969885473
+  }
+ ],
  "molecules": [
   {
    "id": "CREN",

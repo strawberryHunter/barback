@@ -21,7 +21,7 @@ describe("report", () => {
 
   it.skipIf(!canReadPdf())("holds the name, the beads and the numbers as readable text", () => {
     const analysis = example();
-    const file = join(mkdtempSync(join(tmpdir(), "beadlens-report-")), "report.pdf");
+    const file = join(mkdtempSync(join(tmpdir(), "barback-report-")), "report.pdf");
     writeFileSync(file, report(analysis, 0, new Date("2026-12-27T00:00:00Z")));
     const { pages, text: out } = readPdf(file);
     const molecule = analysis.molecules[0];

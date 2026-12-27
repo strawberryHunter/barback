@@ -17,7 +17,7 @@ writeFileSync(
     { name: `${stem}/${stem}_mapping.map`, text: m.files.map },
     { name: `${stem}/${stem}_cg.itp`, text: m.files.itp },
     { name: `${stem}/${stem}_cg.gro`, text: m.files.gro },
-    { name: `${stem}/${stem}_beadlens.json`, text: `${JSON.stringify({ file: analysis.file, molecule: { ...m, files: undefined } }, null, 1)}\n` },
+    { name: `${stem}/${stem}_barback.json`, text: `${JSON.stringify({ file: analysis.file, molecule: { ...m, files: undefined } }, null, 1)}\n` },
     { name: `${stem}/${stem}_report.pdf`, bytes: report(analysis, 0) },
   ]),
 );

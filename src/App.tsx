@@ -116,7 +116,7 @@ export default function App() {
       { name: `${stem}/${stem}_mapping.map`, text: molecule.files.map },
       { name: `${stem}/${stem}_cg.itp`, text: molecule.files.itp },
       { name: `${stem}/${stem}_cg.gro`, text: molecule.files.gro },
-      { name: `${stem}/${stem}_beadlens.json`, text: `${JSON.stringify({ file: analysis.file, molecule: { ...molecule, files: undefined } }, null, 1)}\n` },
+      { name: `${stem}/${stem}_barback.json`, text: `${JSON.stringify({ file: analysis.file, molecule: { ...molecule, files: undefined } }, null, 1)}\n` },
       { name: `${stem}/${stem}_report.pdf`, bytes: report(analysis, which) },
     ];
     download(`${stem}_martini3.zip`, zip(files), "application/zip");

@@ -21,9 +21,9 @@ export function TopBar({ theme, onTheme, onFiles, onHome, busy }: { theme: Theme
   return (
     <header className="sticky top-0 z-30 border-b border-line/70 bg-bg/75 backdrop-blur-xl">
       <div className="mx-auto flex h-14 max-w-[1500px] items-center gap-3 px-4">
-        <button type="button" onClick={onHome} className="flex items-center gap-2.5" aria-label="BeadLens start page">
+        <button type="button" onClick={onHome} className="flex items-center gap-2.5" aria-label="Barback start page">
           <Logo />
-          <span className="text-[15px] font-semibold tracking-tight text-ink">BeadLens</span>
+          <span className="text-[15px] font-semibold tracking-tight text-ink">Barback</span>
           <span title={`Version ${__APP_VERSION__}`} className="whitespace-nowrap rounded-full border border-line px-1.5 py-px text-[10px] font-semibold uppercase tracking-wider text-muted">
             v{__APP_VERSION__.split(".").slice(0, 2).join(".")}
           </span>

@@ -1,9 +1,9 @@
-# BeadLens
+# Barback
 
 **Drop an atomistic structure, get a Martini 3 model.** Which atoms become which bead, what type each bead is
 and why, the files to run it, a one-page report and a short film — in the browser, with nothing uploaded.
 
-→ **[Open BeadLens](https://strawberryhunter.github.io/beadlens/)**
+→ **[Open Barback](https://strawberryhunter.github.io/barback/)**
 
 ![one molecule, six beads](docs/screenshot.png)
 
@@ -46,9 +46,9 @@ point you would otherwise write by hand, and check it.
 
 ```sh
 npm install && npm run build:node
-node bin/beadlens.mjs molecule.pdb                 # what the beads are
-node bin/beadlens.mjs molecule.pdb --out model/    # the files and the PDF report
-node bin/beadlens.mjs molecule.pdb --json          # the whole answer as JSON
+node bin/barback.mjs molecule.pdb                 # what the beads are
+node bin/barback.mjs molecule.pdb --out model/    # the files and the PDF report
+node bin/barback.mjs molecule.pdb --json          # the whole answer as JSON
 ```
 
 ## With an assistant (MCP)
@@ -57,7 +57,7 @@ node bin/beadlens.mjs molecule.pdb --json          # the whole answer as JSON
 // Claude Desktop: claude_desktop_config.json, or `claude mcp add` for Claude Code
 {
   "mcpServers": {
-    "beadlens": { "command": "node", "args": ["/path/to/beadlens/bin/beadlens-mcp.mjs"] }
+    "barback": { "command": "node", "args": ["/path/to/barback/bin/barback-mcp.mjs"] }
   }
 }
 ```
@@ -70,7 +70,7 @@ reads what it is handed and writes nothing.
 ```sh
 npm install
 npm test          # 102 tests; two of them read a PDF back and need a Python with
-                  # pypdf: BEADLENS_PYTHON=/path/to/python npm test
+                  # pypdf: BARBACK_PYTHON=/path/to/python npm test
 npm run build     # the page, into dist/
 npm run build:node
 ```
@@ -83,8 +83,8 @@ the mapping weights with `npx vite-node scripts/train_mapping.ts`, and the free-
 ## What it is built on
 
 The published Martini 3 models it learns from, all Apache-2.0, are listed with their commits and papers in
-[THIRD_PARTY.md](THIRD_PARTY.md). BeadLens itself is MIT, and its code is its own: no code was taken from any
+[THIRD_PARTY.md](THIRD_PARTY.md). Barback itself is MIT, and its code is its own: no code was taken from any
 other mapping tool.
 
 If it is useful in your work, please cite the Martini 3 papers behind the models you used, and
-[CITATION.cff](CITATION.cff) for BeadLens.
+[CITATION.cff](CITATION.cff) for Barback.

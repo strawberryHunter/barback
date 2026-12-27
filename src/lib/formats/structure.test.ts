@@ -20,7 +20,7 @@ const GRO = `ENAPH in water
 `;
 
 const MOL = `benzene
-  BeadLens
+  Barback
 
   2  1  0  0  0  0            999 V2000
     0.0000    0.0000    0.0000 C   0  0
@@ -115,7 +115,7 @@ describe("readStructure", () => {
   });
 
   it("says what is wrong instead of guessing", () => {
-    expect(() => readStructure("hello\n")).toThrow(/not a structure BeadLens can read/);
+    expect(() => readStructure("hello\n")).toThrow(/not a structure Barback can read/);
     expect(() => readStructure("REMARK nothing\n", "x.pdb")).toThrow(/no ATOM or HETATM/);
     expect(() => readStructure(ITP.replace("  12.011", ""), "x.itp")).toThrow(/no mass column/);
     expect(() => readStructure(MOL.replace("V2000", "V3000"), "x.mol")).toThrow(/only V2000/);

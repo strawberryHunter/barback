@@ -1,5 +1,5 @@
 /**
- * How often BeadLens finds the published mapping and bead types of molecules it has not seen.
+ * How often Barback finds the published mapping and bead types of molecules it has not seen.
  *
  *   npx vite-node scripts/benchmark.ts -- random       ten folds of molecules
  *   npx vite-node scripts/benchmark.ts -- similar      ten folds, molecules with similar fragments stay together

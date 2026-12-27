@@ -1,5 +1,5 @@
 /**
- * BeadLens as an MCP server, so an assistant can map a molecule to Martini 3 beads while it works.
+ * Barback as an MCP server, so an assistant can map a molecule to Martini 3 beads while it works.
  * It reads what it is given, answers from the same engine as the page, and writes nothing anywhere.
  */
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -50,7 +50,7 @@ const INPUT = {
 };
 
 export function createServer(version: string): McpServer {
-  const server = new McpServer({ name: "beadlens", version }, { instructions: "Maps an atomistic molecule to a Martini 3 coarse-grained model: which atoms become which bead, what type each bead is, and the files to run it." });
+  const server = new McpServer({ name: "barback", version }, { instructions: "Maps an atomistic molecule to a Martini 3 coarse-grained model: which atoms become which bead, what type each bead is, and the files to run it." });
 
   server.registerTool(
     "map_to_martini",
@@ -88,7 +88,7 @@ export function createServer(version: string): McpServer {
     "find_published_model",
     {
       title: "Find a published Martini 3 model",
-      description: "Searches the published Martini 3 models that ship with BeadLens by name, residue name or SMILES.",
+      description: "Searches the published Martini 3 models that ship with Barback by name, residue name or SMILES.",
       inputSchema: { query: z.string().describe("part of a name, a residue name such as ENAPH, or a SMILES") },
     },
     async ({ query }) => {

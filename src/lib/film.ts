@@ -1,5 +1,5 @@
 /**
- * The short film BeadLens makes of a molecule: the atoms arrive, the beads form around them, the atoms step
+ * The short film Barback makes of a molecule: the atoms arrive, the beads form around them, the atoms step
  * back, and the measured numbers come up. Everything here is drawing on a 2D context, so the same code runs
  * in the browser on a canvas and in a test on a context that only writes down what it was asked to draw.
  */
@@ -178,7 +178,7 @@ function head(ctx: Ctx, f: Film, alpha: number) {
   ctx.globalAlpha = alpha;
   text(ctx, f.molecule.name, 64, 78, 34, INK, "600");
   text(ctx, `${f.molecule.formula} · ${f.molecule.chem.atoms.length} heavy atoms`, 64, 106, 17, MUTED);
-  text(ctx, "BeadLens", WIDTH - 64, 78, 20, ACCENT, "600", "right");
+  text(ctx, "Barback", WIDTH - 64, 78, 20, ACCENT, "600", "right");
   text(ctx, "Martini 3", WIDTH - 64, 104, 15, MUTED, "400", "right");
   ctx.globalAlpha = 1;
 }
@@ -318,7 +318,7 @@ export function draw(ctx: Ctx, f: Film, t: number): void {
     ctx.globalAlpha = opening * ease(t, 1.3, 2.1);
     text(ctx, "atoms to Martini 3 beads", WIDTH / 2, HEIGHT / 2 + 66, 27, ACCENT, "500", "center");
     ctx.globalAlpha = opening * ease(t, 1.9, 2.6);
-    text(ctx, "BeadLens", WIDTH / 2, HEIGHT / 2 + 112, 17, MUTED, "400", "center");
+    text(ctx, "Barback", WIDTH / 2, HEIGHT / 2 + 112, 17, MUTED, "400", "center");
     ctx.globalAlpha = 1;
   }
 
@@ -408,7 +408,7 @@ export function draw(ctx: Ctx, f: Film, t: number): void {
     ctx.globalAlpha = closing;
     ctx.fillStyle = PAPER;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
-    text(ctx, m.origin === "published" ? "This model is published" : "Worked out by BeadLens", WIDTH / 2, HEIGHT / 2 - 26, 40, INK, "600", "center");
+    text(ctx, m.origin === "published" ? "This model is published" : "Worked out by Barback", WIDTH / 2, HEIGHT / 2 - 26, 40, INK, "600", "center");
     text(
       ctx,
       m.origin === "published" ? (m.match?.cite ?? "") : "index, mapping, topology and coordinates in one download",
@@ -419,7 +419,7 @@ export function draw(ctx: Ctx, f: Film, t: number): void {
       "400",
       "center",
     );
-    text(ctx, "BeadLens", WIDTH / 2, HEIGHT / 2 + 84, 20, ACCENT, "600", "center");
+    text(ctx, "Barback", WIDTH / 2, HEIGHT / 2 + 84, 20, ACCENT, "600", "center");
     ctx.globalAlpha = 1;
   }
   ctx.restore();

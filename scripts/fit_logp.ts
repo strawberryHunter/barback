@@ -54,6 +54,7 @@ if (out) {
         loo: model.loo,
         experiment: model.experiment,
         simulationsAgainstExperiment: { molecules: measured.length, rmse: cgRmse },
+        fittedAgainstSimulated: rows.map((r) => ({ id: r.id, dGsimulated: r.dG, dGfitted: estimateLogP(r.types, r.charges, model).dG })),
         molecules: measured.map((m) => ({
           id: m.id,
           name: m.name,

@@ -1,5 +1,5 @@
 /**
- * The report BeadLens hands out: one page with the molecule and its beads, what every bead type is based on,
+ * The report Barback hands out: one page with the molecule and its beads, what every bead type is based on,
  * the numbers that were measured, and where the published model came from.
  */
 import type { Analysis, MoleculeResult } from "./analyze";
@@ -90,7 +90,7 @@ export function report(analysis: Analysis, which = 0, when = new Date()): Uint8A
   let y = H - 56;
 
   page.text(left, y, m.name, { size: 19, font: "Helvetica-Bold", colour: INK });
-  page.text(right, y, "BeadLens", { size: 11, font: "Helvetica-Bold", colour: ACCENT, align: "right" });
+  page.text(right, y, "Barback", { size: 11, font: "Helvetica-Bold", colour: ACCENT, align: "right" });
   y -= 15;
   page.text(left, y, `${m.formula} · ${m.chem.atoms.length} heavy atoms · ${m.beads.length} Martini 3 beads`, { size: 9.5, colour: MUTED });
   page.text(right, y, `${when.toISOString().slice(0, 10)} · Martini 3`, { size: 8.5, colour: MUTED, align: "right" });
@@ -102,7 +102,7 @@ export function report(analysis: Analysis, which = 0, when = new Date()): Uint8A
   const origin =
     m.origin === "published"
       ? `Published model: ${m.match?.id}. Mapping and bead types are those of the published topology, not worked out here.`
-      : `Worked out by BeadLens. The mapping is the most likely of ${ways(m.covers)} ways to cut this molecule into beads.`;
+      : `Worked out by Barback. The mapping is the most likely of ${ways(m.covers)} ways to cut this molecule into beads.`;
   page.text(left, y, origin, { size: 9, colour: INK });
   if (m.match) {
     y -= 12;
@@ -225,6 +225,6 @@ export function report(analysis: Analysis, which = 0, when = new Date()): Uint8A
   page.line(left, 56, right, 56, { colour: LINE, width: 0.5 });
   const source = (analysis.file.name || "structure").split(/[\\/]/).pop();
   page.text(left, 44, `${source} · read as ${analysis.file.format.toUpperCase()} · everything was worked out in the browser`, { size: 7.5, colour: MUTED });
-  page.text(right, 44, "beadlens", { size: 7.5, colour: MUTED, align: "right" });
-  return pdf([page], { title: `${m.name}: Martini 3 model`, subject: "Martini 3 mapping and bead types by BeadLens" });
+  page.text(right, 44, "barback", { size: 7.5, colour: MUTED, align: "right" });
+  return pdf([page], { title: `${m.name}: Martini 3 model`, subject: "Martini 3 mapping and bead types by Barback" });
 }
