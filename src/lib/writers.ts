@@ -1,0 +1,344 @@
+/**
+ * The files BeadLens writes: the mapping as .ndx and .map, the coarse-grained model as .itp and .gro.
+ * Positions in the .itp and .gro are nanometre, as GROMACS wants them; everything handed in is Angstrom.
+ *
+ * Force constants are not fitted here. The ones written are the median of the 90 published Martini 3
+ * small-molecule topologies (bonds 17000 kJ mol^-1 nm^-2, quartiles 5000 and 25000; improper dihedrals
+ * 100 kJ mol^-1 rad^-2) and the standard 1000000 of a constraint line. Bond lengths and constraint lengths
+ * come from the structure that was handed in. Angles and proper dihedrals are left out on purpose: they belong
+ * to the distributions of the atomistic run, which BeadLens compares for you.
+ */
+import { components, neighbours } from "./graph";
+import { beadBonds, beadPositions, beadWeights, distance, type Mapping } from "./geometry";
+import type { Chem } from "./perceive";
+
+export const BOND_K = 17000;
+export const IMPROPER_K = 100;
+export const CONSTRAINT_K = 1000000;
+/** Default mass (u) of a Martini 3 bead by its size. */
+export const BEAD_MASS: Record<string, number> = { R: 72, S: 54, T: 36 };
+
+export interface Bead extends Mapping {
+  type: string;
+  charge: number;
+  /** name in the topology, e.g. R1 or C1A */
+  name?: string;
+}
+
+export interface WriteInput {
+  /** residue name of the coarse-grained molecule, at most five characters */
+  name: string;
+  chem: Chem;
+  beads: Bead[];
+  /** hydrogens of each heavy atom, as numbers of the atom file */
+  hydrogens: number[][];
+  /** names of the atoms of the file, for the .ndx and .map */
+  atomNames?: string[];
+  /** heavy atoms of the file, as numbers (1-based) in the atom file */
+  heavyNumbers?: number[];
+  /** hydrogens as numbers (1-based), indexed by the atom number of the file, as `hydrogens` holds them */
+  hydrogenNumbers?: number[];
+  /** position (Angstrom) of every heavy atom, and of the hydrogens indexed as in `hydrogens` */
+  xyz?: [number, number, number][];
+  hydrogenXyz?: [number, number, number][];
+}
+
+const sizeOf = (type: string) => (type.startsWith("S") ? "S" : type.startsWith("T") ? "T" : "R");
+
+/**
+ * Name of a bead in the topology, as the published models write them: R for a bead of a ring, otherwise the
+ * letter of the heaviest heteroatom it holds (N, O, S, P), otherwise C; then its number.
+ */
+export function beadName(bead: Bead, index: number, chem: Chem): string {
+  if (bead.name) return bead.name;
+  if (!bead.atoms.length) return `R${index + 1}`; // a site without atoms sits at the centre of a ring
+  if (bead.atoms.some((a) => chem.ring[a] > 0)) return `R${index + 1}`;
+  const elements = new Set(bead.atoms.map((a) => chem.atoms[a].el));
+  const letter = ["N", "O", "S", "P"].find((el) => elements.has(el)) ?? "C";
+  return `${letter}${index + 1}`;
+}
+
+/**
+ * The frame beads in the order they sit around their ring, so that neighbours in the list are neighbours in the
+ * ring: the angle of each around their centre, in the plane of the two directions they spread out in most.
+ */
+export function orderAround(group: readonly number[], positions: readonly (readonly number[])[]): number[] {
+  const centre = [0, 1, 2].map((c) => group.reduce((t, k) => t + positions[k][c], 0) / group.length);
+  const rel = group.map((k) => [0, 1, 2].map((c) => positions[k][c] - centre[c]));
+  // first axis: the bead furthest from the centre; second: what is left of the next furthest
+  const first = rel.reduce((best, v) => (Math.hypot(...v) > Math.hypot(...best) ? v : best), rel[0]);
+  const unit = (v: number[]) => {
+    const n = Math.hypot(...v);
+    return n > 1e-9 ? v.map((x) => x / n) : [0, 0, 0];
+  };
+  const e1 = unit(first);
+  const rest = rel.map((v) => {
+    const d = v.reduce((t, x, c) => t + x * e1[c], 0);
+    return v.map((x, c) => x - d * e1[c]);
+  });
+  const e2 = unit(rest.reduce((best, v) => (Math.hypot(...v) > Math.hypot(...best) ? v : best), rest[0]));
+  return group
+    .map((k, i) => ({ k, a: Math.atan2(rel[i].reduce((t, x, c) => t + x * e2[c], 0), rel[i].reduce((t, x, c) => t + x * e1[c], 0)) }))
+    .sort((x, y) => x.a - y.a)
+    .map((x) => x.k);
+}
+
+/** The ring systems, as groups of beads: beads that hold ring atoms and are bonded to each other. */
+export function ringSystems(chem: Chem, beads: readonly Bead[]): number[][] {
+  const inRing = beads.map((b) => b.atoms.some((a) => chem.ring[a] > 0));
+  const bonds = beadBonds(beads, chem.bonds).filter(([i, j]) => inRing[i] && inRing[j]);
+  const nbr = neighbours(beads.length, bonds);
+  const members = new Set(beads.flatMap((_, i) => (inRing[i] ? [i] : [])));
+  return components(nbr, members).filter((group) => group.length > 1);
+}
+
+/** The three of a group that span the widest triangle: the steadiest plane to build a virtual site on. */
+export function widestTriangle(group: readonly number[], positions: readonly (readonly number[])[]): number[] {
+  let best: number[] = group.slice(0, 3);
+  let area = -1;
+  for (const i of group)
+    for (const j of group)
+      for (const k of group) {
+        if (!(i < j && j < k)) continue;
+        const u = [0, 1, 2].map((c) => positions[j][c] - positions[i][c]);
+        const v = [0, 1, 2].map((c) => positions[k][c] - positions[i][c]);
+        const n = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]);
+        if (n > area) {
+          area = n;
+          best = [i, j, k];
+        }
+      }
+  return best;
+}
+
+/**
+ * The four beads of a ring system that hold it rigid: the pair that is furthest apart, then the two that are
+ * furthest from the line between them. With fewer than four beads in the system, all of them.
+ */
+export function frameBeads(group: readonly number[], positions: readonly (readonly number[])[]): number[] {
+  if (group.length <= 4) return [...group];
+  let pair: [number, number] = [group[0], group[1]];
+  let best = -1;
+  for (const i of group)
+    for (const j of group)
+      if (i < j && distance(positions[i], positions[j]) > best) {
+        best = distance(positions[i], positions[j]);
+        pair = [i, j];
+      }
+  const rest = group.filter((i) => !pair.includes(i));
+  const far = rest
+    .map((i) => ({ i, d: distance(positions[i], positions[pair[0]]) + distance(positions[i], positions[pair[1]]) }))
+    .sort((a, b) => b.d - a.d)
+    .slice(0, 2)
+    .map((x) => x.i);
+  return [...pair, ...far].sort((a, b) => a - b);
+}
+
+/** How far a point lies out of the plane of three others (same unit as the positions). */
+export function outOfPlane(p: readonly number[], i: readonly number[], j: readonly number[], k: readonly number[]): number {
+  const u = [0, 1, 2].map((c) => j[c] - i[c]);
+  const v = [0, 1, 2].map((c) => k[c] - i[c]);
+  const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  const length = Math.hypot(...n);
+  if (length < 1e-9) throw new Error("three points of a plane are in a line");
+  return Math.abs([0, 1, 2].reduce((t, c) => t + (p[c] - i[c]) * n[c], 0)) / length;
+}
+
+/**
+ * Parameters of a GROMACS virtual_sites3 line that puts `site` at its mapped place from three frame beads:
+ * funct 1 (a linear combination, "3") when the site is in their plane, funct 4 ("3out") otherwise.
+ */
+export function virtualSite3(site: readonly number[], i: readonly number[], j: readonly number[], k: readonly number[]) {
+  const u = [0, 1, 2].map((c) => j[c] - i[c]);
+  const v = [0, 1, 2].map((c) => k[c] - i[c]);
+  const w = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  const r = [0, 1, 2].map((c) => site[c] - i[c]);
+  // solve r = a u + b v + c w; the three vectors are a basis unless the frame is a line
+  const det =
+    u[0] * (v[1] * w[2] - v[2] * w[1]) - v[0] * (u[1] * w[2] - u[2] * w[1]) + w[0] * (u[1] * v[2] - u[2] * v[1]);
+  if (Math.abs(det) < 1e-9) throw new Error("the three frame beads of a virtual site are in a line");
+  const solve = (col: number[][]) =>
+    (col[0][0] * (col[1][1] * col[2][2] - col[1][2] * col[2][1]) -
+      col[1][0] * (col[0][1] * col[2][2] - col[0][2] * col[2][1]) +
+      col[2][0] * (col[0][1] * col[1][2] - col[0][2] * col[1][1])) /
+    det;
+  const a = solve([r, v, w]);
+  const b = solve([u, r, w]);
+  const c = solve([u, v, r]);
+  // c has the unit 1/length (Angstrom here); GROMACS wants nm
+  // c has the unit 1/length; times the area of the frame triangle it is the distance out of the plane
+  const off = Math.abs(c) * Math.hypot(...w);
+  return { a, b, c: c * 10, off, planar: off < 0.1 };
+}
+
+const fixed = (x: number, n = 3) => x.toFixed(n);
+
+/** The mapping as a GROMACS index file: the groups a martinize/backward run reads, atom numbers 1-based. */
+export function writeNdx(input: WriteInput): string {
+  const heavy = input.heavyNumbers ?? input.chem.atoms.map((_, i) => i + 1);
+  // a bead without shared atoms lists each of its atoms once, as the published index files do
+  const out: string[] = [`; ${input.name}: atoms of each Martini 3 bead, written by BeadLens`];
+  input.beads.forEach((bead, k) => {
+    if (!bead.atoms.length) return; // a site without atoms is built from other beads, not from atoms
+    const scale = bead.shared.length ? 1 : 2;
+    const numbers: number[] = [];
+    for (const [atom, weight] of beadWeights(bead, input.hydrogens)) {
+      const n = atom >= 0 ? heavy[atom] : (input.hydrogenNumbers ?? [])[-atom - 1] ?? -atom;
+      for (let w = 0; w < weight / scale; w++) numbers.push(n);
+    }
+    numbers.sort((a, b) => a - b);
+    out.push(`[ ${beadName(bead, k, input.chem)} ]`, numbers.join(" "), "");
+  });
+  return `${out.join("\n")}\n`;
+}
+
+/** The mapping in the .map format of backward and cgbuilder. */
+export function writeMap(input: WriteInput): string {
+  const names = input.atomNames ?? [];
+  const heavy = input.heavyNumbers ?? input.chem.atoms.map((_, i) => i + 1);
+  const beadOf = new Map<number, string[]>();
+  input.beads.forEach((bead, k) => {
+    const name = beadName(bead, k, input.chem);
+    for (const [atom] of beadWeights(bead, input.hydrogens)) {
+      const n = atom >= 0 ? heavy[atom] : (input.hydrogenNumbers ?? [])[-atom - 1] ?? -atom;
+      beadOf.set(n, [...(beadOf.get(n) ?? []), name]);
+    }
+  });
+  const rows = [...beadOf.keys()].sort((a, b) => a - b).map((n) => `${n}\t${names[n - 1] ?? `A${n}`}\t${beadOf.get(n)!.join(" ")}`);
+  return [
+    `; ${input.name}: atom to bead map, written by BeadLens`,
+    "[ to ]",
+    "martini",
+    "",
+    "[ martini ]",
+    input.beads.map((b, k) => beadName(b, k, input.chem)).join(" "),
+    "",
+    "[ atoms ]",
+    ...rows,
+    "",
+  ].join("\n");
+}
+
+/** The coarse-grained structure as a .gro file (nanometre), one residue, box 5 nm around the molecule. */
+export function writeGro(input: WriteInput, positions: readonly (readonly number[])[]): string {
+  const name = input.name.slice(0, 5);
+  const lines = [`${input.name} mapped to Martini 3 by BeadLens`, `${positions.length}`.padStart(5)];
+  positions.forEach((p, k) => {
+    const bead = beadName(input.beads[k], k, input.chem);
+    lines.push(`${"1".padStart(5)}${name.padEnd(5)}${bead.slice(0, 5).padStart(5)}${`${k + 1}`.padStart(5)}${p.map((v) => (v / 10).toFixed(3).padStart(8)).join("")}`);
+  });
+  const span = [0, 1, 2].map((c) => Math.max(...positions.map((p) => p[c])) - Math.min(...positions.map((p) => p[c])));
+  lines.push(span.map((s) => (s / 10 + 5).toFixed(5).padStart(10)).join(""));
+  return `${lines.join("\n")}\n`;
+}
+
+export interface Topology {
+  text: string;
+  notes: string[];
+}
+
+/**
+ * The coarse-grained topology. Beads of a ring system are held by constraints and improper dihedrals, with the
+ * beads that are not part of the frame written as virtual sites; everything else is held by bonds.
+ */
+export function writeItp(input: WriteInput, positions: readonly (readonly number[])[]): Topology {
+  const { chem, beads } = input;
+  const notes: string[] = [];
+  const name = input.name.slice(0, 5);
+  const label = (k: number) => beadName(beads[k], k, chem);
+  const nm = (i: number, j: number) => distance(positions[i], positions[j]) / 10;
+  const systems = ringSystems(chem, beads);
+  const frames = systems.map((group) => frameBeads(group, positions));
+  const site = new Map<number, { from: number[]; a: number; b: number; c: number; planar: boolean }>();
+  systems.forEach((group, s) => {
+    const frame = frames[s];
+    for (const k of group) {
+      if (frame.includes(k)) continue;
+      const three = widestTriangle(frame, positions);
+      const p = virtualSite3(positions[k], positions[three[0]], positions[three[1]], positions[three[2]]);
+      site.set(k, { from: three, ...p });
+      if (p.off >= 0.5) notes.push(`${label(k)} lies ${(p.off / 10).toFixed(3)} nm out of the plane of ${three.map(label).join(", ")}: it is written as a 3out virtual site`);
+    }
+  });
+  // mass: a ring system carries its whole mass on the frame beads, the virtual sites none
+  const mass = new Map<number, number>();
+  systems.forEach((group, s) => {
+    const total = group.reduce((t, k) => t + BEAD_MASS[sizeOf(beads[k].type)], 0);
+    const frame = frames[s].filter((k) => !site.has(k));
+    for (const k of group) mass.set(k, site.has(k) ? 0 : Math.round((100 * total) / frame.length) / 100);
+  });
+  const atoms = beads.map((bead, k) => {
+    const m = mass.get(k);
+    return `${`${k + 1}`.padStart(4)}  ${bead.type.padEnd(6)} 1   ${name.padEnd(5)} ${label(k).padEnd(5)} ${`${k + 1}`.padStart(3)}  ${bead.charge.toFixed(1).padStart(5)}${m === undefined ? "" : `  ${m.toFixed(1).padStart(6)}`}`;
+  });
+  const inSystem = new Map<number, number>();
+  systems.forEach((group, s) => group.forEach((k) => inSystem.set(k, s)));
+  const bonds: string[] = [];
+  const constraints: string[] = [];
+  for (const [i, j] of beadBonds(beads, chem.bonds)) {
+    if (site.has(i) || site.has(j)) continue; // a virtual site has no bonded terms
+    const together = inSystem.get(i) !== undefined && inSystem.get(i) === inSystem.get(j);
+    const line = `${`${i + 1}`.padStart(4)} ${`${j + 1}`.padStart(4)}   1   ${fixed(nm(i, j))}`;
+    if (together) constraints.push(`${line} ${CONSTRAINT_K} ; mapped`);
+    else bonds.push(`${line} ${BOND_K} ; mapped, refine against the atomistic distribution`);
+  }
+  // a ring frame of four needs the two diagonals as well, and an improper to keep it flat
+  const impropers: string[] = [];
+  frames.forEach((frame, s) => {
+    const real = orderAround(frame.filter((k) => !site.has(k)), positions);
+    const listed = new Set(constraints.map((line) => line.trim().split(/\s+/).slice(0, 2).join("-")));
+    const keep: [number, number][] = [];
+    for (let a = 0; a < real.length; a++) for (let b = a + 1; b < real.length; b++) keep.push([real[a], real[b]]);
+    // four beads in a plane: the four sides and one diagonal fix the shape, the improper keeps it flat; a frame
+    // that is not flat needs all six distances and no improper
+    const flat = real.length === 4 && outOfPlane(positions[real[3]], positions[real[0]], positions[real[1]], positions[real[2]]) < 0.5;
+    const drop = flat ? `${real[1]}-${real[3]}` : "";
+    const has = (i: number, j: number) => listed.has(`${i + 1}-${j + 1}`) || listed.has(`${j + 1}-${i + 1}`);
+    for (const [i, j] of keep) {
+      if (has(i, j) || `${i}-${j}` === drop || `${j}-${i}` === drop) continue;
+      listed.add(`${i + 1}-${j + 1}`);
+      constraints.push(`${`${i + 1}`.padStart(4)} ${`${j + 1}`.padStart(4)}   1   ${fixed(nm(i, j))} ${CONSTRAINT_K} ; ring ${s + 1}, mapped`);
+    }
+    if (flat) impropers.push(`${real.map((k) => `${k + 1}`.padStart(4)).join(" ")}   2   ${0}   ${IMPROPER_K} ; keeps ring ${s + 1} flat`);
+  });
+  const siteLines = [...site.entries()].map(([k, p]) =>
+    p.planar
+      ? `${`${k + 1}`.padStart(4)} ${p.from.map((i) => `${i + 1}`.padStart(4)).join(" ")}   1   ${fixed(p.a, 4)} ${fixed(p.b, 4)}`
+      : `${`${k + 1}`.padStart(4)} ${p.from.map((i) => `${i + 1}`.padStart(4)).join(" ")}   4   ${fixed(p.a, 4)} ${fixed(p.b, 4)} ${fixed(p.c, 4)}`,
+  );
+  const planar = siteLines.filter((_, i) => [...site.values()][i].planar);
+  const out: string[] = [
+    `;;;;;; ${input.name.toUpperCase()}`,
+    ";",
+    "; Martini 3 model written by BeadLens. Bead types and the mapping come from the published models of",
+    "; similar molecules; lengths come from the structure you handed in. Check them before you use this.",
+    ";",
+    "; Angles and proper dihedrals are not written: take them from the distributions of your atomistic run.",
+    ";",
+    "[ moleculetype ]",
+    "; molname    nrexcl",
+    `  ${name.padEnd(10)} 1`,
+    "",
+    "[ atoms ]",
+    "; nr type resnr residue atom cgnr charge mass",
+    ...atoms,
+    "",
+  ];
+  if (bonds.length) out.push("[ bonds ]", "; i    j  funct length  force", ...bonds, "");
+  if (constraints.length) out.push("[ constraints ]", "; i    j  funct length", ...constraints.map((l) => l.replace(` ${CONSTRAINT_K} `, " ")), "");
+  if (impropers.length) out.push("[ dihedrals ]", "; improper: i j k l funct angle force", ...impropers, "");
+  if (planar.length) out.push("[ virtual_sites3 ]", "; site from       funct a b", ...planar, "");
+  const out3 = siteLines.filter((l) => !planar.includes(l));
+  if (out3.length) out.push("[ virtual_sites3 ]", "; site from       funct a b c (3out)", ...out3, "");
+  const exclusions = systems.map((group) => group.map((k) => k + 1).join(" ")).filter((line) => line.includes(" "));
+  if (exclusions.length) out.push("[ exclusions ]", "; the beads of a ring system do not see each other", ...exclusions, "");
+  if (constraints.length) notes.push("constraint lines carry no force constant: a number there is read as the B-state length in a free-energy run");
+  return { text: `${out.join("\n")}\n`, notes };
+}
+
+/** Everything BeadLens knows about the molecule, for people who want to read it with a script. */
+export function writeJson(data: unknown): string {
+  return `${JSON.stringify(data, null, 1)}\n`;
+}
+
+export { beadPositions };

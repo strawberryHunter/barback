@@ -1,0 +1,57 @@
+# Chain molecules of martini_v3.0.0_solvents_v1.itp and of the building block table of M3-Small-Molecules.
+# The force field files list bead types only. The atoms of each bead were assigned here, by hand, from the number of
+# beads, the bead sizes and the bead names; "table" = the assignment is printed in the building block table.
+# Left out because the files do not settle the atoms: OCD912, DISH, DISS, DMSO, TXE, MEO (one bead for two molecules), W.
+# id	name	SMILES	beads (type:heavy atoms in SMILES order, 0-based)	where the assignment comes from
+BUT	butane	CCCC	C1:0-3	table
+HEX	hexane	CCCCCC	SC2:0-2 SC2:3-5	bead count
+OCT	octane	CCCCCCCC	C1:0-3 C1:4-7	bead count
+DOD	dodecane	CCCCCCCCCCCC	C1:0-3 C1:4-7 C1:8-11	bead count
+HD	hexadecane	CCCCCCCCCCCCCCCC	C1:0-3 C1:4-7 C1:8-11 C1:12-15	bead count
+BUT2	2-butene	CC=CC	C4:0-3	table
+HXE	1-hexene	C=CCCCC	SC4:0-2 SC2:3-5	bead count
+OCE	1-octene	C=CCCCCCC	C4:0-3 C1:4-7	bead count
+DOE	1-dodecene	C=CCCCCCCCCCC	C4:0-3 C1:4-7 C1:8-11	bead count
+HXY	1-hexyne	C#CCCCC	SC6:0-2 SC2:3-5	bead count
+OCY	1-octyne	C#CCCCCCC	C6:0-3 C1:4-7	bead count
+HXD14	1,4-hexadiene	C=CCC=CC	SC4:0-2 SC4:3-5	bead count
+ACN	acetonitrile	CC#N	SN5ah:0-2	bead count
+DCE	1,2-dichloroethane	ClCCCl	X3h:0-3	bead count
+CLF	chloroform	ClC(Cl)Cl	X2:0-3	table
+TCM	tetrachloromethane	ClC(Cl)(Cl)Cl	X1:0-4	bead count
+TCE	trichloroethylene	ClC=C(Cl)Cl	X3h:0-4	bead count
+ETO	ethanol	CCO	SP1:0-2	bead count
+IPO	isopropanol	CC(O)C	P1:0-3	table
+PRO	1-propanol	CCCO	N6:0-3	bead count
+BTO	1-butanol	CCCCO	TC2:0-1 SP1:2-4	bead sizes
+HXO	1-hexanol	CCCCCCO	C1:0-3 SP1:4-6	bead sizes
+HPO	1-heptanol	CCCCCCCO	C1:0-3 P1:4-7	bead sizes
+OCO	1-octanol	CCCCCCCCO	SC2:0-2 SC2:3-5 SP1:6-8	bead sizes
+ETH	diethyl ether	CCOCC	N2:0-4	bead count
+DXE	1,2-dimethoxyethane	COCCOC	SN3ar:0-2 SN3ar:3-5	bead sizes
+PPN	acetone	CC(=O)C	N5a:0-3	bead count
+BTN	butanone	CCC(=O)C	N4ah:0-4	bead count
+ANN	acetylacetone	CC(=O)CC(=O)C	SN5a:0-3 SN5a:3-6	symmetry, the middle carbon is shared
+HXN	2-hexanone	CCCCC(=O)C	C2:0-3 SN6a:4-6	bead sizes
+HPN	2-heptanone	CCCCCC(=O)C	C2:0-3 N6a:4-7	bead sizes
+BTA	butanal	CCCC=O	TC3:0-1 SN6a:2-4	bead sizes
+HXA	hexanal	CCCCCC=O	C1:0-3 SN6a:4-6	bead sizes
+HPA	heptanal	CCCCCCC=O	C1:0-3 N6a:4-7	table
+MEA	methyl acetate	COC(=O)C	N4a:0-4	table
+ETA	ethyl acetate	CCOC(=O)C	TC3:0-1 SN4a:2-5	bead sizes
+IBA	isobutyl acetate	CC(C)COC(=O)C	SC2:0-3 SN4a:4-7	bead sizes
+TBA	tert-butyl acetate	CC(C)(C)OC(=O)C	SC2:0-3 SN4a:4-7	bead sizes
+NBA	butyl acetate	CCCCOC(=O)C	C2:0-3 SN4a:4-7	bead sizes
+DEI	diethylamine	CCNCC	N3r:0-4	bead count
+TMI	trimethylamine	CN(C)C	SN3a:0-3	bead count
+PPI	propylamine	CCCN	N6d:0-3	bead count
+NDI	dimethylethylamine	CCN(C)C	SN3:0-4	bead count
+BTI	1-butylamine	CCCCN	TC2:0-1 SN6d:2-4	bead sizes
+PTI	1-pentylamine	CCCCCN	SC2:0-2 SN6d:3-5	bead sizes
+HXI	1-hexylamine	CCCCCCN	C1:0-3 SN6d:4-6	bead sizes
+HPI	1-heptylamine	CCCCCCCN	C1:0-3 N6d:4-7	bead sizes
+OCI	1-octylamine	CCCCCCCCN	SC2:0-2 SC2:3-5 SN6d:6-8	bead sizes
+ACAC	acetic acid	CC(=O)O	SP2:0-3	table
+PRAC	propanoic acid	CCC(=O)O	P2:0-4	table
+DMFD	dimethylformamide	CN(C)C=O	P3a:0-4	bead count
+DMAD	dimethylacetamide	CC(=O)N(C)C	P2ah:0-5	bead count

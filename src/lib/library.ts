@@ -1,0 +1,61 @@
+/** The published Martini 3 models that ship with the app (built by scripts/build_library.py). */
+import data from "../data/library.json";
+import type { Bond } from "./graph";
+import { perceive, type Chem } from "./perceive";
+
+export type SourceKey = "sm" | "met" | "sol" | "lip";
+
+export interface Source {
+  title: string;
+  url: string;
+  commit: string;
+  licence: string;
+  cite: string;
+  doi: string;
+}
+
+export interface LibraryBead {
+  type: string;
+  /** heavy atoms, 0-based; an atom in two beads is shared */
+  atoms: number[];
+  /** atoms of the bead without weight in its position */
+  w0: number[];
+  /** atoms whose hydrogens have no weight in its position */
+  h0: number[];
+  /** for a bead without atoms: the beads whose centre it marks */
+  centreOf: number[];
+}
+
+export interface LibraryMolecule {
+  id: string;
+  name: string;
+  src: SourceKey;
+  smiles: string;
+  chem: Chem;
+  beads: LibraryBead[];
+  /** experimental octanol-water log P and where it is from */
+  logPexp?: number;
+  ref?: string;
+  /** published CG free energy of transfer, kJ/mol, and its error */
+  dGcg?: number;
+  dGcgErr?: number;
+  /** published SASA of the CG and the mapped atomistic model, nm^2 */
+  sasaCG?: number;
+  sasaAA?: number;
+}
+
+type RawBead = [string, number[]] | [string, number[], { w0?: number[]; h0?: number[]; c?: number[] }];
+type RawMolecule = Omit<LibraryMolecule, "chem" | "beads"> & { atoms: [string, number][]; bonds: Bond[]; beads: RawBead[] };
+
+export const SOURCES = data.sources as Record<SourceKey, Source>;
+
+let cache: LibraryMolecule[] | null = null;
+
+export function library(): LibraryMolecule[] {
+  cache ??= (data.molecules as unknown as RawMolecule[]).map(({ atoms, bonds, beads, ...rest }) => ({
+    ...rest,
+    chem: perceive({ atoms: atoms.map(([el, nH]) => ({ el, nH })), bonds }),
+    beads: beads.map(([type, members, note]) => ({ type, atoms: members, w0: note?.w0 ?? [], h0: note?.h0 ?? [], centreOf: note?.c ?? [] })),
+  }));
+  return cache;
+}
