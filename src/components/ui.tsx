@@ -94,3 +94,14 @@ export function Pill({ children, tone = "plain" }: { children: ReactNode; tone?:
     </span>
   );
 }
+
+const SUPERSCRIPT: Record<string, string> = { "0": "\u2070", "1": "\u00b9", "2": "\u00b2", "3": "\u00b3", "4": "\u2074", "5": "\u2075", "6": "\u2076", "7": "\u2077", "8": "\u2078", "9": "\u2079", "-": "\u207b", "+": "" };
+
+/** A count a person can read: 1430, or 2.2 x 10^4 with the power raised. */
+export function manyWays(n: number): string {
+  if (!Number.isFinite(n) || n < 0) throw new Error(`a count cannot be ${n}`);
+  if (n < 10000) return `${Math.round(n)}`;
+  const power = Math.floor(Math.log10(n));
+  const raised = [...String(power)].map((c) => SUPERSCRIPT[c] ?? c).join("");
+  return `${(n / 10 ** power).toFixed(1)} \u00d7 10${raised}`;
+}

@@ -1,7 +1,7 @@
 {
   "name": "beadlens",
   "version": "0.1.0",
-  "description": "Drop an atomistic structure and get a Martini 3 mapping with bead types, checked against the atomistic run and experiment, in your browser.",
+  "description": "Atomistic structures to Martini 3 coarse-grained models, in the browser",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -9,10 +9,12 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "build:node": "tsc && vite build --config vite.node.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.1.0",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "lucide-react": "0.460.0",
     "mp4-muxer": "5.2.2",
     "react": "18.3.1",
@@ -30,5 +32,28 @@
     "vite": "5.4.11",
     "vite-node": "2.1.5",
     "vitest": "2.1.5"
-  }
+  },
+  "bin": {
+    "beadlens": "bin/beadlens.mjs",
+    "beadlens-mcp": "bin/beadlens-mcp.mjs"
+  },
+  "files": [
+    "bin",
+    "LICENSE",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/strawberryHunter/beadlens.git"
+  },
+  "homepage": "https://strawberryhunter.github.io/beadlens/",
+  "keywords": [
+    "martini",
+    "martini3",
+    "coarse-grained",
+    "molecular-dynamics",
+    "gromacs",
+    "mapping",
+    "mcp"
+  ]
 }

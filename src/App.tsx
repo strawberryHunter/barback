@@ -5,7 +5,7 @@ import { Landing } from "./components/Landing";
 import { Partition } from "./components/Partition";
 import { Structure } from "./components/Structure";
 import { TopBar } from "./components/TopBar";
-import { Button, Card, Formula, Pill, Stat } from "./components/ui";
+import { Button, Card, Formula, manyWays, Pill, Stat } from "./components/ui";
 import type { Analysis } from "./lib/analyze";
 import { report } from "./lib/report";
 import { zip } from "./lib/zip";
@@ -205,7 +205,7 @@ export default function App() {
                 {molecule.origin === "predicted" && (
                   <Stat
                     label="ways to cut it"
-                    value={molecule.covers > 9999 ? molecule.covers.toExponential(1).replace("e+", " × 10^") : Math.round(molecule.covers)}
+                    value={manyWays(molecule.covers)}
                     hint="how many mappings the molecule allows at all; this one is the most likely of them, and each bead's own probability is in the table"
                   />
                 )}

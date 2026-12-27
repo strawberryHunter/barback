@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+title: "BeadLens: atomistic structures to Martini 3 models in the browser"
+message: "If you use BeadLens in your work, please cite it, and cite the Martini 3 papers behind the published models you relied on."
+type: software
+authors:
+  - family-names: Jung
+    given-names: Minjun
+license: MIT
+repository-code: "https://github.com/strawberryHunter/beadlens"
+url: "https://strawberryhunter.github.io/beadlens/"
+abstract: >-
+  BeadLens reads an atomistic structure and writes a Martini 3 coarse-grained model: the mapping of atoms onto
+  beads, the bead types with the published beads they were read off, a GROMACS index, a martinize2 mapping, a
+  topology and coarse-grained coordinates, together with the solvent-accessible surface, the radius of
+  gyration and what is known about the oil-water partitioning. Everything runs in the browser, and the same
+  engine is available on the command line and through an MCP server.
+keywords:
+  - Martini 3
+  - coarse-grained
+  - molecular dynamics
+  - mapping
+  - GROMACS

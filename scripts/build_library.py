@@ -528,7 +528,7 @@ def main():
             "sol": {"title": "Martini 3 solvents (martini_v3.0.0_solvents_v1.itp)", "url": "https://github.com/marrink-lab/martini-forcefields", "commit": commit(a.ff), "licence": "Apache-2.0",
                     "cite": "P. C. T. Souza et al., Nat. Methods 2021, 18, 382", "doi": "10.1038/s41592-021-01098-3"},
             "lip": {"title": "Martini 3 ionizable lipids", "url": "https://github.com/Martini-Force-Field-Initiative/M3_Ionizable_Lipids", "commit": commit(a.lip), "licence": "Apache-2.0",
-                    "cite": "L. R. Kjølbye et al., J. Chem. Theory Comput. 2025", "doi": "10.1021/acs.jctc.5c01207"},
+                    "cite": "L. R. Kjølbye et al., J. Chem. Theory Comput. 2026, 22, 1069", "doi": "10.1021/acs.jctc.5c01207"},
         },
         "molecules": sm + met + sol + lip,
     }

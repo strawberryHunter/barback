@@ -1,0 +1,35 @@
+# What BeadLens is built on
+
+BeadLens ships a library of published Martini 3 models (`src/data/library.json`) that it learns from and
+compares against. Each model stays the work of the people who published it; this is where each one comes from.
+All four sources are under the Apache License 2.0, a copy of which is in [`licences/Apache-2.0.txt`](licences/Apache-2.0.txt).
+
+| In BeadLens | Source | Commit | Licence | Paper |
+|---|---|---|---|---|
+| 90 small molecules (`sm:`) | [M3-Small-Molecules](https://github.com/Martini-Force-Field-Initiative/M3-Small-Molecules) | `9a630c1` | Apache-2.0 | R. Alessandri et al., *Adv. Theory Simul.* **2022**, 5, 2100391 · [doi](https://doi.org/10.1002/adts.202100391) |
+| 178 metabolites (`met:`) | [M3-Metabolome](https://github.com/Martini-Force-Field-Initiative/M3-Metabolome) | `b970fd1` | Apache-2.0 | C. Brasnett et al., *J. Chem. Theory Comput.* **2026**, 22, 5858 · [doi](https://doi.org/10.1021/acs.jctc.6c00463) |
+| 52 solvents (`sol:`) | [martini-forcefields](https://github.com/marrink-lab/martini-forcefields) | `784591e` | Apache-2.0 | P. C. T. Souza et al., *Nat. Methods* **2021**, 18, 382 · [doi](https://doi.org/10.1038/s41592-021-01098-3) |
+| 25 ionizable-lipid fragments (`lip:`) | [M3_Ionizable_Lipids](https://github.com/Martini-Force-Field-Initiative/M3_Ionizable_Lipids) | `eae5060` | Apache-2.0 | L. R. Kjølbye et al., *J. Chem. Theory Comput.* **2026**, 22, 1069 · [doi](https://doi.org/10.1021/acs.jctc.5c01207) |
+
+What is taken from each source: the atoms and bonds of every molecule, which atoms each bead holds, the bead
+types, and — for the metabolites — the simulated transfer free energies, the measured log P values and the
+published surfaces. No force-field code and no simulation output is redistributed.
+
+`public/example/ENAPH.pdb`, the example molecule the page opens with, is the atomistic 1-ethylnaphthalene
+structure from M3-Small-Molecules (Apache-2.0, same commit as above).
+
+## Libraries
+
+| Package | Licence | What for |
+|---|---|---|
+| react, react-dom | MIT | the page |
+| tailwindcss, postcss, autoprefixer | MIT | its styling |
+| lucide-react | ISC | its icons |
+| @fontsource-variable/inter | OFL-1.1 | its typeface |
+| vite, @vitejs/plugin-react, vite-node, vitest | MIT | building and testing |
+| typescript | Apache-2.0 | the language |
+| mp4-muxer | MIT | the MP4 container the film is written into |
+| @modelcontextprotocol/sdk, zod | MIT | the MCP server |
+
+The PDF writer, the zip writer, the surface calculation, the mapping model and everything else in `src/lib`
+were written for BeadLens.
