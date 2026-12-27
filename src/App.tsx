@@ -1,4 +1,4 @@
-import { AlertTriangle, Download, FileText, RefreshCw } from "lucide-react";
+import { AlertTriangle, Download, FileText, Film, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Beads } from "./components/Beads";
 import { Landing } from "./components/Landing";
@@ -9,7 +9,7 @@ import type { Analysis } from "./lib/analyze";
 import { report } from "./lib/report";
 import { zip } from "./lib/zip";
 import { chartTheme, useTheme } from "./theme";
-import { analyzeFile, warmUp } from "./worker/client";
+import { analyzeFile, renderFilm, warmUp } from "./worker/client";
 
 const EXAMPLE = `${import.meta.env.BASE_URL}example/ENAPH.pdb`;
 
@@ -28,6 +28,7 @@ export default function App() {
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [filming, setFilming] = useState<number | null>(null);
   const [which, setWhich] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const picker = useRef<HTMLInputElement>(null);
@@ -94,6 +95,19 @@ export default function App() {
     if (!analysis) return;
     download(`${stem}_martini3.pdf`, report(analysis, which) as BlobPart, "application/pdf");
   }, [analysis, stem, which]);
+  const movie = useCallback(async () => {
+    if (!analysis) return;
+    setFilming(0);
+    setError(null);
+    try {
+      const { mp4, seconds } = await renderFilm(analysis, which, (part) => setFilming(part));
+      download(`${stem}_martini3_${Math.round(seconds)}s.mp4`, mp4 as BlobPart, "video/mp4");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setFilming(null);
+    }
+  }, [analysis, stem, which]);
   const everything = useCallback(() => {
     if (!analysis || !molecule?.files) return;
     const files = [
@@ -146,10 +160,20 @@ export default function App() {
             <Button icon={<FileText className="size-3.5" />} onClick={paper}>
               Report (PDF)
             </Button>
+            <Button icon={<Film className="size-3.5" />} onClick={() => void movie()} disabled={filming !== null}>
+              {filming === null ? "Film (MP4)" : `Filming ${Math.round(filming * 100)}%`}
+            </Button>
             <Button variant="primary" icon={<Download className="size-3.5" />} onClick={everything} disabled={!molecule.files}>
               Download everything
             </Button>
           </div>
+
+          {error && (
+            <Card className="flex items-start gap-2 px-4 py-3 text-[13px] text-warn">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+              <span>{error}</span>
+            </Card>
+          )}
 
           {molecule.kind !== "molecule" && (
             <Card className="flex items-start gap-2 px-4 py-3 text-[13px] text-warn">

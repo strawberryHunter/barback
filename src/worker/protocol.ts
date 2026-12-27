@@ -12,3 +12,14 @@ export interface Request {
 export type Response =
   | { id: number; ok: true; analysis: Analysis; ms: number }
   | { id: number; ok: false; message: string };
+
+export interface FilmRequest {
+  id: number;
+  analysis: Analysis;
+  which: number;
+}
+
+export type FilmResponse =
+  | { id: number; ok: true; stage: "progress"; done: number; total: number }
+  | { id: number; ok: true; stage: "done"; mp4: Uint8Array; seconds: number; ms: number }
+  | { id: number; ok: false; message: string };

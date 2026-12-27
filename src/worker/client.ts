@@ -1,6 +1,6 @@
 /** The page's side of the worker: one worker, one promise per file. */
 import type { Analysis } from "../lib/analyze";
-import type { Request, Response } from "./protocol";
+import type { FilmRequest, FilmResponse, Request, Response } from "./protocol";
 
 type Waiting = { resolve: (a: Analysis) => void; reject: (e: Error) => void };
 
@@ -46,4 +46,28 @@ export function warmUp(): void {
 
 export function analyzeFile(text: string, filename: string, predict = false): Promise<Analysis> {
   return send({ text, filename, predict });
+}
+
+/** Asks a second worker for the film. The promise gives the MP4; progress comes in while it is made. */
+export function renderFilm(analysis: Analysis, which: number, onProgress?: (part: number) => void): Promise<{ mp4: Uint8Array; seconds: number; ms: number }> {
+  const w = new Worker(new URL("./film.worker.ts", import.meta.url), { type: "module" });
+  const id = next++;
+  return new Promise((resolve, reject) => {
+    w.onmessage = (event: MessageEvent<FilmResponse>) => {
+      const message = event.data;
+      if (!message.ok) {
+        w.terminate();
+        reject(new Error(message.message));
+      } else if (message.stage === "progress") onProgress?.(message.done / message.total);
+      else {
+        w.terminate();
+        resolve({ mp4: message.mp4, seconds: message.seconds, ms: message.ms });
+      }
+    };
+    w.onerror = (event) => {
+      w.terminate();
+      reject(new Error(event.message || "the film worker stopped"));
+    };
+    w.postMessage({ id, analysis, which } satisfies FilmRequest);
+  });
 }
