@@ -69,7 +69,8 @@ reads what it is handed and writes nothing.
 
 ```sh
 npm install
-npm test          # 100 tests
+npm test          # 102 tests; two of them read a PDF back and need a Python with
+                  # pypdf: BEADLENS_PYTHON=/path/to/python npm test
 npm run build     # the page, into dist/
 npm run build:node
 ```

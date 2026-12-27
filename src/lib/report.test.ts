@@ -1,12 +1,11 @@
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { canReadPdf, readPdf } from "./testing/reader";
 import { analyze } from "./analyze";
 import { report } from "./report";
 
-const PYTHON = "/private/tmp/claude-501/s/054846998344/scratchpad/probe/v/bin/python";
 const example = () => analyze(readFileSync("public/example/ENAPH.pdb", "utf8"), "ENAPH.pdb", { points: 240 });
 
 describe("report", () => {
@@ -20,14 +19,13 @@ describe("report", () => {
     expect(() => report(example(), 7)).toThrow(/no molecule 7/);
   });
 
-  it.skipIf(!existsSync(PYTHON))("holds the name, the beads and the numbers as readable text", () => {
+  it.skipIf(!canReadPdf())("holds the name, the beads and the numbers as readable text", () => {
     const analysis = example();
     const file = join(mkdtempSync(join(tmpdir(), "beadlens-report-")), "report.pdf");
     writeFileSync(file, report(analysis, 0, new Date("2026-12-27T00:00:00Z")));
-    const code = "import sys; from pypdf import PdfReader; r=PdfReader(sys.argv[1]); print(len(r.pages)); print('\\n'.join(p.extract_text() for p in r.pages))";
-    const out = execFileSync(PYTHON, ["-I", "-c", code, file], { encoding: "utf8" });
+    const { pages, text: out } = readPdf(file);
     const molecule = analysis.molecules[0];
-    expect(out.split("\n")[0]).toBe("1"); // one page
+    expect(pages).toBe(1);
     expect(out).toContain(molecule.name);
     expect(out).toContain(molecule.formula);
     expect(out).toContain(`${molecule.beads.length} Martini 3 beads`);

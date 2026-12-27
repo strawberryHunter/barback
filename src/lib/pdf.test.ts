@@ -1,12 +1,9 @@
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { canReadPdf, readPdf } from "./testing/reader";
 import { Page, pdf, rgb, textWidth } from "./pdf";
-
-/** A PDF reader to check the file with; where it is missing the test says so instead of passing quietly. */
-const PYTHON = "/private/tmp/claude-501/s/054846998344/scratchpad/probe/v/bin/python";
 
 describe("pdf", () => {
   it("writes a file that starts and ends as a PDF", () => {
@@ -38,18 +35,17 @@ describe("pdf", () => {
     expect(textWidth("MMMM", 10, "Courier")).toBeCloseTo(24, 6);
   });
 
-  it.skipIf(!existsSync(PYTHON))("is read by a PDF reader", () => {
+  it.skipIf(!canReadPdf())("is read by a PDF reader", () => {
     const page = new Page(300, 200);
     page.text(20, 150, "1-ethylnaphthalene", { size: 14, font: "Helvetica-Bold" });
     page.text(20, 120, "6 beads", { size: 10 });
     const dir = mkdtempSync(join(tmpdir(), "beadlens-pdf-"));
     const file = join(dir, "out.pdf");
     writeFileSync(file, pdf([page], { title: "report" }));
-    const code = `import sys; from pypdf import PdfReader; r=PdfReader(sys.argv[1]); print(len(r.pages)); print(r.pages[0].extract_text())`;
-    const out = execFileSync(PYTHON, ["-I", "-c", code, file], { encoding: "utf8" });
-    expect(out).toContain("1-ethylnaphthalene");
-    expect(out).toContain("6 beads");
-    expect(out.split("\n")[0]).toBe("1");
+    const out = readPdf(file);
+    expect(out.text).toContain("1-ethylnaphthalene");
+    expect(out.text).toContain("6 beads");
+    expect(out.pages).toBe(1);
   });
 
   it("refuses to write a PDF with no page", () => {
