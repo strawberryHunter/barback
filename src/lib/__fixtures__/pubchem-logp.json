@@ -1,0 +1,161 @@
+{
+  "Record": {
+    "RecordType": "CID",
+    "RecordNumber": 3672,
+    "RecordTitle": "Ibuprofen, (+-)-",
+    "Section": [
+      {
+        "TOCHeading": "Chemical and Physical Properties",
+        "Description": "Various chemical and physical properties that are experimentally determined for this compound.  See also the Safety and Hazard Properties section (if available), which has additional properties pertinent to chemical safety and hazards.",
+        "Section": [
+          {
+            "TOCHeading": "Experimental Properties",
+            "Description": "Various experimentally determined properties for this compound.  See also the Safety and Hazard Properties section (if available), which has additional properties pertinent to chemical safety and hazards.",
+            "Section": [
+              {
+                "TOCHeading": "LogP",
+                "Description": "Log P is the partition coefficient expressed in logarithmic form.  The partition coefficient is the ratio of concentrations of a compound in a mixture of two immiscible solvents at equilibrium.  This ratio is therefore used to compare the solubilities of the solute in these two solvents.  Because octanol and water are the most commonly used pair of solvents for measuring partition coefficients, the Log P values listed in this section refer to octanol/water partition coefficients, unless indicated otherwise.",
+                "Information": [
+                  {
+                    "ReferenceNumber": 20,
+                    "Reference": [
+                      "AVDEEF,A (1997)"
+                    ],
+                    "ExtendedReference": [
+                      {
+                        "Citation": "AVDEEF,A (1997)"
+                      }
+                    ],
+                    "Value": {
+                      "Number": [
+                        3.97
+                      ]
+                    }
+                  },
+                  {
+                    "ReferenceNumber": 85,
+                    "Description": "PEER REVIEWED",
+                    "Reference": [
+                      "Avdeef A; J Pharm Sci 82: 183-90 (1997)"
+                    ],
+                    "ExtendedReference": [
+                      {
+                        "Citation": "Avdeef A; J Pharm Sci 82: 183-90 (1997)",
+                        "Matched": {
+                          "PCLID": 900027610,
+                          "Citation": "Avdeef A; J Pharm Sci 82: 183-90 (1997)"
+                        }
+                      }
+                    ],
+                    "Value": {
+                      "StringWithMarkup": [
+                        {
+                          "String": "log Kow= 3.97"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "ReferenceNumber": 86,
+                    "Reference": [
+                      "AVDEEF,A (1997)"
+                    ],
+                    "ExtendedReference": [
+                      {
+                        "Citation": "AVDEEF,A (1997)",
+                        "Matched": {
+                          "PCLID": 900178379,
+                          "Citation": "AVDEEF,A (1997)"
+                        }
+                      }
+                    ],
+                    "Value": {
+                      "StringWithMarkup": [
+                        {
+                          "String": "3.97"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "ReferenceNumber": 170,
+                    "ExtendedReference": [
+                      {
+                        "DOI": "10.1002/qsar.19830020405",
+                        "Matched": {
+                          "PCLID": 621694983,
+                          "Citation": "La Rotonda MI, Amato G, Barbato F, Silipo C, Vittoria A. Relationships between Octanol‐Water Partition Data, Chromatographic Indices and Their Dependence on pH in a Set of Nonsteroidal Anti‐Inflammatory Drugs. Quant. Struct.‐Act. Relat. 1983 Jan;2(4):168–73. doi: 10.1002/qsar.19830020405.",
+                          "DOI": "10.1002/qsar.19830020405"
+                        }
+                      }
+                    ],
+                    "Value": {
+                      "StringWithMarkup": [
+                        {
+                          "String": "3.28"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "Reference": [
+      {
+        "ReferenceNumber": 20,
+        "SourceName": "DrugBank",
+        "SourceID": "DB01050",
+        "Name": "Ibuprofen",
+        "Description": "The DrugBank database is a unique bioinformatics and cheminformatics resource that combines detailed drug (i.e. chemical, pharmacological and pharmaceutical) data with comprehensive drug target (i.e. sequence, structure, and pathway) information.",
+        "URL": "https://go.drugbank.com/drugs/DB01050",
+        "LicenseNote": "Creative Common's Attribution-NonCommercial 4.0 International License (http://creativecommons.org/licenses/by-nc/4.0/legalcode)",
+        "LicenseURL": "https://www.drugbank.ca/legal/terms_of_use",
+        "ANID": 3608010
+      },
+      {
+        "ReferenceNumber": 85,
+        "SourceName": "Hazardous Substances Data Bank (HSDB)",
+        "SourceID": "3099",
+        "Name": "IBUPROFEN",
+        "Description": "The Hazardous Substances Data Bank (HSDB) is a toxicology database that focuses on the toxicology of potentially hazardous chemicals. It provides information on human exposure, industrial hygiene, emergency handling procedures, environmental fate, regulatory requirements, nanomaterials, and related areas. The information in HSDB has been assessed by a Scientific Review Panel.",
+        "URL": "https://pubchem.ncbi.nlm.nih.gov/source/hsdb/3099",
+        "LicenseURL": "https://www.nlm.nih.gov/web_policies.html",
+        "IsToxnet": true,
+        "ANID": 2271
+      },
+      {
+        "ReferenceNumber": 86,
+        "SourceName": "Human Metabolome Database (HMDB)",
+        "SourceID": "HMDB0001925",
+        "Name": "Ibuprofen",
+        "Description": "The Human Metabolome Database (HMDB) is a freely available electronic database containing detailed information about small molecule metabolites found in the human body.",
+        "URL": "http://www.hmdb.ca/metabolites/HMDB0001925",
+        "LicenseNote": "HMDB is offered to the public as a freely available resource. Use and re-distribution of the data, in whole or in part, for commercial purposes requires explicit permission of the authors and explicit acknowledgment of the source material (HMDB) and the original publication (see the HMDB citing page). We ask that users who download significant portions of the database cite the HMDB paper in any resulting publications.",
+        "LicenseURL": "https://www.hmdb.ca/citing",
+        "ANID": 2143446
+      },
+      {
+        "ReferenceNumber": 170,
+        "SourceName": "SangsterLogP",
+        "SourceID": "Compound::R38332518",
+        "Name": "Benzeneacetic acid, α-methyl-4-(2-methylpropyl)-",
+        "Description": "SangsterLogP is the largest publicly available curated dataset of experimental logP values. It originates from Dr. James Sangster's literature review of 3,000 books and articles. It is processed via logD-to-logP adjustments for ionized compounds and consensus-based residual analysis to remove duplicates and outliers. It is predominantly Rule-of-5 (Ro5) compliant (96.5%), but also expands into beyond-Rule-of-5 (bRo5) chemical space (macrocycles, peptides, and protein degraders).",
+        "ExtendedReference": [
+          {
+            "DOI": "10.1002/qsar.19830020405",
+            "Matched": {
+              "PCLID": 621694983,
+              "Citation": "La Rotonda MI, Amato G, Barbato F, Silipo C, Vittoria A. Relationships between Octanol‐Water Partition Data, Chromatographic Indices and Their Dependence on pH in a Set of Nonsteroidal Anti‐Inflammatory Drugs. Quant. Struct.‐Act. Relat. 1983 Jan;2(4):168–73. doi: 10.1002/qsar.19830020405.",
+              "DOI": "10.1002/qsar.19830020405"
+            }
+          }
+        ],
+        "ANID": 57362953
+      }
+    ]
+  }
+}

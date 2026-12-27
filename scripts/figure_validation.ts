@@ -7,7 +7,7 @@
  * (c) the free-energy sum against the simulated values it was fitted on
  */
 import { readFileSync, writeFileSync } from "node:fs";
-import { Page, pdf, rgb } from "../src/lib/pdf";
+import { Page, pdf, rgb, textWidth } from "../src/lib/pdf";
 
 const out = process.argv[2];
 if (!out) throw new Error("give a file to write the figure to");
@@ -71,11 +71,13 @@ tests.forEach(([name, summary], i) => {
   });
   name.split("\n").forEach((line, k) => page.text(x0 + 16, bottom - 9 - k * 7, line, { size: 6.4, colour: MUTED, align: "centre" }));
 });
-bars.forEach(([label, , colour], j) => {
-  const x = left + 8 + j * 40;
-  page.box(x, 12, 6, 6, { fill: colour, opacity: 0.85 });
-  page.text(x + 9, 12.5, label, { size: 6.2, colour: MUTED });
-});
+// the swatches are laid out by the width of the words, so a longer label cannot run into the next one
+let keyAt = left + 8;
+for (const [label, , colour] of bars) {
+  page.box(keyAt, 12, 6, 6, { fill: colour, opacity: 0.85 });
+  page.text(keyAt + 9, 12.5, label, { size: 6.2, colour: MUTED });
+  keyAt += 9 + textWidth(label, 6.2) + 8;
+}
 
 // (b) the surface against gmx sasa
 panel(186, "b", "surface, nm² (90 atomistic, 64 CG)");

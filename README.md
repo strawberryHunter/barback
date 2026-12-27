@@ -2,6 +2,7 @@
 
 **Drop an atomistic structure, get a Martini 3 model.** Which atoms become which bead, what type each bead is
 and why, the files to run it, a report and a short film — in the browser, with nothing uploaded.
+The one request it ever makes is a PubChem lookup of the measured log P, when you press that button.
 
 → **[Open Barback](https://strawberryhunter.github.io/barback/)**
 
@@ -21,7 +22,8 @@ Hand it a PDB, GRO, XYZ, MOL/SDF, MOL2 or Martini ITP file and it will
 - **write the files**: a GROMACS index of the mapping, a `.map` for martinize2, a `.itp` with bonds, angles,
   constraints, improper dihedrals, virtual sites and exclusions, and a coarse-grained `.gro`;
 - **check the model**: the solvent-accessible surface and the radius of gyration of the atoms against the beads,
-  and what is known about how the molecule shares out between oil and water;
+  and what is known about how the molecule shares out between oil and water, with the measured octanol-water
+  log P looked up at PubChem when you ask for it;
 - **say what every type stands for**: a guide to the 844 Martini 3 types — family, level, labels and size —
   with the published beads that carry each one, drawn;
 - **explain itself**: a PDF report and a 22–30 s MP4 of the molecule becoming a Martini 3 model.
@@ -79,7 +81,7 @@ reads what it is handed and writes nothing.
 
 ```sh
 npm install
-npm test          # 168 tests; three of them read a PDF back and need a Python with
+npm test          # 180 tests; three of them read a PDF back and need a Python with
                   # pypdf: BARBACK_PYTHON=/path/to/python npm test
 npm run build     # the page, into dist/
 npm run build:node

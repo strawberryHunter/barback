@@ -156,7 +156,7 @@ export function Sidebar({
       </div>
 
       <footer className="mt-2 space-y-2 border-t border-line px-3 py-3">
-        <p className="text-[11px] leading-relaxed text-muted">Your files are read by this browser. Nothing is uploaded.</p>
+        <p className="text-[11px] leading-relaxed text-muted">Your files are read by this browser. Nothing is sent anywhere, except the one molecule you ask PubChem about.</p>
         <div className="flex items-center gap-1">
           <IconButton label={`Theme: ${theme}`} onClick={() => onTheme(NEXT[theme])}>
             <ThemeIcon className="size-4" />
