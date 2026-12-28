@@ -27,8 +27,11 @@ Hand it a PDB, GRO, XYZ, MOL/SDF, MOL2 or Martini ITP file and it will
 - **check the model**: the solvent-accessible surface and the radius of gyration of the atoms against the beads,
   and what is known about how the molecule shares out between oil and water, with the measured octanol-water
   log P looked up at PubChem when you ask for it;
-- **say what every type stands for**: a guide to the 844 Martini 3 types — family, level, labels and size —
-  with the published beads that carry each one, drawn;
+- **say what every type stands for**: a page with four figures (a published molecule cut into beads, a type
+  taken apart letter by letter, the three sizes to scale, every level on one line from oil to water) and a row
+  for each level: how much more strongly water holds a regular bead of it than oil does, in kJ/mol, as a number,
+  in words and as a bar with its ends named, beside the chemical groups the published models give the level,
+  drawn;
 - **explain itself**: a PDF report and a 22–30 s MP4 of the molecule becoming a Martini 3 model;
 - **show what it learned from**: a page with the data sets, the trained models that run in the page, and how
   each kind of model tests on molecules it has not seen.
@@ -146,7 +149,7 @@ the atoms). The exit code is what a job script needs:
 
 ```text
 $ barback backmap public/example/back/* --out atoms/
-Barback 0.4.0, beads to atoms. Temperature 300 K, seed 1
+Barback 0.5.0, beads to atoms. Temperature 300 K, seed 1
 ...
 Molecules
   name  count  atoms each  from
@@ -210,7 +213,7 @@ and checks the atoms and writes the folder only when it is given one (`out`).
 
 ```sh
 npm install
-npm test          # 499 tests; six of them call Python (pypdf to read a PDF back, PyTorch and
+npm test          # 505 tests; six of them call Python (pypdf to read a PDF back, PyTorch and
                   # scikit-learn for the kept models) and are skipped by name where it lacks
                   # them: BARBACK_PYTHON=/path/to/python npm test
 npm run build     # the page, into dist/

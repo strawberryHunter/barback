@@ -224,4 +224,19 @@ describe("thumb", () => {
       expect(p[0]).toBeLessThan(part.width + 20);
     }
   });
+
+  it("keeps more room at the edge of the box when the bonds are longer, so that the letters there are not cut", () => {
+    // butane on a straight line, three bond lengths wide, in a box it only just fits
+    const butane = chain([["C", 3], ["C", 2], ["C", 2], ["C", 3]]);
+    const flat: [number, number][] = [[0, 0], [1, 0], [2, 0], [3, 0]];
+    const ends = (t: ReturnType<typeof thumb>) => t.bonds.flat().map((p) => p[0]);
+    // bonds of 15.5: 13 at each side, as before
+    const short = ends(thumb(butane, flat, [0, 1], { width: 68, height: 60 }));
+    expect(Math.min(...short)).toBeCloseTo(13, 6);
+    expect(Math.max(...short)).toBeCloseTo(55, 6);
+    // bonds of 30: 0.9 * 30 - 1 = 26 at each side
+    const long = ends(thumb(butane, flat, [0, 1], { width: 130, height: 90, bond: 30 }));
+    expect(Math.min(...long)).toBeCloseTo(26, 6);
+    expect(Math.max(...long)).toBeCloseTo(104, 6);
+  });
 });

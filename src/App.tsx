@@ -325,16 +325,16 @@ export default function App() {
       />
       <a
         href="#work"
-        className={`sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-3 focus:py-2 focus:text-[15px] focus:font-semibold focus:text-on-accent ${FOCUS}`}
+        className={`sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-3 focus:py-2 focus:text-[16.5px] focus:font-semibold focus:text-on-accent ${FOCUS}`}
       >
         Skip the list of models
       </a>
 
-      <aside className="hidden w-[288px] shrink-0 border-r border-line bg-side lg:block">{sidebar}</aside>
+      <aside className="hidden w-[312px] shrink-0 border-r border-line bg-side lg:block">{sidebar}</aside>
       {drawer && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <button type="button" aria-label="Close the menu" onClick={() => setDrawer(false)} className="absolute inset-0 bg-black/40" />
-          <aside className="absolute inset-y-0 left-0 w-[300px] max-w-[86vw] border-r border-line bg-side">
+          <aside className="absolute inset-y-0 left-0 w-[320px] max-w-[88vw] border-r border-line bg-side">
             <IconButton label="Close the menu" onClick={() => setDrawer(false)} className="absolute right-1.5 top-3">
               <X className="size-4" />
             </IconButton>
@@ -348,20 +348,20 @@ export default function App() {
           <IconButton label="Open the menu" onClick={() => setDrawer(true)}>
             <Menu className="size-4" />
           </IconButton>
-          <span className="text-[16px] font-semibold text-ink">Barback</span>
-          {busy && <span className="text-[14px] text-muted">working…</span>}
+          <span className="text-[17.5px] font-semibold text-ink">Barback</span>
+          {busy && <span className="text-[15.5px] text-muted">working…</span>}
         </div>
 
         {view === "guide" ? (
-          <main className="mx-auto w-full max-w-[900px] px-5 py-6">
-            <h1 className="text-[24px] font-semibold text-ink">Bead types</h1>
-            <p className="mb-4 mt-1 text-[15px] text-muted">What each Martini 3 type stands for, and which published beads have it.</p>
+          <main className="mx-auto w-full max-w-[1240px] px-5 py-6">
+            <h1 className="text-[28px] font-semibold text-ink">Bead types</h1>
+            <p className="mb-5 mt-1 text-[18px] text-ink">What a bead is, how to read its type, and which chemical groups the published models give each type.</p>
             <Guide counts={catalogue.counts} dark={dark} beads={molecule ? molecule.beads.map((b, k) => ({ type: b.type, name: beadName(b, k, molecule.chem) })) : []} />
           </main>
         ) : view === "models" ? (
-          <main className="mx-auto w-full max-w-[900px] px-5 py-6">
-            <h1 className="text-[24px] font-semibold text-ink">Models and data</h1>
-            <p className="mb-4 mt-1 text-[15px] text-muted">What Barback learned from, which trained models run in this page, and how each one tests.</p>
+          <main className="mx-auto w-full max-w-[1040px] px-5 py-6">
+            <h1 className="text-[26px] font-semibold text-ink">Models and data</h1>
+            <p className="mb-4 mt-1 text-[16.5px] text-muted">What Barback learned from, which trained models run in this page, and how each one tests.</p>
             <Models />
           </main>
         ) : view === "back" ? (
@@ -375,11 +375,11 @@ export default function App() {
         ) : (
           <main className="mx-auto w-full min-w-0 max-w-[1560px] px-4 py-4 xl:px-5">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <h1 className="text-[22px] font-semibold text-ink">{molecule.name}</h1>
+              <h1 className="text-[24px] font-semibold text-ink">{molecule.name}</h1>
               <Formula text={molecule.formula} />
               {molecule.origin === "published" ? <Pill tone="accent">published model{molecule.match ? ` · ${molecule.match.id}` : ""}</Pill> : <Pill>worked out here</Pill>}
               {current.analysis.molecules.length > 1 && (
-                <label className="text-[14.5px] text-muted">
+                <label className="text-[16px] text-muted">
                   <span className="sr-only">Molecule in this file</span>
                   <select
                     value={which}
@@ -387,7 +387,7 @@ export default function App() {
                       setActive({ file: current.id, molecule: Number(e.target.value) });
                       setSelected(null);
                     }}
-                    className={cx("h-8 rounded-lg border border-line bg-paper px-2 text-[14.5px] text-ink", FOCUS)}
+                    className={cx("h-9 rounded-lg border border-line bg-paper px-2 text-[16px] text-ink", FOCUS)}
                   >
                     {current.analysis.molecules.map((m, i) => (
                       <option key={i} value={i}>
@@ -418,7 +418,7 @@ export default function App() {
               </span>
             </div>
 
-            <p className="mt-1 text-[14.5px] text-muted">
+            <p className="mt-1 text-[16px] text-muted">
               {molecule.origin === "published"
                 ? `The mapping and the bead types are those of the published topology. ${molecule.match?.cite ?? ""}`
                 : `The most likely of ${manyWays(molecule.covers)} ways to cut this molecule into beads.`}{" "}
@@ -430,14 +430,14 @@ export default function App() {
             </p>
 
             {error && (
-              <p role="alert" className="mt-3 flex items-start gap-2 rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-[14.5px] text-warn">
+              <p role="alert" className="mt-3 flex items-start gap-2 rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-[16px] text-warn">
                 <AlertTriangle className="mt-0.5 size-4 shrink-0" />
                 {error}
               </p>
             )}
 
             {molecule.kind !== "molecule" && (
-              <p className="mt-3 flex items-start gap-2 rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-[14.5px] text-warn">
+              <p className="mt-3 flex items-start gap-2 rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-[16px] text-warn">
                 <AlertTriangle className="mt-0.5 size-4 shrink-0" />
                 This part of the file is {molecule.kind === "polymer" ? "a protein or a nucleic acid: map it with martinize2" : "water or an ion, which Martini 3 already has a model for"}.
               </p>
@@ -449,7 +449,7 @@ export default function App() {
                   <div className="px-2 py-2">
                     <Structure molecule={molecule} dark={dark} selected={selected} onSelect={setSelected} sites={molecule.sites} />
                   </div>
-                  <p className="border-t border-line px-4 py-2 text-[13.5px] text-muted">
+                  <p className="border-t border-line px-4 py-2 text-[15px] text-muted">
                     {molecule.xyz.length ? "Drawn from the bonds, as a chemist draws them; the numbers below come from the positions in your file." : "This model came from the library, so there are no positions to measure."}
                     {molecule.sites.length > 0 && " A dashed ring marks a bead whose place follows from the beads it is joined to."}
                   </p>
@@ -467,7 +467,7 @@ export default function App() {
                             className={cx("w-[132px] overflow-hidden rounded-lg border text-left", FOCUS, i === molecule.mapping ? "border-accent" : "border-line hover:bg-raised")}
                           >
                             <MoleculeThumb molecule={{ ...molecule, beads: option.beads.map((b) => ({ ...b, shared: [], charge: 0 })) }} dark={dark} width={130} height={82} />
-                            <span className="block border-t border-line px-2 py-1 text-[13px] text-muted">
+                            <span className="block border-t border-line px-2 py-1 text-[15.5px] text-muted">
                               {option.published ? "published" : option.probability !== null ? `${(100 * option.probability).toFixed(option.probability < 0.1 ? 1 : 0)}% likely` : "proposed"}
                               {i === molecule.mapping && " · in use"}
                             </span>
@@ -484,7 +484,7 @@ export default function App() {
 
                 {notes.length > 0 && (
                   <Panel title="Worth knowing">
-                    <ul className="space-y-1.5 px-4 py-3 text-[14px] text-muted">
+                    <ul className="space-y-1.5 px-4 py-3 text-[15.5px] text-muted">
                       {notes.map((note) => (
                         <li key={note}>{note}</li>
                       ))}
@@ -499,7 +499,7 @@ export default function App() {
                   action={
                     <div className="flex gap-1">
                       {(["beads", "files"] as const).map((p) => (
-                        <button key={p} type="button" onClick={() => setPanel(p)} className={cx("rounded-md px-2 py-0.5 text-[14px]", FOCUS, panel === p ? "bg-raised text-ink" : "text-muted hover:text-ink")}>
+                        <button key={p} type="button" onClick={() => setPanel(p)} className={cx("rounded-md px-2 py-0.5 text-[15.5px]", FOCUS, panel === p ? "bg-raised text-ink" : "text-muted hover:text-ink")}>
                           {p === "beads" ? "Beads" : "Files"}
                         </button>
                       ))}
@@ -511,16 +511,16 @@ export default function App() {
                   ) : molecule.files ? (
                     <FileViewer files={molecule.files} stem={stem.toLowerCase()} onDownload={download} />
                   ) : (
-                    <p className="px-4 py-3 text-[14.5px] text-muted">There are no files: this model came from the library, without positions. Open a structure file of the molecule to get a topology.</p>
+                    <p className="px-4 py-3 text-[16px] text-muted">There are no files: this model came from the library, without positions. Open a structure file of the molecule to get a topology.</p>
                   )}
                 </Panel>
 
                 <Panel title="What the types mean">
                   <div className="px-4 py-3">
-                    <p className="text-[14.5px] leading-relaxed text-muted">
+                    <p className="text-[16px] leading-relaxed text-muted">
                       {selected !== null && molecule.beads[selected] ? meaning(molecule.beads[selected].type) : "Pick a bead to read what its type stands for, or open the whole guide."}
                     </p>
-                    <button type="button" onClick={() => setView("guide")} className={cx("mt-2 text-[14.5px] text-accent underline underline-offset-2", FOCUS)}>
+                    <button type="button" onClick={() => setView("guide")} className={cx("mt-2 text-[16px] text-accent underline underline-offset-2", FOCUS)}>
                       All bead types
                     </button>
                   </div>

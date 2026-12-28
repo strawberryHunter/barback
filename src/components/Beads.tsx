@@ -38,12 +38,12 @@ function Candidates({ votes, chosen, dark, onPick }: { votes: MoleculeResult["de
             className={cx("relative flex w-full items-center gap-2 overflow-hidden rounded-md px-2 py-1 text-left", FOCUS, onPick && "hover:bg-raised")}
           >
             <span className="absolute inset-y-0 left-0 rounded-md" style={{ width: `${Math.max(2, 100 * vote.part)}%`, background: dark ? colour.fillDark : colour.fill, opacity: dark ? 0.2 : 0.17 }} />
-            <span className="relative w-14 shrink-0 text-[15px] font-semibold" style={{ color: dark ? colour.textDark : colour.text }}>
+            <span className="relative w-14 shrink-0 text-[16.5px] font-semibold" style={{ color: dark ? colour.textDark : colour.text }}>
               {vote.type}
             </span>
-            <span className="relative flex-1 truncate text-[14px] text-muted">{explainType(vote.type).level.words}</span>
+            <span className="relative flex-1 truncate text-[15.5px] text-muted">{explainType(vote.type).level.words}</span>
             {agree && <Check className="relative size-3 shrink-0 text-accent" aria-label="the published beads and the network both say this" />}
-            <span className="nums relative w-9 shrink-0 text-right text-[14px] text-muted">{percent(vote.part)}</span>
+            <span className="nums relative w-9 shrink-0 text-right text-[15.5px] text-muted">{percent(vote.part)}</span>
             {vote.type === chosen && <Circle className="relative size-2.5 shrink-0 fill-current text-accent" aria-label="in use" />}
           </button>
         );
@@ -65,7 +65,7 @@ function Evidences({ evidence, type, sketches, dark }: { evidence: readonly Evid
             ) : (
               <div className="h-[74px] w-[124px] animate-pulse bg-raised" />
             )}
-            <figcaption className="border-t border-line px-1.5 py-1 text-[12.5px] leading-tight text-muted" title={`${e.name || e.id}: ${percent(e.similarity)} alike`}>
+            <figcaption className="border-t border-line px-1.5 py-1 text-[15px] leading-tight text-muted" title={`${e.name || e.id}: ${percent(e.similarity)} alike`}>
               <span className="block truncate">{e.name || e.id}</span>
               <span className="block">{percent(e.similarity)} alike</span>
             </figcaption>
@@ -129,23 +129,23 @@ export function Beads({
           <div key={k} className={cx(open && "bg-side")}>
             <button type="button" onClick={() => onSelect(open ? null : k)} aria-expanded={open} className={cx("flex w-full items-center gap-2.5 px-3 py-2 text-left", FOCUS)}>
               <ChevronRight className={cx("size-3.5 shrink-0 text-muted transition-transform", open && "rotate-90")} />
-              <span className="w-9 shrink-0 text-[14px] text-muted">{beadName(bead, k, molecule.chem)}</span>
-              <span className="w-14 shrink-0 text-[15px] font-semibold" style={{ color: dark ? colour.textDark : colour.text }}>
+              <span className="w-9 shrink-0 text-[15.5px] text-muted">{beadName(bead, k, molecule.chem)}</span>
+              <span className="w-14 shrink-0 text-[16.5px] font-semibold" style={{ color: dark ? colour.textDark : colour.text }}>
                 {bead.type}
               </span>
-              <span className="min-w-0 flex-1 truncate text-[14px] text-muted" title={atoms}>
+              <span className="min-w-0 flex-1 truncate text-[15.5px] text-muted" title={atoms}>
                 {atoms}
               </span>
               {site && <Pill>virtual site</Pill>}
               {bead.charge !== 0 && <Pill tone="warn">{bead.charge > 0 ? `+${bead.charge}` : bead.charge}</Pill>}
               {molecule.proposed[k] !== undefined && <Pill tone="accent">by hand</Pill>}
-              {!published && detail && <span className="nums w-9 shrink-0 text-right text-[14px] text-muted">{percent(detail.mappingProbability)}</span>}
+              {!published && detail && <span className="nums w-9 shrink-0 text-right text-[15.5px] text-muted">{percent(detail.mappingProbability)}</span>}
             </button>
 
             {open && (
               <div className="space-y-3 px-3 pb-3">
                 {site && (
-                  <p className="text-[14px] text-muted">
+                  <p className="text-[15.5px] text-muted">
                     This bead carries no mass. Its place follows from {site.from.length ? site.from.map((j) => beadName(molecule.beads[j], j, molecule.chem)).join(", ") : "the beads around it"}, as a{" "}
                     {site.kind === "centre" ? "centre of a ring of beads" : site.kind === "out" ? "point off their plane" : "point in their plane"}.
                   </p>
@@ -153,31 +153,31 @@ export function Beads({
                 {votes.length > 0 ? (
                   <>
                     <div>
-                      <h3 className="mb-1 text-[14px] font-semibold text-ink">
+                      <h3 className="mb-1 text-[15.5px] font-semibold text-ink">
                         {published ? "What the other published models would say" : "Types that fit these atoms"}
                       </h3>
                       <Candidates votes={votes} chosen={bead.type} dark={dark} onPick={onType ? (type) => onType(k, type) : undefined} />
                     </div>
                     {votes[0].evidence.length > 0 && (
                       <div>
-                        <h3 className="mb-1.5 text-[14px] font-semibold text-ink">Published beads like it</h3>
+                        <h3 className="mb-1.5 text-[15.5px] font-semibold text-ink">Published beads like it</h3>
                         <Evidences evidence={votes[0].evidence} type={votes[0].type} sketches={sketches} dark={dark} />
                       </div>
                     )}
                   </>
                 ) : (
-                  <p className="text-[14px] text-muted">The type comes straight from the published topology.</p>
+                  <p className="text-[15.5px] text-muted">The type comes straight from the published topology.</p>
                 )}
                 {onType && (
                   <div className="flex items-center gap-2">
-                    <label className="text-[14px] text-muted" htmlFor={`type-${k}`}>
+                    <label className="text-[15.5px] text-muted" htmlFor={`type-${k}`}>
                       Set the type
                     </label>
                     <select
                       id={`type-${k}`}
                       value={bead.type}
                       onChange={(e) => onType(k, e.target.value)}
-                      className={cx("h-8 min-w-0 flex-1 rounded-lg border border-line bg-paper px-2 text-[15px] text-ink", FOCUS)}
+                      className={cx("h-9 min-w-0 flex-1 rounded-lg border border-line bg-paper px-2 text-[16.5px] text-ink", FOCUS)}
                     >
                       {!ALL_TYPES.includes(bead.type) && <option value={bead.type}>{bead.type}</option>}
                       {(["R", "S", "T"] as const).map((size) => (
@@ -191,7 +191,7 @@ export function Beads({
                       ))}
                     </select>
                     {molecule.proposed[k] !== undefined && onReset && (
-                      <button type="button" onClick={() => onReset(k)} className={cx("inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-2 text-[14px] text-muted hover:bg-raised", FOCUS)}>
+                      <button type="button" onClick={() => onReset(k)} className={cx("inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-2 text-[15.5px] text-muted hover:bg-raised", FOCUS)}>
                         <RotateCcw className="size-3" /> Back to {molecule.proposed[k]}
                       </button>
                     )}

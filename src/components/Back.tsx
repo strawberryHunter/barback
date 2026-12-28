@@ -35,7 +35,7 @@ function FileChips({ job }: { job: BackJob }) {
             key={name}
             title={role.says}
             className={cx(
-              "inline-flex max-w-full items-center gap-1.5 rounded-lg border py-1 pl-2.5 pr-1 text-[14px]",
+              "inline-flex max-w-full items-center gap-1.5 rounded-lg border py-1 pl-2.5 pr-1 text-[15.5px]",
               role.kind === "trouble" ? "border-warn/50 bg-warn/10 text-warn" : role.kind === "unused" ? "border-line text-muted" : "border-line bg-paper text-ink",
             )}
           >
@@ -55,7 +55,7 @@ function FileChips({ job }: { job: BackJob }) {
 function Inputs({ overview }: { overview: Overview }) {
   const rows = overview.rows.filter((row) => row.molecules > 0 || !row.isBuiltIn);
   return (
-    <div className="text-[14.5px]">
+    <div className="text-[16px]">
       {overview.beads ? (
         <p className="px-4 pt-3 text-ink">
           <span className="font-medium">{overview.beads.file}</span> <span className="text-muted">holds {counted(overview.beads.count, "bead")}.</span>
@@ -70,7 +70,7 @@ function Inputs({ overview }: { overview: Overview }) {
       {rows.length > 0 && (
         <table className="mt-2 w-full border-collapse">
           <thead>
-            <tr className="text-left text-[13.5px] text-muted">
+            <tr className="text-left text-[15px] text-muted">
               <th className="px-4 py-1 font-normal">Molecule</th>
               <th className="px-2 py-1 text-right font-normal">In the system</th>
               <th className="px-4 py-1 text-right font-normal">Atoms each</th>
@@ -81,9 +81,9 @@ function Inputs({ overview }: { overview: Overview }) {
               <tr key={`${row.name}-${row.isBuiltIn}`} className="border-t border-line align-top">
                 <td className="px-4 py-1.5">
                   <span className="font-medium text-ink">{row.name}</span>
-                  <span className="block text-[13.5px] leading-snug text-muted">{row.isBuiltIn ? "Barback knows it by itself" : row.files.join(", ")}</span>
+                  <span className="block text-[15px] leading-snug text-muted">{row.isBuiltIn ? "Barback knows it by itself" : row.files.join(", ")}</span>
                   {row.notes.map((note) => (
-                    <span key={note} className="block text-[13.5px] leading-snug text-muted">
+                    <span key={note} className="block text-[15px] leading-snug text-muted">
                       {note}
                     </span>
                   ))}
@@ -147,7 +147,7 @@ function CheckRows({ lines }: { lines: CheckLine[] }) {
       {lines.map((line, i) => (
         <li key={line.what} className={cx("flex items-start gap-3 px-4 py-2.5", i > 0 && "border-t border-line")}>
           {line.ok ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-accent" aria-label="fine" /> : <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warn" aria-label="needs a look" />}
-          <div className="min-w-0 text-[14.5px] leading-relaxed">
+          <div className="min-w-0 text-[16px] leading-relaxed">
             <p className={cx("font-medium", line.ok ? "text-ink" : "text-warn")}>{line.what}</p>
             <p className="text-muted">{line.found.charAt(0).toUpperCase() + line.found.slice(1)}.</p>
             {!line.ok && <p className="mt-0.5 text-ink">{line.advice}</p>}
@@ -160,15 +160,15 @@ function CheckRows({ lines }: { lines: CheckLine[] }) {
 
 /** The same checks by molecule: a row for each name, then the molecules that are over a limit by themselves. Lengths are nm. */
 function ByMolecule({ list, onShow }: { list: Breakdown; onShow: (molecule: number) => void }) {
-  const head = "whitespace-nowrap px-1.5 py-2 text-right align-bottom font-normal text-muted";
-  const cell = (over: boolean) => cx("nums whitespace-nowrap px-1.5 py-2 text-right align-top", over && "font-medium text-warn");
+  const head = "whitespace-nowrap px-1 py-2 text-right align-bottom font-normal text-muted";
+  const cell = (over: boolean) => cx("nums whitespace-nowrap px-1 py-2 text-right align-top", over && "font-medium text-warn");
   return (
-    <div className="text-[14.5px]">
+    <div className="text-[16px]">
       <div className="overflow-x-auto">
         <table className="w-full border-collapse">
           <thead>
-            <tr className="text-[13.5px] leading-snug">
-              <th scope="col" className="py-2 pl-4 pr-1.5 text-left align-bottom font-normal text-muted">
+            <tr className="text-[15px] leading-snug">
+              <th scope="col" className="py-2 pl-4 pr-1 text-left align-bottom font-normal text-muted">
                 Molecule
               </th>
               <th scope="col" className={head}>
@@ -203,7 +203,7 @@ function ByMolecule({ list, onShow }: { list: Breakdown; onShow: (molecule: numb
                 <br />
                 atoms, nm
               </th>
-              <th scope="col" className="whitespace-nowrap py-2 pl-1.5 pr-4 text-right align-bottom font-normal text-muted">
+              <th scope="col" className="whitespace-nowrap py-2 pl-1 pr-4 text-right align-bottom font-normal text-muted">
                 To look
                 <br />
                 at
@@ -215,30 +215,30 @@ function ByMolecule({ list, onShow }: { list: Breakdown; onShow: (molecule: numb
               const row = kindCells(kind);
               return (
                 <tr key={row.name} className="border-t border-line">
-                  <th scope="row" className="whitespace-nowrap py-2 pl-4 pr-1.5 text-left align-top font-medium text-ink">
+                  <th scope="row" className="whitespace-nowrap py-2 pl-4 pr-1 text-left align-top font-medium text-ink">
                     {row.name}
                   </th>
                   <td className={cell(false)}>{row.count}</td>
                   <td className={cell(row.over.beads)}>
                     {row.beads}
-                    {row.beadsMost && <span className="block text-[13px] font-normal text-muted">{row.beadsMost}</span>}
+                    {row.beadsMost && <span className="block text-[15.5px] font-normal text-muted">{row.beadsMost}</span>}
                   </td>
                   <td className={cell(row.over.bonds)}>
                     {row.bonds}
-                    {row.bondsMost && <span className="block text-[13px] font-normal text-muted">{row.bondsMost}</span>}
+                    {row.bondsMost && <span className="block text-[15.5px] font-normal text-muted">{row.bondsMost}</span>}
                   </td>
                   <td className={cell(row.over.hands)}>{row.hands}</td>
                   <td className={cell(row.over.doubles)}>{row.doubles}</td>
                   <td className={cell(row.over.threaded)}>{row.threaded}</td>
                   <td className={cell(row.over.closest)}>{row.closest}</td>
-                  <td className={cx("nums whitespace-nowrap py-2 pl-1.5 pr-4 text-right align-top", row.look > 0 ? "font-medium text-warn" : "text-muted")}>{row.look > 0 ? many(row.look) : "none"}</td>
+                  <td className={cx("nums whitespace-nowrap py-2 pl-1 pr-4 text-right align-top", row.look > 0 ? "font-medium text-warn" : "text-muted")}>{row.look > 0 ? many(row.look) : "none"}</td>
                 </tr>
               );
             })}
           </tbody>
         </table>
       </div>
-      <p className="border-t border-line px-4 py-2.5 text-[13.5px] leading-relaxed text-muted">
+      <p className="border-t border-line px-4 py-2.5 text-[15px] leading-relaxed text-muted">
         Beads and bonds are root mean squares over all molecules of one name. Through a ring counts the molecules with a part in a bond that runs through a ring. A molecule is listed below when its own numbers are over the limits the whole system is judged by.
       </p>
 
@@ -258,7 +258,7 @@ function ByMolecule({ list, onShow }: { list: Breakdown; onShow: (molecule: numb
               <li key={one.molecule} className="flex items-start gap-3 border-t border-line px-4 py-2 first:border-t-0">
                 <div className="min-w-0 flex-1 leading-relaxed">
                   <p>
-                    <span className="font-medium text-ink">{calledAs(one)}</span> <span className="text-[13.5px] text-muted">{foundAt(one)} of atoms.gro</span>
+                    <span className="font-medium text-ink">{calledAs(one)}</span> <span className="text-[15px] text-muted">{foundAt(one)} of atoms.gro</span>
                   </p>
                   <p className="text-ink">{wrongWith(one).replace(/^./, (first) => first.toUpperCase())}.</p>
                 </div>
@@ -266,7 +266,7 @@ function ByMolecule({ list, onShow }: { list: Breakdown; onShow: (molecule: numb
                   type="button"
                   onClick={() => onShow(one.molecule)}
                   aria-label={`Show ${calledAs(one)} in the picture`}
-                  className={cx("inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-line px-2.5 text-[14px] text-ink hover:bg-raised", FOCUS)}
+                  className={cx("inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-line px-2.5 text-[15.5px] text-ink hover:bg-raised", FOCUS)}
                 >
                   <Eye className="size-3.5" aria-hidden />
                   Show
@@ -275,7 +275,7 @@ function ByMolecule({ list, onShow }: { list: Breakdown; onShow: (molecule: numb
             ))}
           </ul>
           {list.flaggedInAll > list.flagged.length && (
-            <p className="border-t border-line px-4 py-2.5 text-[13.5px] text-muted">
+            <p className="border-t border-line px-4 py-2.5 text-[15px] text-muted">
               These are the first {many(list.flagged.length)} of {many(list.flaggedInAll)}.
             </p>
           )}
@@ -295,17 +295,17 @@ function Written({ files, onDownload }: { files: Record<string, string>; onDownl
     <div>
       <div className="flex flex-wrap gap-1 border-b border-line px-2 py-1.5" role="tablist" aria-label="Files Barback wrote">
         {names.map((name) => (
-          <button key={name} type="button" role="tab" aria-selected={current === name} onClick={() => setOpen(name)} className={cx("rounded-md px-2 py-1 text-[14px]", FOCUS, current === name ? "bg-raised text-ink" : "text-muted hover:text-ink")}>
+          <button key={name} type="button" role="tab" aria-selected={current === name} onClick={() => setOpen(name)} className={cx("rounded-md px-2 py-1 text-[15.5px]", FOCUS, current === name ? "bg-raised text-ink" : "text-muted hover:text-ink")}>
             {name}
           </button>
         ))}
       </div>
-      <pre className="mx-3 mt-3 max-h-72 overflow-auto rounded-lg bg-side p-2.5 text-[13px] leading-[1.45] text-ink">{head}</pre>
+      <pre className="mx-3 mt-3 max-h-72 overflow-auto rounded-lg bg-side p-2.5 text-[15.5px] leading-[1.45] text-ink">{head}</pre>
       <div className="flex flex-wrap items-center gap-2 px-3 py-2.5">
         <Button size="sm" icon={<Download className="size-3.5" />} onClick={() => onDownload(current, files[current])}>
           Download {current}
         </Button>
-        {more > 0 && <span className="text-[13.5px] text-muted">The first {SHOWN_LINES} lines; {many(more)} more are in the file.</span>}
+        {more > 0 && <span className="text-[15px] text-muted">The first {SHOWN_LINES} lines; {many(more)} more are in the file.</span>}
       </div>
     </div>
   );
@@ -329,7 +329,7 @@ function RunIt({ placed }: { placed: Placed }) {
     }
   };
   return (
-    <div className="px-4 py-3 text-[14.5px] leading-relaxed">
+    <div className="px-4 py-3 text-[16px] leading-relaxed">
       {placed.built.open.length > 0 ? (
         <>
           <p className="flex items-start gap-2 font-medium text-warn">
@@ -349,8 +349,8 @@ function RunIt({ placed }: { placed: Placed }) {
         </p>
       )}
       <p className="mt-3 text-muted">Then, in the folder you downloaded, minimize and run 20 ps at {placed.temperature} K. relax.sh holds the same four lines.</p>
-      <pre className="mt-2 overflow-x-auto rounded-lg bg-side p-2.5 text-[13.5px] leading-[1.5] text-ink">{commands}</pre>
-      <button type="button" onClick={() => void copy()} className={cx("mt-2 inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-2.5 text-[14.5px] text-ink hover:bg-raised", FOCUS)}>
+      <pre className="mt-2 overflow-x-auto rounded-lg bg-side p-2.5 text-[15px] leading-[1.5] text-ink">{commands}</pre>
+      <button type="button" onClick={() => void copy()} className={cx("mt-2 inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-2.5 text-[16px] text-ink hover:bg-raised", FOCUS)}>
         {copied ? <Check className="size-3.5 text-accent" /> : <Copy className="size-3.5" />} {copied ? "Copied" : "Copy the commands"}
       </button>
     </div>
@@ -398,20 +398,20 @@ export function Back({
   if (!job.files.length)
     return (
       <div className="mx-auto w-full max-w-[760px] px-5 py-10 sm:py-14">
-        <h1 className="text-[32px] font-semibold leading-tight text-ink sm:text-[40px]">Drop your beads, get the atoms back</h1>
-        <p className="mt-3 max-w-[600px] text-[17px] leading-relaxed text-muted">
+        <h1 className="text-[34px] font-semibold leading-tight text-ink sm:text-[44px]">Drop your beads, get the atoms back</h1>
+        <p className="mt-3 max-w-[600px] text-[18.5px] leading-relaxed text-muted">
           Barback puts the atoms back on every bead of a Martini system, checks what it made for flipped centres, bonds through rings and atoms on top of each other, and writes the folder GROMACS needs.
         </p>
         <div className="mt-8">
           <DropZone size="large" title="Drop your files here" hint={READS} isHeld={isHeld} busy={job.isLooking} onChoose={onChoose} />
         </div>
         {job.error && (
-          <p role="alert" className="mt-4 rounded-lg border border-warn/40 bg-warn/10 px-4 py-2.5 text-[15px] text-warn">
+          <p role="alert" className="mt-4 rounded-lg border border-warn/40 bg-warn/10 px-4 py-2.5 text-[16.5px] text-warn">
             {job.error}
           </p>
         )}
 
-        <h2 className="mt-10 text-[15px] font-semibold text-ink">Or watch it work on one of these</h2>
+        <h2 className="mt-10 text-[16.5px] font-semibold text-ink">Or watch it work on one of these</h2>
         <ul className="mt-2 grid gap-2 sm:grid-cols-2">
           {BACK_EXAMPLES.map((example) => (
             <li key={example.key}>
@@ -421,19 +421,19 @@ export function Back({
                 onClick={() => void job.open(example)}
                 className={cx("w-full rounded-lg border border-line bg-paper px-3 py-2.5 text-left hover:bg-raised disabled:opacity-40", FOCUS)}
               >
-                <span className="block text-[15.5px] text-ink">{job.fetching === example.key ? "Opening\u2026" : example.name}</span>
-                <span className="block text-[14px] text-muted">{example.what}</span>
+                <span className="block text-[17px] text-ink">{job.fetching === example.key ? "Opening\u2026" : example.name}</span>
+                <span className="block text-[15.5px] text-muted">{example.what}</span>
               </button>
             </li>
           ))}
         </ul>
 
-        <h2 className="mt-10 text-[15px] font-semibold text-ink">What to bring</h2>
+        <h2 className="mt-10 text-[16.5px] font-semibold text-ink">What to bring</h2>
         <dl className="mt-2 grid gap-x-8 gap-y-4 sm:grid-cols-2">
           {BRING.map(([what, says]) => (
             <div key={what}>
-              <dt className="text-[15px] font-medium text-ink">{what}</dt>
-              <dd className="mt-0.5 text-[14.5px] leading-relaxed text-muted">{says}</dd>
+              <dt className="text-[16.5px] font-medium text-ink">{what}</dt>
+              <dd className="mt-0.5 text-[16px] leading-relaxed text-muted">{says}</dd>
             </div>
           ))}
         </dl>
@@ -443,8 +443,8 @@ export function Back({
   return (
     <div className="mx-auto w-full min-w-0 max-w-[1560px] px-4 py-4 xl:px-5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h1 className="text-[22px] font-semibold text-ink">Beads to atoms</h1>
-        {overview?.beads && <span className="text-[15px] text-muted">{overview.beads.file}</span>}
+        <h1 className="text-[24px] font-semibold text-ink">Beads to atoms</h1>
+        {overview?.beads && <span className="text-[16.5px] text-muted">{overview.beads.file}</span>}
         <span className="flex-1" />
         <Button size="sm" variant="quiet" onClick={job.clear}>
           Start over
@@ -463,7 +463,7 @@ export function Back({
       </div>
 
       {job.error && (
-        <p role="alert" className="mt-3 flex items-start gap-2 rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-[14.5px] text-warn">
+        <p role="alert" className="mt-3 flex items-start gap-2 rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-[16px] text-warn">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" />
           {job.error}
         </p>
@@ -474,10 +474,10 @@ export function Back({
         <div className="contents xl:block xl:min-w-0 xl:space-y-4">
           {placed && (
             <section className="order-1 rounded-xl border border-line bg-paper px-4 py-3.5 xl:order-none" aria-live="polite">
-              <p className="text-[24px] font-semibold leading-tight text-ink sm:text-[28px]">
+              <p className="text-[26px] font-semibold leading-tight text-ink sm:text-[30px]">
                 <span className="nums">{many(overview?.known ?? 0)}</span> beads became <span className="nums">{many(placed.built.atoms)}</span> atoms
               </p>
-              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[14.5px] text-muted">
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[16px] text-muted">
                 {is === "ok" ? <Pill tone="accent">all {lines.length} checks are fine</Pill> : wrong === 0 ? <Pill>all {lines.length} checks are fine</Pill> : <Pill tone="warn">{wrong === 1 ? "1 check needs" : `${wrong} checks need`} a look</Pill>}
                 {toLookAt > 0 && <Pill tone="warn">{toLookAt === 1 ? "1 molecule needs" : `${many(toLookAt)} molecules need`} a look</Pill>}
                 {placed.built.left > 0 && <Pill tone="warn">{counted(placed.built.left, "bead")} left without atoms</Pill>}
@@ -518,21 +518,21 @@ export function Back({
 
         <div className="contents xl:block xl:min-w-0 xl:space-y-4">
           <Panel title="What Barback read" className={cx(placed ? "order-6" : "order-1", "xl:order-none")}>
-            {overview ? <Inputs overview={overview} /> : <p className="px-4 py-3 text-[14.5px] text-muted">{job.isLooking ? "Reading the files\u2026" : "Nothing was read."}</p>}
+            {overview ? <Inputs overview={overview} /> : <p className="px-4 py-3 text-[16px] text-muted">{job.isLooking ? "Reading the files\u2026" : "Nothing was read."}</p>}
           </Panel>
 
           <Panel title={placed ? "Place them again" : "Place the atoms"} className={cx(placed ? "order-7" : "order-2", "xl:order-none")}>
-            <div className="space-y-3 px-4 py-3 text-[14.5px]">
+            <div className="space-y-3 px-4 py-3 text-[16px]">
               <label className="block">
                 <span className="text-muted">Force field the names are for</span>
-                <select value={job.target} onChange={(e) => job.setTarget(e.target.value as Target)} disabled={isPlacing} className={cx("mt-1 block h-9 w-full rounded-lg border border-line bg-paper px-2 text-[15px] text-ink", FOCUS)}>
+                <select value={job.target} onChange={(e) => job.setTarget(e.target.value as Target)} disabled={isPlacing} className={cx("mt-1 block h-9 w-full rounded-lg border border-line bg-paper px-2 text-[16.5px] text-ink", FOCUS)}>
                   {(Object.keys(TARGETS) as Target[]).map((key) => (
                     <option key={key} value={key}>
                       {TARGETS[key].label}
                     </option>
                   ))}
                 </select>
-                <span className="mt-1 block text-[13.5px] leading-snug text-muted">{TARGETS[job.target].says}</span>
+                <span className="mt-1 block text-[15px] leading-snug text-muted">{TARGETS[job.target].says}</span>
               </label>
               <label className="block">
                 <span className="text-muted">Temperature of the first short run, in K</span>
@@ -548,7 +548,7 @@ export function Back({
                     const kelvin = Number(e.target.value);
                     if (kelvin > 0 && kelvin < 2000) job.setTemperature(kelvin);
                   }}
-                  className={cx("nums mt-1 block h-9 w-28 rounded-lg border border-line bg-paper px-2 text-[15px] text-ink", FOCUS)}
+                  className={cx("nums mt-1 block h-9 w-28 rounded-lg border border-line bg-paper px-2 text-[16.5px] text-ink", FOCUS)}
                 />
               </label>
 
@@ -574,7 +574,7 @@ export function Back({
                   )}
                 </div>
               )}
-              {!placed && !isPlacing && overview && overview.known > 0 && overview.left > 0 && <p className="text-[13.5px] leading-snug text-muted">The beads nobody knows are left out of atoms.gro and of topol.top.</p>}
+              {!placed && !isPlacing && overview && overview.known > 0 && overview.left > 0 && <p className="text-[15px] leading-snug text-muted">The beads nobody knows are left out of atoms.gro and of topol.top.</p>}
             </div>
           </Panel>
 

@@ -32,7 +32,7 @@ export function Logo({ className }: { className?: string }) {
 /** What the main part of the page shows: the two ways of working, and the two pages to read. */
 export type View = "molecule" | "back" | "guide" | "models";
 
-const NAV = "flex w-full items-center gap-2 rounded-lg border px-2 py-2 text-[15px]";
+const NAV = "flex w-full items-center gap-2 rounded-lg border px-2 py-2 text-[16.5px]";
 const navTone = (on: boolean) => (on ? "border-accent/50 bg-paper text-ink" : "border-transparent text-muted hover:bg-raised hover:text-ink");
 
 const NEXT: Record<ThemeMode, ThemeMode> = { system: "light", light: "dark", dark: "system" };
@@ -81,8 +81,8 @@ export function Sidebar({
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-2 px-4 py-3.5">
         <Logo className="size-6 text-accent" />
-        <span className="text-[17px] font-semibold text-ink">Barback</span>
-        <span className="text-[13px] text-muted">v{version}</span>
+        <span className="text-[18.5px] font-semibold text-ink">Barback</span>
+        <span className="text-[15.5px] text-muted">v{version}</span>
       </div>
 
       <nav className="px-3" aria-label="What to do">
@@ -106,7 +106,7 @@ export function Sidebar({
 
       {files.length > 0 && (
         <nav className="mt-4 px-3" aria-label="Open molecules">
-          <h2 className="px-1 pb-1.5 text-[14px] font-semibold text-ink">Open</h2>
+          <h2 className="px-1 pb-1.5 text-[15.5px] font-semibold text-ink">Open</h2>
           <ul className="space-y-1">
             {files.map((file) =>
               file.molecules.map((m, i) => {
@@ -118,8 +118,8 @@ export function Sidebar({
                         <MoleculeThumb molecule={m} dark={dark} width={52} height={36} className="h-9 w-[52px]" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[14.5px] text-ink">{m.name}</span>
-                        <span className="block truncate text-[13px] text-muted">{m.beads.length} beads</span>
+                        <span className="block truncate text-[16px] text-ink">{m.name}</span>
+                        <span className="block truncate text-[15.5px] text-muted">{m.beads.length} beads</span>
                       </span>
                     </button>
                     {i === 0 && (
@@ -145,7 +145,7 @@ export function Sidebar({
       </div>
 
       <div className="mt-4 flex min-h-0 flex-1 flex-col px-3">
-        <h2 className="px-1 pb-1.5 text-[14px] font-semibold text-ink">Published models</h2>
+        <h2 className="px-1 pb-1.5 text-[15.5px] font-semibold text-ink">Published models</h2>
         <label className="relative block">
           <Search className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted" />
           <span className="sr-only">Search the published Martini 3 models</span>
@@ -154,14 +154,14 @@ export function Sidebar({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={models.length === 0 ? "Search the models" : `Search ${models.length} models`}
-            className={cx("h-8 w-full rounded-lg border border-line bg-paper pl-7 pr-2 text-[14.5px] text-ink placeholder:text-muted", FOCUS)}
+            className={cx("h-9 w-full rounded-lg border border-line bg-paper pl-7 pr-2 text-[16px] text-ink placeholder:text-muted", FOCUS)}
           />
         </label>
         <div className="mt-1.5 min-h-0 flex-1 overflow-y-auto">
-          {found.length === 0 && <p className="px-1 py-2 text-[14px] text-muted">{models.length === 0 ? "Reading the published models\u2026" : "No published model goes by that name."}</p>}
+          {found.length === 0 && <p className="px-1 py-2 text-[15.5px] text-muted">{models.length === 0 ? "Reading the published models\u2026" : "No published model goes by that name."}</p>}
           {ORDER.filter((src) => found.some((m) => m.src === src)).map((src) => (
             <div key={src} className="pb-1">
-              <h3 className="px-1 pt-1.5 text-[13px] text-muted">
+              <h3 className="px-1 pt-1.5 text-[15.5px] text-muted">
                 {GROUP[src]} <span className="nums">{found.filter((m) => m.src === src).length}</span>
               </h3>
               <ul>
@@ -170,8 +170,8 @@ export function Sidebar({
                   .map((m) => (
                     <li key={m.key}>
                       <button type="button" onClick={() => onModel(m.key)} className={cx("flex w-full items-baseline gap-2 rounded-md px-1.5 py-1 text-left hover:bg-raised", FOCUS)}>
-                        <span className="min-w-0 flex-1 truncate text-[14.5px] text-ink">{m.name || m.id}</span>
-                        <span className="nums shrink-0 text-[13px] text-muted">{m.beads}</span>
+                        <span className="min-w-0 flex-1 truncate text-[16px] text-ink">{m.name || m.id}</span>
+                        <span className="nums shrink-0 text-[15.5px] text-muted">{m.beads}</span>
                       </button>
                     </li>
                   ))}
@@ -182,7 +182,7 @@ export function Sidebar({
       </div>
 
       <footer className="mt-2 space-y-2 border-t border-line px-3 py-3">
-        <p className="text-[13px] leading-relaxed text-muted">Your files are read by this browser. Nothing is sent anywhere, except the one molecule you ask PubChem about.</p>
+        <p className="text-[15.5px] leading-relaxed text-muted">Your files are read by this browser. Nothing is sent anywhere, except the one molecule you ask PubChem about.</p>
         <div className="flex items-center gap-1">
           <IconButton label={`Theme: ${theme}`} onClick={() => onTheme(NEXT[theme])}>
             <ThemeIcon className="size-4" />

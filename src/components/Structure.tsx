@@ -130,6 +130,7 @@ export function Structure({
   onSelect,
   width: given,
   sites = [],
+  fontSize,
 }: {
   molecule: Pick<MoleculeResult, "chem" | "beads" | "xyz" | "name" | "flat">;
   dark: boolean;
@@ -137,6 +138,8 @@ export function Structure({
   onSelect?: (k: number | null) => void;
   width?: number;
   sites?: readonly VirtualSite[];
+  /** the size of the letters, in the unit of the picture; left out, it follows the width */
+  fontSize?: number;
 }) {
   const [box, measured] = useWidth(given ?? 860);
   const width = given ?? measured;
@@ -144,9 +147,9 @@ export function Structure({
   const d = useMemo(
     () =>
       depict(molecule, width, {
-        fontSize: Math.min(23, Math.max(13, width / 48)),
+        fontSize: fontSize ?? Math.min(23, Math.max(13, width / 48)),
       }),
-    [molecule, width],
+    [molecule, width, fontSize],
   );
   const siteOf = new Map(sites.map((s) => [s.bead, s]));
   return (
@@ -243,6 +246,7 @@ export function BeadThumb({
   dark,
   width = 116,
   height = 78,
+  bond,
   className,
 }: {
   chem: Chem;
@@ -252,11 +256,13 @@ export function BeadThumb({
   dark: boolean;
   width?: number;
   height?: number;
+  /** the length of a bond in the unit of the picture; the letters are a little over half of it */
+  bond?: number;
   className?: string;
 }) {
   const t: Thumb = useMemo(
-    () => thumb(chem, flat, atoms, { width, height }),
-    [chem, flat, atoms, width, height],
+    () => thumb(chem, flat, atoms, { width, height, bond }),
+    [chem, flat, atoms, width, height, bond],
   );
   const colour = familyColour(type);
   return (

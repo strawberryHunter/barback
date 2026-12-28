@@ -127,3 +127,79 @@ export function explainType(type: string): Explained {
     }),
   };
 }
+
+/** How much more strongly water holds a regular bead of a level than a carbon chain does, kJ/mol: what the bars of the ladder show. Below zero the chain holds it more. */
+export const pullOf = ({ water, oil }: Pick<Level, "water" | "oil">): number => water - oil;
+
+/** Where the bars of a family end, kJ/mol: water holds the ions about twice as much as anything else, so they have a scale of their own. */
+export const barReach = (family: Family): number => (family === "Q" || family === "D" ? 6 : 3);
+
+/**
+ * Where the bar of a level lies on a track that runs from oil (0 %) over "held alike" (50 %) to water (100 %): where it
+ * starts, how wide it is and where its far end is, in per cent of the track. `pull` and `reach` are kJ/mol.
+ */
+export function barOn(pull: number, reach: number): { from: number; width: number; end: number } {
+  if (!Number.isFinite(pull)) throw new Error(`a bar needs a number of kJ/mol, not ${pull}`);
+  if (!(reach > 0)) throw new Error(`a bar needs a reach above 0 kJ/mol, not ${reach}`);
+  const width = 50 * Math.min(1, Math.abs(pull) / reach);
+  return pull >= 0 ? { from: 50, width, end: 50 + width } : { from: 50 - width, width, end: 50 - width };
+}
+
+/** Who holds a bead more, in words; "oil" is a straight carbon chain, the C1 bead. */
+export const heldMore = (pull: number): string => (Math.abs(pull) < 0.005 ? "water and oil hold it alike" : pull > 0 ? "water holds it more" : "oil holds it more");
+
+/** A number with its sign written out, the minus as a real minus sign: +2.63, −0.51. */
+export const signed = (value: number, digits = 2): string => `${value >= 0 ? "+" : "\u2212"}${Math.abs(value).toFixed(digits)}`;
+
+/** One piece of a type as it is written, and what that piece says. */
+export interface NamePart {
+  /** the letters of this piece; empty for the size of a regular bead, which is not written */
+  text: string;
+  role: "size" | "family" | "level" | "label";
+  /** in a word or two: "small", "intermediate", "level 4 of 6", "hydrogen bond acceptor" */
+  name: string;
+  /** a sentence of what it means */
+  words: string;
+}
+
+/** A type letter by letter, for a picture of how to read it: SN4a is S, N, 4 and a. A family without levels (D) has no piece for one. */
+export function nameParts(type: string): NamePart[] {
+  const { size, family, level: found, labels } = explainType(type);
+  const levels = LEVELS.filter((l) => l.family === family.letter);
+  const number = found.id.slice(1);
+  return [
+    { text: size.letter === "R" ? "" : size.letter, role: "size", name: size.name.toLowerCase(), words: `About ${size.atoms} heavy atoms; two such beads push each other away from ${size.sigma.toFixed(2)} nm.` },
+    { text: family.letter, role: "family", name: family.name.toLowerCase(), words: family.words },
+    ...(number ? [{ text: number, role: "level" as const, name: `level ${number} of ${levels.length}`, words: `The higher the number, the more water holds the bead. ${found.words}` }] : []),
+    ...labels.map((l) => ({ text: l.letter, role: "label" as const, name: l.name, words: l.words })),
+  ];
+}
+
+/** The families that share a line in the picture of all levels: what is not charged, the halogens, the ions. */
+export const LANES: { name: string; families: Family[] }[] = [
+  { name: "Polar, intermediate and apolar", families: ["P", "N", "C"] },
+  { name: "Halogen", families: ["X"] },
+  { name: "Charged and divalent", families: ["Q", "D"] },
+];
+
+/** A place on the line from oil to water, and the levels that sit there. */
+export interface Mark {
+  ids: string[];
+  family: Family;
+  /** kJ/mol, as `pullOf` gives it */
+  pull: number;
+  /** on which side of the line the names are written: neighbours take turns, so that names do not run into each other */
+  side: 1 | -1;
+}
+
+/** The levels of some families as marks from oil to water. Levels of one family that are closer than `apart` kJ/mol share a mark. */
+export function ladderMarks(families: readonly Family[], apart = 0.005): Mark[] {
+  const sorted = LEVELS.filter((l) => families.includes(l.family)).sort((a, b) => pullOf(a) - pullOf(b));
+  const marks: Mark[] = [];
+  for (const l of sorted) {
+    const last = marks[marks.length - 1];
+    if (last && last.family === l.family && Math.abs(last.pull - pullOf(l)) < apart) last.ids = [...last.ids, l.id].sort();
+    else marks.push({ ids: [l.id], family: l.family, pull: pullOf(l), side: marks.length % 2 === 0 ? 1 : -1 });
+  }
+  return marks;
+}

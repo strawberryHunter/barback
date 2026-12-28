@@ -577,7 +577,8 @@ export interface Thumb {
  * the bonds never get too short to read. `flat` are the places of the atoms in bond lengths.
  */
 export function thumb(chem: Chem, flat: readonly Point[], bead: readonly number[], { width = 116, height = 78, bond = 15.5 } = {}): Thumb {
-  const pad = 13;
+  // room for a letter with its hydrogens at the edge: 13 at the bond length of 15.5, more with longer bonds
+  const pad = Math.max(13, 0.9 * bond - 1);
   const [xs, ys] = [flat.map((p) => p[0]), flat.map((p) => p[1])];
   const span = (v: readonly number[]) => Math.max(...v) - Math.min(...v);
   const middle = (v: readonly number[]) => (Math.max(...v) + Math.min(...v)) / 2;
