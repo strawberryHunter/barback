@@ -64,11 +64,41 @@ export function drawnDistances(chem: Chem): number[][] {
   return d;
 }
 
-/** Moves the points until their distances fit `d` as well as they can; near pairs count most. */
-function relax(start: readonly Point[], d: readonly number[][], steps: readonly number[][], rounds: number): { points: Point[]; stress: number } {
+/**
+ * The distances that a drawing must keep whatever else it does, with nothing between atoms further apart: bonded
+ * atoms, two atoms on the same atom, and the atoms of one ring. The distance of two atoms many bonds apart depends on
+ * which way the bonds between them turn, which a count of bonds cannot tell, so `drawnDistances` is only roughly
+ * right for them and pulls rings out of shape; these few fit a drawing exactly and are used to tidy it at the end.
+ * At a ring atom the bond out of the ring halves the angle the ring leaves, and where two rings share an atom the
+ * angle between them is what the two rings leave.
+ */
+export function localDistances(chem: Chem, d: readonly number[][], steps: readonly number[][]): number[][] {
+  const n = chem.atoms.length;
+  const ringsOf = chem.atoms.map((_, a) => chem.rings.filter((r) => r.includes(a)));
+  const together = (a: number, b: number) => ringsOf[a].some((r) => r.includes(b));
+  const local = d.map((row, i) => row.map((x, j) => (i !== j && (steps[i][j] <= 2 || together(i, j)) ? x : 0)));
+  const inner = (ring: readonly number[]) => Math.PI - (2 * Math.PI) / ring.length;
+  const apart = (angle: number) => 2 * Math.sin(angle / 2);
+  for (let b = 0; b < n; b++) {
+    const rings = ringsOf[b];
+    if (rings.length === 1) {
+      const out = chem.nbr[b].filter((x) => !rings[0].includes(x));
+      if (out.length !== 1) continue;
+      for (const side of chem.nbr[b]) if (side !== out[0]) local[side][out[0]] = local[out[0]][side] = apart(Math.PI - inner(rings[0]) / 2);
+    } else if (rings.length === 2 && chem.nbr[b].length === 3) {
+      // the two neighbours that are in one of the rings only, across the atom that the rings share
+      const [p, q] = chem.nbr[b].filter((x) => rings.filter((r) => r.includes(x)).length === 1);
+      if (p !== undefined && q !== undefined && !together(p, q)) local[p][q] = local[q][p] = apart(2 * Math.PI - inner(rings[0]) - inner(rings[1]));
+    }
+  }
+  return local;
+}
+
+/** Moves the points until their distances fit `d` as well as they can; near pairs count most, and `say` times as much. */
+function relax(start: readonly Point[], d: readonly number[][], steps: readonly number[][], rounds: number, say: (i: number, j: number) => number = () => 1): { points: Point[]; stress: number } {
   const n = start.length;
   let p = start.map((q) => [...q] as Point);
-  const weight = d.map((row, i) => row.map((x, j) => (i === j || !x ? 0 : 1 / (x * x * x * (steps[i][j] === 1 ? 0.5 : 1)))));
+  const weight = d.map((row, i) => row.map((x, j) => (i === j || !x ? 0 : say(i, j) / (x * x * x * (steps[i][j] === 1 ? 0.5 : 1)))));
   const sum = weight.map((row) => row.reduce((t, w) => t + w, 0));
   for (let round = 0; round < rounds; round++) {
     const next = p.map((q, i) => {
@@ -88,7 +118,9 @@ function relax(start: readonly Point[], d: readonly number[][], steps: readonly 
       return [x / sum[i], y / sum[i]] as Point;
     });
     // moving every atom at once overshoots in chains: half a step keeps it calm
+    const moved = p.reduce((most, q, i) => Math.max(most, Math.abs(next[i][0] - q[0]), Math.abs(next[i][1] - q[1])), 0);
     p = p.map((q, i) => [(q[0] + next[i][0]) / 2, (q[1] + next[i][1]) / 2] as Point);
+    if (moved < 1e-7) break; // nothing moves any more
   }
   let stress = 0;
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (weight[i][j]) stress += weight[i][j] * (Math.hypot(p[i][0] - p[j][0], p[i][1] - p[j][1]) - d[i][j]) ** 2;
@@ -238,6 +270,9 @@ function unroll(d: readonly number[][]): Point[] {
   return d.map((_, i) => [found[0].v[i] * Math.sqrt(found[0].size), found[1].v[i] * Math.sqrt(found[1].size)] as Point);
 }
 
+/** How much say the distance of two far atoms has while a drawing is tidied, against 1 for the distances that must hold: tried in turn. */
+const HOLD = [0.02, 0.2, 1];
+
 /** Places for the atoms, in bond lengths. `xyz` (Angstrom) is used as one of the starts when the file holds positions. */
 export function place(chem: Chem, xyz: readonly (readonly number[])[] = []): Point[] {
   const n = chem.atoms.length;
@@ -270,7 +305,17 @@ export function place(chem: Chem, xyz: readonly (readonly number[])[] = []): Poi
     }
     if (!best || hit + stress < best.cost - 1e-6) best = { points, cost: hit + stress, clash: hit };
   }
-  return level(best!.points, chem.bonds);
+  // the whole is laid out; now every ring is made regular and every angle even, unless that runs parts into each other
+  // (atoms further apart keep the distance they have now, with little say: enough to hold the whole in place;
+  // a drawing that runs into itself that way is held more firmly and tried again)
+  const laid = best!.points;
+  const local = localDistances(chem, d, steps);
+  const held = local.map((row, i) => row.map((x, j) => (x || i === j ? x : Math.hypot(laid[i][0] - laid[j][0], laid[i][1] - laid[j][1]))));
+  for (const hold of HOLD) {
+    const tidy = relax(laid, held, steps, 4000, (i, j) => (local[i][j] ? 1 : hold)).points;
+    if (clash(tidy, chem) <= Math.max(best!.clash, 0.05)) return level(tidy, chem.bonds);
+  }
+  return level(laid, chem.bonds);
 }
 
 /** One piece of what is written at an atom: the element, its hydrogens, their number, or the charge. */

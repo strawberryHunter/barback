@@ -8,7 +8,73 @@ const ring = (n: number) => perceive({ atoms: Array.from({ length: n }, () => ({
 const chain = (atoms: [string, number][]) => perceive({ atoms: atoms.map(([el, nH]) => ({ el, nH })), bonds: atoms.slice(1).map((_, i) => [i, i + 1] as [number, number]) });
 const far = (p: Point, q: Point) => Math.hypot(p[0] - q[0], p[1] - q[1]);
 
+/**
+ * By how many degrees the worst angle of the drawing is off: the angles inside a ring against those of the regular
+ * polygon, and the two angles between a bond that leaves a ring and the ring bonds beside it against their even share.
+ * Only atoms of one ring with one bond out are asked about the bond out.
+ */
+function offRegular(chem: ReturnType<typeof perceive>, points: readonly Point[]): number {
+  const angle = (a: Point, b: Point, c: Point) => {
+    const [ux, uy, vx, vy] = [a[0] - b[0], a[1] - b[1], c[0] - b[0], c[1] - b[1]];
+    return (Math.acos(Math.max(-1, Math.min(1, (ux * vx + uy * vy) / (Math.hypot(ux, uy) * Math.hypot(vx, vy))))) * 180) / Math.PI;
+  };
+  let worst = 0;
+  for (const ring of chem.rings) {
+    const m = ring.length;
+    const inner = 180 - 360 / m;
+    ring.forEach((b, k) => {
+      const [a, c] = [ring[(k + m - 1) % m], ring[(k + 1) % m]];
+      worst = Math.max(worst, Math.abs(angle(points[a], points[b], points[c]) - inner));
+      const out = chem.nbr[b].filter((s) => !ring.includes(s));
+      if (out.length === 1 && chem.rings.filter((r) => r.includes(b)).length === 1)
+        for (const side of [a, c]) worst = Math.max(worst, Math.abs(angle(points[side], points[b], points[out[0]]) - (180 - inner / 2)));
+    });
+  }
+  return worst;
+}
+
+/** A benzene ring with a chain of carbons on some of its atoms: `chains[k]` carbons on ring atom k. */
+function benzeneWith(chains: number[]) {
+  const atoms = Array.from({ length: 6 }, (_, k) => ({ el: "C", nH: chains[k] ? 0 : 1 }));
+  const bonds: [number, number][] = Array.from({ length: 6 }, (_, i) => [Math.min(i, (i + 1) % 6), Math.max(i, (i + 1) % 6)] as [number, number]);
+  chains.forEach((length, k) => {
+    let last = k;
+    for (let c = 0; c < length; c++) {
+      atoms.push({ el: "C", nH: c === length - 1 ? 3 : 2 });
+      bonds.push([last, atoms.length - 1]);
+      last = atoms.length - 1;
+    }
+  });
+  return perceive({ atoms, bonds });
+}
+
 describe("place", () => {
+  it("keeps a ring regular when it carries substituents, and sends each one straight out of the ring", () => {
+    // toluene, the three xylenes, 1,4-diethylbenzene, and a ring with a butyl and a propyl across it, like ibuprofen
+    for (const chains of [[1, 0, 0, 0, 0, 0], [1, 1, 0, 0, 0, 0], [1, 0, 1, 0, 0, 0], [1, 0, 0, 1, 0, 0], [2, 0, 0, 2, 0, 0], [4, 0, 0, 3, 0, 0]]) {
+      const chem = benzeneWith(chains);
+      const points = place(chem);
+      expect(offRegular(chem, points), `chains of ${chains.join(" ")} carbons`).toBeLessThan(4);
+      for (const [i, j] of chem.bonds) expect(far(points[i], points[j])).toBeCloseTo(1, 1);
+    }
+  });
+
+  it("draws the rings of the published molecules regular", () => {
+    const off = library()
+      .filter((m) => m.chem.rings.length)
+      .map((m) => ({ id: m.id, off: offRegular(m.chem, place(m.chem)) }));
+    expect(off.length).toBeGreaterThan(200);
+    const sorted = off.map((x) => x.off).sort((a, b) => a - b);
+    expect(sorted[sorted.length >> 1]).toBeLessThan(3);
+    // before the drawing was tidied at the end, 120 of them had an angle more than 10 degrees off (median 15); the
+    // ones left are nucleotides and cofactors of two and three rings with phosphates, where the tidy drawing runs
+    // into itself and a less regular one is kept
+    const bad = off.filter((x) => x.off > 10);
+    expect(bad.length, bad.map((x) => `${x.id} ${x.off.toFixed(0)}`).join(" ")).toBeLessThanOrEqual(35);
+    // none of the small molecules is among them
+    expect(bad.filter((x) => library().find((m) => m.id === x.id)!.src === "sm").map((x) => x.id)).toEqual([]);
+  });
+
   it("draws benzene as a regular hexagon", () => {
     const points = place(ring(6));
     const centre: Point = [0, 1].map((c) => points.reduce((t, p) => t + p[c as 0 | 1], 0) / 6) as Point;
