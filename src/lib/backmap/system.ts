@@ -194,25 +194,35 @@ function whole(x: Float64Array, kind: Kind, box: readonly number[]): Float64Arra
 }
 
 /** The system with all atoms: the molecules in their order, then water and ions. `lines` is what [ molecules ] has to say. */
-export function assemble(copies: readonly (Copy & { kind: Entry })[], { positions, first }: Placed, box: Structure["box"], title: string): { structure: Structure; lines: [string, number][] } {
+export function assemble(
+  copies: readonly (Copy & { kind: Entry })[],
+  { positions, first }: Placed,
+  box: Structure["box"],
+  title: string,
+): { structure: Structure; lines: [string, number][]; where: { atom: number; residues: [number, number] }[] } {
   const order = copies.map((_, m) => m);
   const last = order.filter((m) => copies[m].kind.isSolvent).sort((a, b) => copies[a].kind.topology.name.localeCompare(copies[b].kind.topology.name) || a - b);
   const all = [...order.filter((m) => !copies[m].kind.isSolvent), ...last];
   const atoms: Structure["atoms"] = [];
   const x = new Float64Array(positions.length);
   const lines: [string, number][] = [];
+  // Where each molecule is in the file: its first atom, counted from 1, and its residues as a .gro file counts them
+  const where: { atom: number; residues: [number, number] }[] = copies.map(() => ({ atom: 0, residues: [0, 0] }));
   let residue = 0;
   for (const m of all) {
     const { molecule, topology } = copies[m].kind;
     let before = NaN;
     x.set(positions.subarray(3 * first[m], 3 * first[m + 1]), 3 * atoms.length);
+    where[m].atom = atoms.length + 1;
+    where[m].residues[0] = (residue + 1) % 100000;
     for (const atom of molecule.atoms) {
       if (atom.residueNumber !== before) residue++;
       before = atom.residueNumber;
       atoms.push({ name: atom.name, residue: atom.residue, residueNumber: residue });
     }
+    where[m].residues[1] = residue % 100000;
     if (lines.length > 0 && lines[lines.length - 1][0] === topology.name) lines[lines.length - 1][1] += topology.count;
     else lines.push([topology.name, topology.count]);
   }
-  return { structure: { title, atoms, positions: x, box }, lines };
+  return { structure: { title, atoms, positions: x, box }, lines, where };
 }

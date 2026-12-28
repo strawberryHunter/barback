@@ -108,6 +108,44 @@ describe("systems that could go wrong quietly", () => {
     expect(checkLines(built.report).filter(({ ok }) => !ok).map(({ what }) => what)).toContain("No bond runs through a ring");
   }, 60_000);
 
+  it("names the molecules that went wrong and where they are in atoms.gro, and counts as the system does", () => {
+    // Six chains of the melt in a box of 2 nm, which is too small for them: they lie on top of each other
+    const beads = readGro(melt.text);
+    const side = 2;
+    const tight: Structure = { title: "six chains, too tight", atoms: beads.atoms.slice(0, 6 * 29), positions: Float64Array.from(beads.positions.subarray(0, 3 * 6 * 29), (v) => ((v % side) + side) % side), box: [side, side, side] };
+    const { overview, built } = build([{ name: "tight.gro", text: writeGro(tight) }, chain, chainMap]);
+    const { kinds, flagged, flaggedInAll } = built.molecules;
+    expect(verdict(overview, built)).toBe("look");
+    expect(kinds.map(({ name, molecules }) => [name, molecules])).toEqual([["PS8", 6]]);
+    const [row] = kinds;
+    // One kind of molecule: its row is the report of the system
+    expect([row.beads.count, row.bonds.count, row.hands, row.doubles, row.threaded.rings]).toEqual([built.report.beads.count, built.report.bonds.count, built.report.hands, built.report.doubles, built.report.threaded.rings]);
+    expect(row.beads.mean).toBeCloseTo(built.report.beads.mean, 12);
+    expect(row.bonds.most).toBeCloseTo(built.report.bonds.most, 12);
+    expect(row.closest).toBeCloseTo(built.report.closest!.distance, 12);
+    expect([flaggedInAll, row.flagged]).toEqual([flagged.length, flagged.length]);
+    expect(flaggedInAll).toBeGreaterThan(0);
+    expect(flagged.reduce((sum, { hands = 0 }) => sum + hands, 0)).toBe(built.report.hands.wrong);
+    // Each one is where the list says: a chain has 136 atoms and is one residue of atoms.gro
+    const atoms = readGro(built.files["atoms.gro"]).atoms;
+    for (const { molecule, number, atom, residues, name } of flagged) {
+      expect([number, atom, residues]).toEqual([molecule + 1, 1 + 136 * molecule, [molecule + 1, molecule + 1]]);
+      expect([atoms[atom - 1].residue, atoms[atom - 1].residueNumber, atoms[atom + 134].residueNumber]).toEqual([name, residues[0], residues[1]]);
+    }
+    console.log(`six chains in 2 nm: ${flagged.map((one) => `${one.name} ${one.number}: ${Object.keys(one).filter((key) => ["hands", "doubles", "threaded", "closest", "beads", "bonds"].includes(key)).join("+")}`).join(" | ")}`);
+  }, 60_000);
+
+  it("has nothing to look at in the examples, by molecule as by system, and puts the water last", () => {
+    const { overview, built } = build([drug, drugAtoms, drugMap]);
+    expect(verdict(overview, built)).toBe("ok");
+    expect(built.molecules.kinds.map(({ name, molecules, flagged: look }) => [name, molecules, look])).toEqual([["IBP", 12, 0], ["SOL", 912, 0]]);
+    expect([built.molecules.flaggedInAll, built.molecules.flagged]).toEqual([0, []]);
+    const [drugs, water] = built.molecules.kinds;
+    expect(drugs.hands.count + water.hands.count).toBe(built.report.hands.count);
+    expect(drugs.beads.count + water.beads.count).toBe(built.report.beads.count);
+    expect(Math.min(drugs.closest!, water.closest!)).toBeCloseTo(built.report.closest!.distance, 12);
+  }, 60_000);
+
   it("refuses a box that is not rectangular, in words, and places nothing", () => {
     const lines = melt.text.trimEnd().split("\n");
     const skew = `${[...lines.slice(0, -1), "   4.31656   4.31656   3.23742   0.00000   0.00000   1.00000   0.00000   0.00000   0.00000"].join("\n")}\n`;

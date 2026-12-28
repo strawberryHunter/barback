@@ -207,8 +207,11 @@ function paint(ctx: CanvasRenderingContext2D, width: number, height: number, pix
   ctx.globalAlpha = 1;
 }
 
-/** The picture with its controls. `scene.atoms` is null until the atoms are placed; they come out of the beads when they arrive. */
-export function SceneView({ scene, dark }: { scene: Scene; dark: boolean }) {
+/**
+ * The picture with its controls. `scene.atoms` is null until the atoms are placed; they come out of the beads when they
+ * arrive. `show` asks for one molecule alone, as the list of molecules to look at does: `ask` is new for every asking.
+ */
+export function SceneView({ scene, dark, show = null }: { scene: Scene; dark: boolean; show?: { molecule: number; ask: number } | null }) {
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ width: 720, height: 420 });
@@ -225,6 +228,15 @@ export function SceneView({ scene, dark }: { scene: Scene; dark: boolean }) {
 
   // another system starts from the whole of it
   useEffect(() => setAlone(null), [beadCount, molecules.length]);
+
+  // somebody asked for one molecule: it is shown alone, with its atoms
+  const asked = show?.ask;
+  useEffect(() => {
+    if (!show) return;
+    setAlone(show.molecule);
+    if (hasAtoms) setMix(1);
+    // only a new asking counts, not a new object that says the same
+  }, [asked]);
 
   // the atoms come out of their beads once, when they arrive
   useEffect(() => {
@@ -377,27 +389,35 @@ export function SceneView({ scene, dark }: { scene: Scene; dark: boolean }) {
           <span className="shrink-0">Atoms</span>
         </label>
 
-        {molecules.length > 1 &&
-          (alone === null ? (
+        {alone === null ? (
+          molecules.length > 1 && (
             <button type="button" onClick={() => setAlone(molecules[0])} className={cx("h-8 rounded-lg border border-line px-2.5 text-[14.5px] text-ink hover:bg-raised", FOCUS)}>
               One molecule
             </button>
-          ) : (
-            <div className="flex items-center gap-1 text-[14.5px] text-ink">
-              <IconButton label="The molecule before" disabled={at <= 0} onClick={() => setAlone(molecules[at - 1])} className="size-7 disabled:opacity-30">
-                <ChevronLeft className="size-4" />
-              </IconButton>
-              <span className="nums min-w-[76px] text-center">
-                {(at + 1).toLocaleString("en-US")} of {molecules.length.toLocaleString("en-US")}
-              </span>
-              <IconButton label="The next molecule" disabled={at >= molecules.length - 1} onClick={() => setAlone(molecules[at + 1])} className="size-7 disabled:opacity-30">
-                <ChevronRight className="size-4" />
-              </IconButton>
-              <button type="button" onClick={() => setAlone(null)} className={cx("ml-1 h-8 rounded-lg border border-line px-2.5 hover:bg-raised", FOCUS)}>
-                All of them
-              </button>
-            </div>
-          ))}
+          )
+        ) : (
+          <div className="flex items-center gap-1 text-[14.5px] text-ink">
+            {/* a bead of water is no molecule of the list: it can be shown, not stepped through */}
+            {at < 0 ? (
+              <span className="px-1">One bead of water</span>
+            ) : (
+              <>
+                <IconButton label="The molecule before" disabled={at <= 0} onClick={() => setAlone(molecules[at - 1])} className="size-7 disabled:opacity-30">
+                  <ChevronLeft className="size-4" />
+                </IconButton>
+                <span className="nums min-w-[76px] text-center">
+                  {(at + 1).toLocaleString("en-US")} of {molecules.length.toLocaleString("en-US")}
+                </span>
+                <IconButton label="The next molecule" disabled={at >= molecules.length - 1} onClick={() => setAlone(molecules[at + 1])} className="size-7 disabled:opacity-30">
+                  <ChevronRight className="size-4" />
+                </IconButton>
+              </>
+            )}
+            <button type="button" onClick={() => setAlone(null)} className={cx("ml-1 h-8 rounded-lg border border-line px-2.5 hover:bg-raised", FOCUS)}>
+              All of them
+            </button>
+          </div>
+        )}
 
         {hasWater && molecules.length > 0 && alone === null && (
           <button

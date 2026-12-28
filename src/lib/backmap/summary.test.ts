@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { Report } from "./check";
+import type { Breakdown, Flagged, Report } from "./check";
 import type { Built, Overview } from "./job";
 import { relaxFiles } from "./outputs";
 import { checkLines, LIMITS, overviewLines, tell } from "./summary";
-import { account, EXIT, nextCommands, table, takenAs, verdict, verdictLine, wrap } from "./summary";
+import { account, calledAs, EXIT, foundAt, moleculeLines, nextCommands, table, takenAs, verdict, verdictLine, wrap, wrongWith } from "./summary";
 
 const good: Report = {
   beads: { mean: 0.0106, most: 0.0665, count: 1160 },
@@ -144,8 +144,67 @@ describe("overviewLines", () => {
 });
 
 const everything: Overview = { ...overview, unknown: [], troubles: [], known: 1163, left: 0 };
-const built = { report: good, atoms: 5446, left: 0, open: ["The force field is missing."], files: relaxFiles("charmm", 300), scene: null as unknown as Built["scene"] } satisfies Built;
+/** The melt and its salt by molecule, with nothing to look at. */
+const fine: Breakdown = {
+  kinds: [
+    { name: "PS8", molecules: 40, beads: { mean: 0.0106, most: 0.0665, count: 1160 }, bonds: { mean: 0.0014, most: 0.0526, count: 5720 }, hands: { count: 320, wrong: 0 }, doubles: { count: 0, wrong: 0 }, threaded: { rings: 320, molecules: 0 }, closest: 0.1429, flagged: 0 },
+    { name: "SOD", molecules: 3, beads: { mean: 0, most: 0, count: 3 }, bonds: { mean: 0, most: 0, count: 0 }, hands: { count: 0, wrong: 0 }, doubles: { count: 0, wrong: 0 }, threaded: { rings: 0, molecules: 0 }, closest: null, flagged: 0 },
+  ],
+  flagged: [],
+  flaggedInAll: 0,
+};
+const built = { report: good, molecules: fine, atoms: 5446, left: 0, open: ["The force field is missing."], files: relaxFiles("charmm", 300), scene: null as unknown as Built["scene"] } satisfies Built;
 const mirrored = { ...built, report: { ...good, hands: { count: 320, wrong: 3 } } };
+
+const turned: Flagged = { molecule: 6, name: "PS8", number: 7, holds: 1, atom: 817, residues: [7, 7], hands: 2, threaded: 1 };
+const off: Flagged = { molecule: 41, name: "SOL", number: 13, holds: 4, atom: 5477, residues: [53, 56], closest: 0.0821, beads: 0.0712 };
+
+describe("the checks by molecule, in words", () => {
+  it("calls a molecule by its name and its number, and says where it is in atoms.gro", () => {
+    expect([calledAs(turned), calledAs(off)]).toEqual(["PS8 7", "SOL 13 to 16"]);
+    expect([foundAt(turned), foundAt(off)]).toEqual(["residue 7, from atom 817", "residues 53 to 56, from atom 5477"]);
+  });
+
+  it("says what is wrong with it, the gravest first", () => {
+    expect(wrongWith(turned)).toBe("2 centres with the wrong hand, 1 bond through a ring");
+    expect(wrongWith(off)).toBe("an atom 0.082 nm from another, its beads 0.071 nm off");
+    expect(wrongWith({ ...turned, hands: undefined, threaded: undefined, doubles: 1, bonds: 0.0123 })).toBe("1 double bond turned over, its bonds 0.012 nm off");
+  });
+
+  it("makes a table with a row for each name, and a dash where there is nothing to check", () => {
+    const lines = moleculeLines(fine);
+    expect(lines[0]).toBe("The same checks, molecule by molecule");
+    expect(lines[1].trim().split(/\s{2,}/)).toEqual(["name", "count", "beads", "bonds", "hands", "doubles", "threaded", "closest", "to look at"]);
+    expect(lines[2].trim().split(/\s+/)).toEqual(["PS8", "40", "0.011", "0.001", "0/320", "-", "0", "0.143", "0"]);
+    expect(lines[3].trim().split(/\s+/)).toEqual(["SOD", "3", "0.000", "-", "-", "-", "0", "-", "0"]);
+    expect(lines.every((line) => line.length <= 80)).toBe(true);
+    expect(lines.join("\n")).not.toContain("the worst first");
+    expect(moleculeLines({ kinds: [], flagged: [], flaggedInAll: 0 })).toEqual([]);
+  });
+
+  it("lists the molecules to look at, and says how many more there are", () => {
+    const lines = moleculeLines({ ...fine, flagged: [turned, off], flaggedInAll: 14 }, 2);
+    expect(lines).toContain("14 molecules to look at, the worst first");
+    expect(lines.slice(-5, -1)).toEqual([
+      "  PS8 7 (residue 7, from atom 817): 2 centres with the wrong hand, 1 bond",
+      "    through a ring",
+      "  SOL 13 to 16 (residues 53 to 56, from atom 5477): an atom 0.082 nm from",
+      "    another, its beads 0.071 nm off",
+    ]);
+    expect(lines[lines.length - 1]).toBe("  and 12 more");
+    expect(lines.every((line) => line.length <= 80)).toBe(true);
+    expect(moleculeLines({ ...fine, flagged: [turned], flaggedInAll: 1 }).some((line) => line.startsWith("  and "))).toBe(false);
+  });
+
+  it("is part of the account, between the checks and what the topology needs", () => {
+    const parts = account(everything, built);
+    expect(parts.molecules[0]).toBe("The same checks, molecule by molecule");
+    const text = tell(everything, built);
+    expect(text.indexOf("Checks of the")).toBeLessThan(text.indexOf("The same checks, molecule by molecule"));
+    expect(text.indexOf("The same checks, molecule by molecule")).toBeLessThan(text.indexOf("topol.top still needs"));
+    expect(account(everything, null).molecules).toEqual([]);
+  });
+});
 
 describe("verdict", () => {
   it("is ok when every bead has atoms, no file gave trouble and every check passed", () => {
@@ -160,6 +219,14 @@ describe("verdict", () => {
     expect(verdict({ ...everything, troubles: overview.troubles }, built)).toBe("look");
     expect(verdict({ ...everything, troubles: overview.troubles }, null)).toBe("look");
     expect(verdict(overview, built)).toBe("look");
+  });
+
+  it("says to look when one molecule is over a limit although the numbers of the whole system pass", () => {
+    const one = { ...built, molecules: { ...fine, flagged: [off], flaggedInAll: 1 } };
+    expect(checkLines(one.report).every(({ ok }) => ok)).toBe(true);
+    expect(verdict(everything, one)).toBe("look");
+    expect(verdictLine(everything, one)).toBe("LOOK: 5446 atoms placed on 1163 beads, but 1 molecule needs a look.");
+    expect(verdictLine(everything, { ...mirrored, molecules: { ...fine, flagged: [turned, off], flaggedInAll: 2 } })).toBe("LOOK: 5446 atoms placed on 1163 beads, but 1 of 6 checks did not pass and 2 molecules need a look.");
   });
 
   it("does not pass numbers that are no numbers", () => {
@@ -211,11 +278,12 @@ describe("account", () => {
     expect(parts.needs).toEqual(["topol.top still needs", "  - The force field is missing."]);
     expect(parts.next[0]).toBe("Next, in the folder of the files, once topol.top is complete");
     expect(parts.verdict).toBe(verdictLine(everything, built));
-    expect(tell(everything, built)).toBe([parts.found, parts.checks, parts.needs, parts.next, [parts.verdict]].map((part) => part.join("\n")).join("\n\n"));
+    expect(parts.molecules).toEqual(moleculeLines(fine));
+    expect(tell(everything, built)).toBe([parts.found, parts.checks, parts.molecules, parts.needs, parts.next, [parts.verdict]].map((part) => part.join("\n")).join("\n\n"));
   });
 
   it("has only what was found and the verdict before anything is placed", () => {
-    expect(account(everything, null)).toEqual({ found: overviewLines(everything), checks: [], needs: [], next: [], verdict: "OK: atoms can be placed on all 1163 beads (5446 atoms)." });
+    expect(account(everything, null)).toEqual({ found: overviewLines(everything), checks: [], molecules: [], needs: [], next: [], verdict: "OK: atoms can be placed on all 1163 beads (5446 atoms)." });
   });
 });
 

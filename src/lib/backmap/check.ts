@@ -17,6 +17,36 @@ export interface Report {
   closest: { distance: number; atoms: [number, number] } | null;
 }
 
+/**
+ * The limits a number is judged by, nm. They are Barback's own and say when to look, not that a structure is right:
+ * a bead of Martini 3 is about 0.4 nm across, a bond is about 0.1 nm long, and atoms closer than 0.1 nm push each
+ * other apart so hard that a minimization may not get away from it.
+ */
+export const LIMITS = { beadOff: 0.05, bondOff: 0.01, closest: 0.1 };
+
+/** What the checks found for every molecule on its own, in the order of the copies. Lengths are nm. */
+export interface Each {
+  /** the squared distances between its beads and the middle of their atoms summed up, the largest distance, and how many beads */
+  beadSquares: Float64Array;
+  beadMost: Float64Array;
+  beadCount: Uint32Array;
+  /** the same for the deviations of its bond lengths from the given structure */
+  bondSquares: Float64Array;
+  bondMost: Float64Array;
+  bondCount: Uint32Array;
+  /** its centres with four different neighbours, and those with the wrong hand */
+  handCount: Uint32Array;
+  handWrong: Uint32Array;
+  /** its bonds that cannot turn, and those that went from cis to trans or back */
+  doubleCount: Uint32Array;
+  doubleWrong: Uint32Array;
+  /** its rings, and the bonds through a ring that it has a part in, as the ring or as the bond */
+  ringCount: Uint32Array;
+  threaded: Uint32Array;
+  /** to the closest atom that is in another molecule or more than three bonds away; Infinity when none is nearer than 0.4 nm */
+  closest: Float64Array;
+}
+
 /** Centres whose four neighbours all differ, so that R and S are two molecules. Atoms are told apart by their surroundings. */
 export function stereocentres({ atoms, bonds }: Pick<Molecule, "atoms" | "bonds">): number[] {
   const next = neighbours(atoms.length, bonds);
@@ -37,7 +67,29 @@ export function stereocentres({ atoms, bonds }: Pick<Molecule, "atoms" | "bonds"
 
 const wrapped = (d: number, side: number) => d - side * Math.round(d / side);
 
-export function check(copies: readonly Copy[], { positions, first }: Placed, box: readonly [number, number, number]): Report {
+/** The checks of the whole system. */
+export function check(copies: readonly Copy[], placed: Placed, box: readonly [number, number, number]): Report {
+  return inspect(copies, placed, box).report;
+}
+
+/** The checks of the whole system, and what they found for every molecule on its own. */
+export function inspect(copies: readonly Copy[], { positions, first }: Placed, box: readonly [number, number, number]): { report: Report; each: Each } {
+  const n = copies.length;
+  const each: Each = {
+    beadSquares: new Float64Array(n),
+    beadMost: new Float64Array(n),
+    beadCount: new Uint32Array(n),
+    bondSquares: new Float64Array(n),
+    bondMost: new Float64Array(n),
+    bondCount: new Uint32Array(n),
+    handCount: new Uint32Array(n),
+    handWrong: new Uint32Array(n),
+    doubleCount: new Uint32Array(n),
+    doubleWrong: new Uint32Array(n),
+    ringCount: new Uint32Array(n),
+    threaded: new Uint32Array(n),
+    closest: new Float64Array(n).fill(Infinity),
+  };
   const [beads, bonds] = [new Spread(), new Spread()];
   const hands = { count: 0, wrong: 0 };
   const doubles = { count: 0, wrong: 0 };
@@ -47,37 +99,62 @@ export function check(copies: readonly Copy[], { positions, first }: Placed, box
     kind.beads.forEach(({ atoms, shares }, b) => {
       // A bead without atoms, a virtual site, places nothing
       if (atoms.length === 0) return;
-      const off = [0, 1, 2].map((axis) => atoms.reduce((sum, a, k) => sum + shares[k] * x[3 * a + axis], 0) - wanted[3 * b + axis]);
-      beads.add(Math.hypot(...off));
+      const off = Math.hypot(...[0, 1, 2].map((axis) => atoms.reduce((sum, a, k) => sum + shares[k] * x[3 * a + axis], 0) - wanted[3 * b + axis]));
+      beads.add(off);
+      each.beadSquares[m] += off * off;
+      each.beadMost[m] = Math.max(each.beadMost[m], off);
+      each.beadCount[m]++;
     });
-    kind.molecule.bonds.forEach(([i, j], k) => bonds.add(Math.abs(distance(x, i, j) - kind.shape.lengths[k])));
-    const { centres, volumes, stiff, cis } = kind.shape;
+    kind.molecule.bonds.forEach(([i, j], k) => {
+      const off = Math.abs(distance(x, i, j) - kind.shape.lengths[k]);
+      bonds.add(off);
+      each.bondSquares[m] += off * off;
+      each.bondMost[m] = Math.max(each.bondMost[m], off);
+      each.bondCount[m]++;
+    });
+    const { centres, volumes, stiff, cis, rings } = kind.shape;
+    each.ringCount[m] = rings.length;
     if (!known.has(kind)) known.set(kind, new Set(stereocentres(kind.molecule)));
     const real = known.get(kind)!;
     for (let k = 0; k < volumes.length; k++) {
       if (!real.has(centres[4 * k])) continue;
-      hands.count++;
-      if (volume(x, centres[4 * k], centres[4 * k + 1], centres[4 * k + 2], centres[4 * k + 3]) * volumes[k] <= 0) hands.wrong++;
+      each.handCount[m]++;
+      if (volume(x, centres[4 * k], centres[4 * k + 1], centres[4 * k + 2], centres[4 * k + 3]) * volumes[k] <= 0) each.handWrong[m]++;
     }
     for (let k = 0; k < stiff.length; k += 4) {
       const [a, b, c, d] = stiff.subarray(k, k + 4);
-      doubles.count++;
-      if (side(x, a, b, c, d) * cis[k / 4] <= 0) doubles.wrong++;
+      each.doubleCount[m]++;
+      if (side(x, a, b, c, d) * cis[k / 4] <= 0) each.doubleWrong[m]++;
     }
+    hands.count += each.handCount[m];
+    hands.wrong += each.handWrong[m];
+    doubles.count += each.doubleCount[m];
+    doubles.wrong += each.doubleWrong[m];
   });
-  return { beads: beads.result(), bonds: bonds.result(), hands, doubles, threaded: threaded(copies, { positions, first }, box), closest: closest(copies, { positions, first }, box) };
+  const report: Report = { beads: beads.result(), bonds: bonds.result(), hands, doubles, threaded: threaded(copies, { positions, first }, box, each.threaded), closest: closest(copies, { positions, first }, box, each.closest) };
+  return { report, each };
 }
 
-/** The two closest atoms that are in different molecules or more than three bonds apart. */
-export function closest(copies: readonly Copy[], { positions: x, first }: Placed, box: readonly [number, number, number]): Report["closest"] {
+/** Which molecule every atom belongs to. */
+function ownerOf(copies: readonly Copy[], first: Uint32Array): Uint32Array {
   const owner = new Uint32Array(first[copies.length]);
   copies.forEach((_, m) => owner.fill(m, first[m], first[m + 1]));
+  return owner;
+}
+
+/**
+ * The two closest atoms that are in different molecules or more than three bonds apart. `nearest`, when given, takes
+ * the same for every molecule: the distance from one of its atoms to the closest such atom, nm.
+ */
+export function closest(copies: readonly Copy[], { positions: x, first }: Placed, box: readonly [number, number, number], nearest?: Float64Array): Report["closest"] {
+  const owner = ownerOf(copies, first);
   const pairs = closePairs(x, box, owner, first, copies);
   let best: Report["closest"] = null;
   for (let k = 0; k < pairs.length; k += 2) {
     const [i, j] = [pairs[k], pairs[k + 1]];
     const distance = Math.hypot(...[0, 1, 2].map((axis) => wrapped(x[3 * i + axis] - x[3 * j + axis], box[axis])));
     if (!best || distance < best.distance) best = { distance, atoms: [i, j] };
+    if (nearest) for (const m of [owner[i], owner[j]]) nearest[m] = Math.min(nearest[m], distance);
   }
   return best;
 }
@@ -96,10 +173,15 @@ class Spread {
   }
 }
 
-/** Counts bonds that pass through a ring they do not belong to. */
-export function threaded(copies: readonly Copy[], { positions: x, first }: Placed, box: readonly [number, number, number]): Report["threaded"] {
+/**
+ * Counts bonds that pass through a ring they do not belong to. `part`, when given, takes for every molecule the bonds
+ * through a ring that it has a part in: as the molecule of the ring, or as the molecule of the bond.
+ */
+export function threaded(copies: readonly Copy[], { positions: x, first }: Placed, box: readonly [number, number, number], part?: Uint32Array): Report["threaded"] {
   const rings = copies.flatMap(({ kind }, m) => kind.shape.rings.map((ring) => ring.map((a) => first[m] + a)));
   if (rings.length === 0) return { rings: 0, bonds: 0 };
+  const ringOwner = copies.flatMap(({ kind }, m) => kind.shape.rings.map(() => m));
+  const owner = part ? ownerOf(copies, first) : null;
   // Bonds by the cell their middle is in
   const size = 0.5;
   const cells = box.map((length) => Math.max(1, Math.floor(length / size)));
@@ -115,7 +197,7 @@ export function threaded(copies: readonly Copy[], { positions: x, first }: Place
     }
   });
   let count = 0;
-  for (const ring of rings) {
+  for (const [r, ring] of rings.entries()) {
     const own = new Set(ring);
     const middle = [0, 1, 2].map((axis) => ring.reduce((sum, a) => sum + x[3 * a + axis], 0) / ring.length);
     const [cx, cy, cz] = cellOf(middle);
@@ -127,7 +209,13 @@ export function threaded(copies: readonly Copy[], { positions: x, first }: Place
       for (const [i, j] of inCell.get(at) ?? []) {
         if (own.has(i) || own.has(j)) continue;
         const near = (k: number) => [0, 1, 2].map((axis) => wrapped(x[3 * k + axis] - middle[axis], box[axis]));
-        if (passes(near(i), near(j), ring.map((k) => near(k)))) count++;
+        if (!passes(near(i), near(j), ring.map((k) => near(k)))) continue;
+        count++;
+        if (part && owner) {
+          part[ringOwner[r]]++;
+          // A chain that runs through a ring of its own is one molecule, counted once
+          if (owner[i] !== ringOwner[r]) part[owner[i]]++;
+        }
       }
     }
   }
@@ -150,4 +238,127 @@ export function passes(p: readonly number[], q: readonly number[], ring: readonl
     if (u >= 0 && v >= 0 && u + v <= 1 && t >= 0 && t <= 1) return true;
   }
   return false;
+}
+
+/** One molecule of the system for the list by molecule: what it is called and where it is in atoms.gro. */
+export interface Member {
+  /** what [ molecules ] calls it, and how many of those it holds: four waters in one W bead */
+  name: string;
+  holds: number;
+  /** its first atom in atoms.gro, counted from 1, and its first and last residue as that file counts them */
+  atom: number;
+  residues: [number, number];
+}
+
+/** The checks of all molecules of one name. Lengths are nm. */
+export interface KindChecks {
+  name: string;
+  /** how many there are, as [ molecules ] counts them */
+  molecules: number;
+  beads: Report["beads"];
+  bonds: Report["bonds"];
+  hands: Report["hands"];
+  doubles: Report["doubles"];
+  /** their rings, and how many of the molecules have a part in a bond through a ring */
+  threaded: { rings: number; molecules: number };
+  /** from one of their atoms to the closest atom of another molecule or more than three bonds away; null when none is nearer than 0.4 nm */
+  closest: number | null;
+  /** how many of them need a look */
+  flagged: number;
+}
+
+/** A molecule that is over a limit, with only the numbers that are. Lengths are nm. */
+export interface Flagged {
+  /** which molecule of the bead structure, counted from 0: the picture knows it by this */
+  molecule: number;
+  name: string;
+  /** which one of its name in atoms.gro, counted from 1, and how many molecules of that name it holds */
+  number: number;
+  holds: number;
+  atom: number;
+  residues: [number, number];
+  /** root mean square distance of its beads from the middle of their atoms, when over LIMITS.beadOff */
+  beads?: number;
+  /** root mean square deviation of its bond lengths, when over LIMITS.bondOff */
+  bonds?: number;
+  /** centres with the wrong hand, bonds that turned over, bonds through a ring it has a part in: when not 0 */
+  hands?: number;
+  doubles?: number;
+  threaded?: number;
+  /** distance to the closest atom, when under LIMITS.closest */
+  closest?: number;
+}
+
+export interface Breakdown {
+  /** one row for each name, in the order of atoms.gro */
+  kinds: KindChecks[];
+  /** the molecules that need a look, the worst first; no more than FLAGGED_KEPT of them */
+  flagged: Flagged[];
+  /** how many need a look in all */
+  flaggedInAll: number;
+}
+
+/** How many molecules that need a look are listed: a page, a terminal and a JSON answer stay readable. */
+export const FLAGGED_KEPT = 50;
+
+/**
+ * The checks by molecule. A molecule needs a look when its own numbers are over the limits the system is judged by:
+ * the root mean square over its beads and over its bonds, any wrong hand or turned bond, any bond through a ring it
+ * has a part in, an atom nearer than LIMITS.closest to another. `members` are in the order of `each`.
+ */
+export function breakdown(members: readonly Member[], each: Each): Breakdown {
+  if (members.length !== each.closest.length) throw new Error(`The list by molecule got ${members.length} molecules and the numbers of ${each.closest.length}.`);
+  interface Sum {
+    row: KindChecks;
+    beadSquares: number;
+    bondSquares: number;
+  }
+  const sums = new Map<string, Sum>();
+  const flagged: (Flagged & { score: number })[] = [];
+  const inFile = members.map((_, m) => m).sort((a, b) => members[a].atom - members[b].atom || a - b);
+  for (const m of inFile) {
+    const { name, holds, atom, residues } = members[m];
+    let sum = sums.get(name);
+    if (!sum) {
+      sum = { row: { name, molecules: 0, beads: { mean: 0, most: 0, count: 0 }, bonds: { mean: 0, most: 0, count: 0 }, hands: { count: 0, wrong: 0 }, doubles: { count: 0, wrong: 0 }, threaded: { rings: 0, molecules: 0 }, closest: null, flagged: 0 }, beadSquares: 0, bondSquares: 0 };
+      sums.set(name, sum);
+    }
+    const { row } = sum;
+    const number = row.molecules + 1;
+    row.molecules += holds;
+    sum.beadSquares += each.beadSquares[m];
+    sum.bondSquares += each.bondSquares[m];
+    row.beads.most = Math.max(row.beads.most, each.beadMost[m]);
+    row.beads.count += each.beadCount[m];
+    row.bonds.most = Math.max(row.bonds.most, each.bondMost[m]);
+    row.bonds.count += each.bondCount[m];
+    row.hands.count += each.handCount[m];
+    row.hands.wrong += each.handWrong[m];
+    row.doubles.count += each.doubleCount[m];
+    row.doubles.wrong += each.doubleWrong[m];
+    row.threaded.rings += each.ringCount[m];
+    if (each.threaded[m] > 0) row.threaded.molecules++;
+    if (Number.isFinite(each.closest[m])) row.closest = Math.min(row.closest ?? Infinity, each.closest[m]);
+
+    const beadOff = Math.sqrt(each.beadSquares[m] / Math.max(1, each.beadCount[m]));
+    const bondOff = Math.sqrt(each.bondSquares[m] / Math.max(1, each.bondCount[m]));
+    const one: Flagged & { score: number } = { molecule: m, name, number, holds, atom, residues, score: 0 };
+    // What makes it another molecule comes first, then what a minimization cannot undo, then what it may undo
+    if (each.handWrong[m] > 0) (one.hands = each.handWrong[m]), (one.score += 1000 * each.handWrong[m]);
+    if (each.doubleWrong[m] > 0) (one.doubles = each.doubleWrong[m]), (one.score += 1000 * each.doubleWrong[m]);
+    if (each.threaded[m] > 0) (one.threaded = each.threaded[m]), (one.score += 100 * each.threaded[m]);
+    if (each.closest[m] < LIMITS.closest) (one.closest = each.closest[m]), (one.score += 10 * (LIMITS.closest / Math.max(each.closest[m], 1e-6)));
+    if (beadOff > LIMITS.beadOff) (one.beads = beadOff), (one.score += beadOff / LIMITS.beadOff);
+    if (bondOff > LIMITS.bondOff) (one.bonds = bondOff), (one.score += bondOff / LIMITS.bondOff);
+    if (one.score > 0) {
+      row.flagged++;
+      flagged.push(one);
+    }
+  }
+  for (const { row, beadSquares, bondSquares } of sums.values()) {
+    row.beads.mean = Math.sqrt(beadSquares / Math.max(1, row.beads.count));
+    row.bonds.mean = Math.sqrt(bondSquares / Math.max(1, row.bonds.count));
+  }
+  flagged.sort((a, b) => b.score - a.score || a.atom - b.atom);
+  return { kinds: [...sums.values()].map(({ row }) => row), flagged: flagged.slice(0, FLAGGED_KEPT).map(({ score: _score, ...rest }) => rest), flaggedInAll: flagged.length };
 }

@@ -1,4 +1,5 @@
 /** What the page of the way back decides before it draws anything: which files it holds, where a dropped file belongs, what the examples are. */
+import { LIMITS, type KindChecks } from "./backmap/check";
 import type { Given } from "./backmap/inputs";
 import type { Overview } from "./backmap/job";
 
@@ -66,4 +67,50 @@ export function headOf(text: string, lines: number): { head: string; more: numbe
   for (let i = text.indexOf("\n", at); i >= 0; i = text.indexOf("\n", i + 1)) more++;
   if (!text.endsWith("\n")) more++;
   return { head: text.slice(0, at), more };
+}
+
+/** One row of the table by molecule as the page writes it. A dash stands where there is nothing to check. Lengths are nm. */
+export interface KindCells {
+  name: string;
+  count: string;
+  /** root mean square, and the largest one */
+  beads: string;
+  beadsMost: string;
+  bonds: string;
+  bondsMost: string;
+  hands: string;
+  doubles: string;
+  /** molecules with a part in a bond through a ring */
+  threaded: string;
+  closest: string;
+  /** how many of them need a look */
+  look: number;
+  /** the cells whose number, taken over all molecules of the name, is over the limit the whole system is judged by */
+  over: { beads: boolean; bonds: boolean; hands: boolean; doubles: boolean; threaded: boolean; closest: boolean };
+}
+
+export function kindCells({ name, molecules, beads, bonds, hands, doubles, threaded, closest, flagged }: KindChecks): KindCells {
+  const none = "\u2013";
+  const of = ({ wrong, count }: { wrong: number; count: number }) => (count > 0 ? `${wrong.toLocaleString("en-US")} of ${count.toLocaleString("en-US")}` : none);
+  return {
+    name,
+    count: molecules.toLocaleString("en-US"),
+    beads: beads.count > 0 ? beads.mean.toFixed(3) : none,
+    beadsMost: beads.count > 0 ? `most ${beads.most.toFixed(3)}` : "",
+    bonds: bonds.count > 0 ? bonds.mean.toFixed(3) : none,
+    bondsMost: bonds.count > 0 ? `most ${bonds.most.toFixed(3)}` : "",
+    hands: of(hands),
+    doubles: of(doubles),
+    threaded: threaded.molecules.toLocaleString("en-US"),
+    closest: closest === null ? none : closest.toFixed(3),
+    look: flagged,
+    over: {
+      beads: beads.count > 0 && beads.mean > LIMITS.beadOff,
+      bonds: bonds.count > 0 && bonds.mean > LIMITS.bondOff,
+      hands: hands.wrong > 0,
+      doubles: doubles.wrong > 0,
+      threaded: threaded.molecules > 0,
+      closest: closest !== null && closest < LIMITS.closest,
+    },
+  };
 }

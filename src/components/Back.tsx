@@ -1,9 +1,10 @@
 /** The way back: a system of beads goes in, the atoms come out, checked and ready for GROMACS. Lengths are nm. */
-import { Check, CircleCheck, Copy, Download, Shuffle, TriangleAlert, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Check, CircleCheck, Copy, Download, Eye, Shuffle, TriangleAlert, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { Breakdown } from "../lib/backmap/check";
 import { TARGETS, type Overview, type Target } from "../lib/backmap/job";
-import { checkLines, verdict, type CheckLine } from "../lib/backmap/summary";
-import { BACK_EXAMPLES, counted, headOf, roleOf } from "../lib/backpage";
+import { calledAs, checkLines, foundAt, verdict, wrongWith, type CheckLine } from "../lib/backmap/summary";
+import { BACK_EXAMPLES, counted, headOf, kindCells, roleOf } from "../lib/backpage";
 import { zip } from "../lib/zip";
 import { DropZone } from "./DropZone";
 import { SceneView } from "./SceneView";
@@ -157,6 +158,133 @@ function CheckRows({ lines }: { lines: CheckLine[] }) {
   );
 }
 
+/** The same checks by molecule: a row for each name, then the molecules that are over a limit by themselves. Lengths are nm. */
+function ByMolecule({ list, onShow }: { list: Breakdown; onShow: (molecule: number) => void }) {
+  const head = "whitespace-nowrap px-1.5 py-2 text-right align-bottom font-normal text-muted";
+  const cell = (over: boolean) => cx("nums whitespace-nowrap px-1.5 py-2 text-right align-top", over && "font-medium text-warn");
+  return (
+    <div className="text-[14.5px]">
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse">
+          <thead>
+            <tr className="text-[13.5px] leading-snug">
+              <th scope="col" className="py-2 pl-4 pr-1.5 text-left align-bottom font-normal text-muted">
+                Molecule
+              </th>
+              <th scope="col" className={head}>
+                Count
+              </th>
+              <th scope="col" className={head}>
+                Beads off,
+                <br />
+                nm
+              </th>
+              <th scope="col" className={head}>
+                Bonds off,
+                <br />
+                nm
+              </th>
+              <th scope="col" className={head}>
+                Wrong
+                <br />
+                hands
+              </th>
+              <th scope="col" className={head}>
+                Turned
+                <br />
+                double bonds
+              </th>
+              <th scope="col" className={head}>
+                Through
+                <br />a ring
+              </th>
+              <th scope="col" className={head}>
+                Closest
+                <br />
+                atoms, nm
+              </th>
+              <th scope="col" className="whitespace-nowrap py-2 pl-1.5 pr-4 text-right align-bottom font-normal text-muted">
+                To look
+                <br />
+                at
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.kinds.map((kind) => {
+              const row = kindCells(kind);
+              return (
+                <tr key={row.name} className="border-t border-line">
+                  <th scope="row" className="whitespace-nowrap py-2 pl-4 pr-1.5 text-left align-top font-medium text-ink">
+                    {row.name}
+                  </th>
+                  <td className={cell(false)}>{row.count}</td>
+                  <td className={cell(row.over.beads)}>
+                    {row.beads}
+                    {row.beadsMost && <span className="block text-[13px] font-normal text-muted">{row.beadsMost}</span>}
+                  </td>
+                  <td className={cell(row.over.bonds)}>
+                    {row.bonds}
+                    {row.bondsMost && <span className="block text-[13px] font-normal text-muted">{row.bondsMost}</span>}
+                  </td>
+                  <td className={cell(row.over.hands)}>{row.hands}</td>
+                  <td className={cell(row.over.doubles)}>{row.doubles}</td>
+                  <td className={cell(row.over.threaded)}>{row.threaded}</td>
+                  <td className={cell(row.over.closest)}>{row.closest}</td>
+                  <td className={cx("nums whitespace-nowrap py-2 pl-1.5 pr-4 text-right align-top", row.look > 0 ? "font-medium text-warn" : "text-muted")}>{row.look > 0 ? many(row.look) : "none"}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="border-t border-line px-4 py-2.5 text-[13.5px] leading-relaxed text-muted">
+        Beads and bonds are root mean squares over all molecules of one name. Through a ring counts the molecules with a part in a bond that runs through a ring. A molecule is listed below when its own numbers are over the limits the whole system is judged by.
+      </p>
+
+      {list.flaggedInAll === 0 ? (
+        <p className="flex items-center gap-2 border-t border-line px-4 py-2.5 text-ink">
+          <CircleCheck className="size-4 shrink-0 text-accent" aria-hidden />
+          No molecule is over a limit by itself.
+        </p>
+      ) : (
+        <div className="border-t border-line">
+          <h3 className="flex items-center gap-2 px-4 pt-3 font-medium text-warn">
+            <TriangleAlert className="size-4 shrink-0" aria-hidden />
+            {list.flaggedInAll === 1 ? "1 molecule to look at" : `${many(list.flaggedInAll)} molecules to look at, the worst first`}
+          </h3>
+          <ul className="mt-1.5 max-h-[452px] overflow-y-auto">
+            {list.flagged.map((one) => (
+              <li key={one.molecule} className="flex items-start gap-3 border-t border-line px-4 py-2 first:border-t-0">
+                <div className="min-w-0 flex-1 leading-relaxed">
+                  <p>
+                    <span className="font-medium text-ink">{calledAs(one)}</span> <span className="text-[13.5px] text-muted">{foundAt(one)} of atoms.gro</span>
+                  </p>
+                  <p className="text-ink">{wrongWith(one).replace(/^./, (first) => first.toUpperCase())}.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onShow(one.molecule)}
+                  aria-label={`Show ${calledAs(one)} in the picture`}
+                  className={cx("inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-line px-2.5 text-[14px] text-ink hover:bg-raised", FOCUS)}
+                >
+                  <Eye className="size-3.5" aria-hidden />
+                  Show
+                </button>
+              </li>
+            ))}
+          </ul>
+          {list.flaggedInAll > list.flagged.length && (
+            <p className="border-t border-line px-4 py-2.5 text-[13.5px] text-muted">
+              These are the first {many(list.flagged.length)} of {many(list.flaggedInAll)}.
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** The written files, one at a time. A long one shows its first lines only. */
 function Written({ files, onDownload }: { files: Record<string, string>; onDownload: (name: string, data: BlobPart, type?: string) => void }) {
   const names = Object.keys(files);
@@ -245,6 +373,16 @@ export function Back({
   const { overview, placed, scene } = job;
   const lines = useMemo(() => (placed ? checkLines(placed.built.report) : []), [placed]);
   const wrong = lines.filter((line) => !line.ok).length;
+  const toLookAt = placed?.built.molecules.flaggedInAll ?? 0;
+  // the molecule the list asked the picture for; a new result forgets it
+  const [shown, setShown] = useState<{ molecule: number; ask: number } | null>(null);
+  useEffect(() => setShown(null), [placed]);
+  const picture = useRef<HTMLDivElement>(null);
+  const show = (molecule: number) => {
+    setShown((before) => ({ molecule, ask: (before?.ask ?? 0) + 1 }));
+    const calm = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    picture.current?.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
+  };
   // the one verdict the command line ends with as well: ok, look or nothing
   const is = overview && placed ? verdict(overview, placed.built) : null;
   const troubles = overview?.troubles.length ?? 0;
@@ -341,6 +479,7 @@ export function Back({
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[14.5px] text-muted">
                 {is === "ok" ? <Pill tone="accent">all {lines.length} checks are fine</Pill> : wrong === 0 ? <Pill>all {lines.length} checks are fine</Pill> : <Pill tone="warn">{wrong === 1 ? "1 check needs" : `${wrong} checks need`} a look</Pill>}
+                {toLookAt > 0 && <Pill tone="warn">{toLookAt === 1 ? "1 molecule needs" : `${many(toLookAt)} molecules need`} a look</Pill>}
                 {placed.built.left > 0 && <Pill tone="warn">{counted(placed.built.left, "bead")} left without atoms</Pill>}
                 {troubles > 0 && <Pill tone="warn">{troubles === 1 ? "1 file needs" : `${troubles} files need`} a look</Pill>}
                 <span>
@@ -352,13 +491,21 @@ export function Back({
 
           {scene && (
             <Panel className={cx(placed ? "order-2" : "order-3", "overflow-hidden xl:order-none")}>
-              <SceneView scene={scene} dark={dark} />
+              <div ref={picture}>
+                <SceneView scene={scene} dark={dark} show={shown} />
+              </div>
             </Panel>
           )}
 
           {placed && (
             <Panel title="Is it fit to simulate?" className="order-3 xl:order-none">
               <CheckRows lines={lines} />
+            </Panel>
+          )}
+
+          {placed && (
+            <Panel title="Molecule by molecule" className="order-3 overflow-hidden xl:order-none">
+              <ByMolecule list={placed.built.molecules} onShow={show} />
             </Panel>
           )}
 

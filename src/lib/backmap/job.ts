@@ -1,6 +1,6 @@
 /** From the files a person brings to the files they take home. Nothing here knows about the page. Lengths are nm. */
 import { builtIn, type Naming } from "./builtin";
-import { check, type Report } from "./check";
+import { breakdown, inspect, type Breakdown, type Each, type Report } from "./check";
 import { writeGro, type Structure } from "./gro";
 import { bare, entriesFrom, sortOut, type Given, type Pool } from "./inputs";
 import { relaxFiles, topologyText, type Family, type TopologyFile } from "./outputs";
@@ -240,6 +240,8 @@ export function sceneOf(structure: Structure, { copies }: Found, placed: Placed 
 export interface Built {
   scene: Scene;
   report: Report;
+  /** the same checks by molecule: a row for each name, and the molecules that need a look */
+  molecules: Breakdown;
   /** the files to take home, by name */
   files: Record<string, string>;
   /** what the topology still needs from the person, a sentence each */
@@ -250,22 +252,23 @@ export interface Built {
 }
 
 /** Places the atoms on the beads that are known; this is what takes time. `progress` hears how much is done, from 0 to 1. */
-export function settle({ structure, found }: Ready, seed: number, progress?: (done: number) => void): { placed: Placed; report: Report } {
+export function settle({ structure, found }: Ready, seed: number, progress?: (done: number) => void): { placed: Placed; report: Report; each: Each } {
   const placed = place(found.copies, structure.box, { seed, progress: progress && ((done) => progress(0.9 * done)) });
   progress?.(0.9);
-  const report = check(found.copies, placed, structure.box);
+  const { report, each } = inspect(found.copies, placed, structure.box);
   progress?.(1);
-  return { placed, report };
+  return { placed, report, each };
 }
 
 /** Writes the files for atoms that are placed. `temperature` is K. */
-export function finish({ file, structure, found, topologies, texts }: Ready, { placed, report }: { placed: Placed; report: Report }, target: Target, temperature: number): Built {
+export function finish({ file, structure, found, topologies, texts }: Ready, { placed, report, each }: { placed: Placed; report: Report; each: Each }, target: Target, temperature: number): Built {
   const title = `${structure.title || bare(file)}: all atoms, placed by Barback`;
-  const { structure: whole, lines } = assemble(found.copies, placed, structure.box, title);
+  const { structure: whole, lines, where } = assemble(found.copies, placed, structure.box, title);
+  const molecules = breakdown(found.copies.map(({ kind }, m) => ({ name: kind.topology.name, holds: kind.topology.count, ...where[m] })), each);
   const { text, includes, open } = topologyText(title, lines, topologies);
   const files: Record<string, string> = { "atoms.gro": writeGro(whole), "topol.top": text, ...relaxFiles(TARGETS[target].family, temperature) };
   // What the topology includes goes along, so that the folder is complete
   for (const name of includes) files[name] = texts.get(name)!;
   const known = found.copies.reduce((sum, { kind }) => sum + kind.beads.length, 0);
-  return { scene: sceneOf(structure, found, placed), report, files, open, atoms: whole.atoms.length, left: structure.atoms.length - known };
+  return { scene: sceneOf(structure, found, placed), report, molecules, files, open, atoms: whole.atoms.length, left: structure.atoms.length - known };
 }

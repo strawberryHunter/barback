@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Overview } from "./backmap/job";
-import { BACK_ACCEPT, BACK_EXAMPLES, counted, headOf, meantForBack, roleOf, withFiles } from "./backpage";
+import { BACK_ACCEPT, BACK_EXAMPLES, counted, headOf, kindCells, meantForBack, roleOf, withFiles } from "./backpage";
 
 const overview: Overview = {
   beads: { file: "melt.gro", count: 1160 },
@@ -46,5 +46,18 @@ describe("the page of the way back", () => {
 
   it("offers examples whose files are there", () => {
     for (const { files } of BACK_EXAMPLES) for (const file of files) expect(existsSync(new URL(`../../public/example/${file}`, import.meta.url)), file).toBe(true);
+  });
+});
+
+describe("the table by molecule", () => {
+  it("writes a row for one kind of molecule, with a dash where there is nothing to check", () => {
+    const chains = { name: "PS8", molecules: 1040, beads: { mean: 0.0106, most: 0.0665, count: 1160 }, bonds: { mean: 0.0014, most: 0.0526, count: 5720 }, hands: { count: 8320, wrong: 3 }, doubles: { count: 0, wrong: 0 }, threaded: { rings: 320, molecules: 2 }, closest: 0.1429, flagged: 4 };
+    expect(kindCells(chains)).toEqual({ name: "PS8", count: "1,040", beads: "0.011", beadsMost: "most 0.067", bonds: "0.001", bondsMost: "most 0.053", hands: "3 of 8,320", doubles: "\u2013", threaded: "2", closest: "0.143", look: 4, over: { beads: false, bonds: false, hands: true, doubles: false, threaded: true, closest: false } });
+    // An ion: one atom, no bond, nothing near
+    const ion = { name: "SOD", molecules: 3, beads: { mean: 0, most: 0, count: 3 }, bonds: { mean: 0, most: 0, count: 0 }, hands: { count: 0, wrong: 0 }, doubles: { count: 0, wrong: 0 }, threaded: { rings: 0, molecules: 0 }, closest: null, flagged: 0 };
+    expect(kindCells(ion)).toEqual({ name: "SOD", count: "3", beads: "0.000", beadsMost: "most 0.000", bonds: "\u2013", bondsMost: "", hands: "\u2013", doubles: "\u2013", threaded: "0", closest: "\u2013", look: 0, over: { beads: false, bonds: false, hands: false, doubles: false, threaded: false, closest: false } });
+    // Squeezed: the beads are 0.167 nm off (limit 0.05), the bonds 0.012 nm (limit 0.01), two atoms 0.075 nm apart (limit 0.1)
+    const tight = { ...chains, beads: { mean: 0.167, most: 0.488, count: 174 }, bonds: { mean: 0.012, most: 0.057, count: 858 }, hands: { count: 48, wrong: 0 }, doubles: { count: 2, wrong: 1 }, threaded: { rings: 48, molecules: 0 }, closest: 0.075 };
+    expect(kindCells(tight).over).toEqual({ beads: true, bonds: true, hands: false, doubles: true, threaded: false, closest: true });
   });
 });

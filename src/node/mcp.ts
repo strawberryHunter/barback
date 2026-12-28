@@ -79,7 +79,7 @@ export function createServer(version: string): McpServer {
     {
       title: "Put the atoms back on Martini beads",
       description:
-        "Places the atoms of a whole coarse-grained system on its beads and checks them: distance to the beads, bond lengths, handedness, cis and trans, bonds through rings, atoms on top of each other (lengths in nm). Returns the account and the verdict (ok, look or nothing); with out it writes atoms.gro, topol.top, em.mdp, relax.mdp, relax.sh and report.txt into that folder.",
+        "Places the atoms of a whole coarse-grained system on its beads and checks them: distance to the beads, bond lengths, handedness, cis and trans, bonds through rings, atoms on top of each other (lengths in nm). Says the same by molecule: a row for each name, then every molecule that is over a limit by itself with its place in atoms.gro. Returns the account and the verdict (ok, look or nothing; look also when one molecule is over a limit); with out it writes atoms.gro, topol.top, em.mdp, relax.mdp, relax.sh and report.txt into that folder.",
       inputSchema: {
         ...BACK_INPUT,
         temperature: z.number().gt(0).lt(2000).optional().describe("temperature of the short first run that relax.mdp describes, in K (default 300)"),

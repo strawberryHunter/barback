@@ -85,10 +85,12 @@ describe("the MCP server", () => {
     const answer = parts(await client.callTool({ name: "backmap_to_atoms", arguments: { paths: BACK.map((name) => `public/example/back/${name}`), target: "amber", temperature: 310, seed: 2, out } }));
     expect(answer).toHaveLength(2);
     expect(answer[0]).toContain("OK: 5440 atoms placed on 1160 beads");
-    const result = JSON.parse(answer[1]) as { verdict: string; code: number; atoms: number; settings: unknown; files: string[]; out: string; checks: { ok: boolean }[] };
+    const result = JSON.parse(answer[1]) as { verdict: string; code: number; atoms: number; settings: unknown; files: string[]; out: string; checks: { ok: boolean }[]; molecules: { kinds: { name: string; molecules: number }[]; flaggedInAll: number } };
     expect([result.verdict, result.code, result.atoms, result.out]).toEqual(["ok", 0, 5440, out]);
     expect(result.settings).toEqual({ target: "amber", temperatureK: 310, seed: 2 });
     expect(result.checks.length).toBeGreaterThanOrEqual(6);
+    expect(answer[0]).toContain("The same checks, molecule by molecule");
+    expect([result.molecules.kinds.map(({ name, molecules }) => `${name} ${molecules}`), result.molecules.flaggedInAll]).toEqual([["PS8 40"], 0]);
     expect(readdirSync(out).sort()).toEqual([...result.files].sort());
     expect(result.files).toEqual(expect.arrayContaining(["atoms.gro", "topol.top", "em.mdp", "relax.mdp", "relax.sh", "report.txt"]));
     expect(readFileSync(join(out, "relax.mdp"), "utf8")).toContain("ref-t                    = 310");

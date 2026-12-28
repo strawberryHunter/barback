@@ -4,7 +4,7 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import type { Report } from "../lib/backmap/check";
+import type { Breakdown, Report } from "../lib/backmap/check";
 import { READS, sortOut, type Given } from "../lib/backmap/inputs";
 import { finish, look, settle, TARGETS, type Overview, type Target } from "../lib/backmap/job";
 import { account, checkLines, EXIT, table, takenAs, verdict, wrap, type Account, type CheckLine, type Verdict } from "../lib/backmap/summary";
@@ -36,6 +36,8 @@ export interface BackResult {
   checks: CheckLine[];
   /** the numbers behind the checks, nm; null when nothing was placed */
   report: Report | null;
+  /** the same checks by molecule, nm: a row for each name and the molecules that need a look; null when nothing was placed */
+  molecules: Breakdown | null;
   /** what topol.top still needs, a sentence each */
   open: string[];
   /** atoms that were placed; `overview.atoms` says how many there will be */
@@ -84,10 +86,10 @@ export function gather(paths: readonly string[], texts: readonly Given[] = []): 
  * The account for a terminal: which Barback and for which force field, what each file was read as, then the parts of
  * `account` with `said`, the lines of the command itself, before the commands to run next. The verdict is the last line.
  */
-function textOf(what: string, target: Target, inputs: BackResult["inputs"], { found, checks, needs, next, verdict: last }: Account, said: string[]): string {
+function textOf(what: string, target: Target, inputs: BackResult["inputs"], { found, checks, molecules, needs, next, verdict: last }: Account, said: string[]): string {
   const head = [`Barback ${VERSION}, beads to atoms${what}`, ...wrap(`Target ${target}, ${TARGETS[target].label}. ${TARGETS[target].says}`)];
   const read = ["Files", ...table([["file", "read as"], ...inputs.map(({ file, as }) => [file, as])])];
-  return [head, read, found, checks, needs, said, next, [last]].filter((part) => part.length > 0).map((part) => part.join("\n")).join("\n\n");
+  return [head, read, found, checks, molecules, needs, said, next, [last]].filter((part) => part.length > 0).map((part) => part.join("\n")).join("\n\n");
 }
 
 const inputsOf = (given: readonly Given[]): BackResult["inputs"] => given.map((one) => ({ file: one.name, as: takenAs(sortOut(one)) }));
@@ -97,7 +99,7 @@ export function lookAt(given: readonly Given[], target: Target): Outcome {
   const { overview } = look(given, target);
   const is = verdict(overview, null);
   const inputs = inputsOf(given);
-  const result: BackResult = { command: "check", version: VERSION, verdict: is, code: EXIT[is], settings: { target, temperatureK: null, seed: null }, inputs, overview, checks: [], report: null, open: [], atoms: 0, left: overview.left, files: [], out: null };
+  const result: BackResult = { command: "check", version: VERSION, verdict: is, code: EXIT[is], settings: { target, temperatureK: null, seed: null }, inputs, overview, checks: [], report: null, molecules: null, open: [], atoms: 0, left: overview.left, files: [], out: null };
   const said = is === "nothing" ? [] : wrap("Nothing was placed: barback backmap <these files> --out <dir> places the atoms.", "", "  ");
   return { result, text: textOf(", a look at the files only", target, inputs, account(overview, null), said), files: {} };
 }
@@ -131,6 +133,7 @@ export function placeOn(given: readonly Given[], { target, temperature, seed }: 
     overview,
     checks: built ? checkLines(built.report) : [],
     report: built ? built.report : null,
+    molecules: built ? built.molecules : null,
     open: built ? built.open : [],
     atoms: built ? built.atoms : 0,
     left: overview.left,

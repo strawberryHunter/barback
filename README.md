@@ -51,6 +51,11 @@ when it maps a molecule, so the round trip is one button: **Back to atoms** on a
   centres that turned their hand, double bonds that went from cis to trans, bonds that run through a ring,
   and the two closest atoms more than three bonds apart (below 0.1 nm). These limits are Barback's own: they
   say when to look, not that a structure is right;
+- **say the same molecule by molecule**: a row for each name (how many, how far their atoms sit from the
+  beads, their bonds, hands, double bonds, how many have a part in a bond through a ring, their closest
+  atoms), then every molecule that is over one of those limits by itself, the worst first, with what is wrong
+  with it and where it is: `PS8 3 (residue 3, from atom 273)` of `atoms.gro`. On the page **Show** puts that
+  molecule alone in the picture;
 - **write the folder for GROMACS**: `atoms.gro`, a `topol.top` whose `[ molecules ]` is in the order of the
   atoms and which includes the `.itp` files you gave, `em.mdp`, `relax.mdp` and `relax.sh`;
 - **show both in one picture**: the beads and the atoms that came out of them, with a slider from one to the
@@ -84,7 +89,9 @@ as 864 TIP3P molecules, and the melt as 5,440 atoms with OPLS-AA types from `gmx
 `gmx grompp` without a warning or a note; the minimization converges in 8 and in 171 steps; the 20 ps that
 follow run at 305 K and 304 K with no LINCS warning. Wrapped and shifted boxes, residue numbers that all say
 1, files with Windows line ends, boxes that are not rectangular and more than 99,999 atoms are tests of
-their own (`src/lib/backmap/stress.test.ts`).
+their own (`src/lib/backmap/stress.test.ts`). So is the list by molecule: six chains folded into a box of
+2 nm, where 816 atoms have no room, are all six named, each at the residue and the atom where `atoms.gro`
+has it, and their numbers add up to those of the whole system; in the three examples no molecule is named.
 
 ## How good is it
 
@@ -135,11 +142,11 @@ the atoms). The exit code is what a job script needs:
 |---|---|
 | 0 | done, and nothing to look at |
 | 1 | a wrong call, a file that cannot be read, or nothing could be done |
-| 2 | `check`, `backmap`: done and written, but look before you simulate: a check did not pass, beads are left without atoms, or a file gave trouble |
+| 2 | `check`, `backmap`: done and written, but look before you simulate: a check did not pass, one molecule is over a limit by itself, beads are left without atoms, or a file gave trouble |
 
 ```text
 $ barback backmap public/example/back/* --out atoms/
-Barback 0.3.0, beads to atoms. Temperature 300 K, seed 1
+Barback 0.4.0, beads to atoms. Temperature 300 K, seed 1
 ...
 Molecules
   name  count  atoms each  from
@@ -154,12 +161,32 @@ Checks of the 5440 atoms that were placed
   ok    No bond runs through a ring
         0 bonds through 320 rings
   ...
+The same checks, molecule by molecule
+  name  count  beads  bonds  hands  doubles  threaded  closest  to look at
+  PS8      40  0.011  0.001  0/320        -         0    0.143           0
+  ...
 Next, in the folder of the files, once topol.top is complete
   gmx grompp -f em.mdp -c atoms.gro -p topol.top -o em.tpr
   gmx mdrun -deffnm em
   ...
 OK: 5440 atoms placed on 1160 beads, all 6 checks passed.
 ```
+
+When a molecule is over a limit, the account names it, and the last line says how many there are:
+
+```text
+6 molecules to look at, the worst first
+  PS8 3 (residue 3, from atom 273): 1 centre with the wrong hand, 1 bond through
+    a ring, an atom 0.092 nm from another, its beads 0.174 nm off, its bonds
+    0.010 nm off
+  ...
+LOOK: 816 atoms placed on 174 beads, but 4 of 6 checks did not pass and 6 molecules need a look.
+```
+
+With `--json` the same is under `molecules`: `kinds` (the rows), `flagged` (the molecules to look at, at most
+50, each with `name`, `number`, `atom`, `residues` and only the numbers that are over a limit) and
+`flaggedInAll`. Lengths are nm. Since 0.4.0 a molecule that is over a limit by itself is enough for `LOOK` and
+exit code 2, also when the root mean square over the whole system is within the limit.
 
 The page, the command line and the MCP server take their words and their verdict from one file
 (`src/lib/backmap/summary.ts`), so they cannot say different things.
@@ -183,7 +210,7 @@ and checks the atoms and writes the folder only when it is given one (`out`).
 
 ```sh
 npm install
-npm test          # 484 tests; six of them call Python (pypdf to read a PDF back, PyTorch and
+npm test          # 499 tests; six of them call Python (pypdf to read a PDF back, PyTorch and
                   # scikit-learn for the kept models) and are skipped by name where it lacks
                   # them: BARBACK_PYTHON=/path/to/python npm test
 npm run build     # the page, into dist/

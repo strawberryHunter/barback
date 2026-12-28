@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { BACKMAP_USAGE, CG_USAGE, CHECK_USAGE, paint, parseArgs, parseBackArgs, parseCheckArgs, progressLine, run, USAGE } from "./cli";
-import { withStranger } from "./testing";
+import { squeezed, withStranger } from "./testing";
 
 describe("the command line", () => {
   it("reads its options and refuses what it does not know", () => {
@@ -81,8 +81,10 @@ describe("the command line", () => {
     expect(text).toContain("OK: 5440 atoms placed on 1160 beads");
     for (const name of ["atoms.gro", "topol.top", "em.mdp", "relax.mdp", "relax.sh", "report.txt"]) expect(existsSync(join(dir, name)), name).toBe(true);
     const json = JSON.parse(run(["back", ...BACK, "--json", "--seed", "3"]).text) as Record<string, unknown>;
-    expect(Object.keys(json)).toEqual(["command", "version", "verdict", "code", "settings", "inputs", "overview", "checks", "report", "open", "atoms", "left", "files", "out"]);
+    expect(Object.keys(json)).toEqual(["command", "version", "verdict", "code", "settings", "inputs", "overview", "checks", "report", "molecules", "open", "atoms", "left", "files", "out"]);
     expect([json.verdict, json.code, json.atoms, json.out]).toEqual(["ok", 0, 5440, null]);
+    expect(Object.keys(json.molecules as object)).toEqual(["kinds", "flagged", "flaggedInAll"]);
+    expect((json.molecules as { flaggedInAll: number }).flaggedInAll).toBe(0);
   }, 120_000);
 
   it("ends with 2 when something needs a look and with 1 when nothing can be placed", () => {
@@ -92,6 +94,13 @@ describe("the command line", () => {
     expect(run(["check", strange, BACK[1], BACK[2]]).code).toBe(2);
     expect(run(["backmap", strange, BACK[1], BACK[2]]).code).toBe(2);
     expect(run(["backmap", BACK[1], BACK[2]]).code).toBe(1);
+    // every bead is known, so a look at the files says OK; the atoms do not fit, so placing them does not
+    const tight = join(dir, "tight.gro");
+    writeFileSync(tight, squeezed(readFileSync(BACK[0], "utf8"), 6 * 29, 2));
+    expect(run(["check", tight, BACK[1], BACK[2]]).code).toBe(0);
+    const placed = run(["backmap", tight, BACK[1], BACK[2]]);
+    expect(placed.code).toBe(2);
+    expect(placed.text).toMatch(/\n\d+ molecules? to look at/);
     expect(() => run(["backmap", join(dir, "missing.gro")])).toThrow(/missing\.gro cannot be read/);
   }, 120_000);
 
