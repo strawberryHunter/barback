@@ -151,8 +151,8 @@ export function canonicalKey(labels: readonly string[], bonds: readonly Bond[]):
   return best ?? "";
 }
 
-/** For each atom of a the matching atom of b, or null when the labelled graphs differ. */
-export function isomorphism(aLabels: readonly string[], aNbr: readonly number[][], bLabels: readonly string[], bNbr: readonly number[][]): number[] | null {
+/** For each atom of a the matching atom of b, or null when the labelled graphs differ. `fits` can forbid single matches. */
+export function isomorphism(aLabels: readonly string[], aNbr: readonly number[][], bLabels: readonly string[], bNbr: readonly number[][], fits: (a: number, b: number) => boolean = () => true): number[] | null {
   const n = aLabels.length;
   if (n !== bLabels.length) return null;
   // refine both together so that the colours can be compared
@@ -186,7 +186,7 @@ export function isomorphism(aLabels: readonly string[], aNbr: readonly number[][
     const i = order[k];
     const bound = aNbr[i].filter((j) => map[j] >= 0);
     for (const j of byColour.get(ca[i])!) {
-      if (used.has(j) || aNbr[i].length !== bNbr[j].length || !bound.every((x) => bNbr[j].includes(map[x]))) continue;
+      if (used.has(j) || aNbr[i].length !== bNbr[j].length || !bound.every((x) => bNbr[j].includes(map[x])) || !fits(i, j)) continue;
       map[i] = j;
       used.add(j);
       if (place(k + 1)) return true;

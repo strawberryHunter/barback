@@ -1,0 +1,206 @@
+{
+ "units": "nm; time in ms per molecule, melt time in s",
+ "molecules": [
+  {
+   "name": "cholesterol",
+   "atoms": 74,
+   "beads": 9,
+   "shapes": 10,
+   "off": {
+    "mean": 0.0695,
+    "most": 0.1068
+   },
+   "bond": 0.0088,
+   "hands": {
+    "count": 80,
+    "wrong": 0
+   },
+   "doubles": {
+    "count": 0,
+    "wrong": 0
+   },
+   "threaded": 0,
+   "time": 26.4
+  },
+  {
+   "name": "ibuprofen",
+   "atoms": 33,
+   "beads": 6,
+   "shapes": 10,
+   "off": {
+    "mean": 0.0901,
+    "most": 0.1227
+   },
+   "bond": 0.0053,
+   "hands": {
+    "count": 10,
+    "wrong": 0
+   },
+   "doubles": {
+    "count": 20,
+    "wrong": 0
+   },
+   "threaded": 0,
+   "time": 11.2
+  },
+  {
+   "name": "oleate",
+   "atoms": 57,
+   "beads": 5,
+   "shapes": 10,
+   "off": {
+    "mean": 0.1135,
+    "most": 0.1532
+   },
+   "bond": 0.0022,
+   "hands": {
+    "count": 0,
+    "wrong": 0
+   },
+   "doubles": {
+    "count": 60,
+    "wrong": 0
+   },
+   "threaded": 0,
+   "time": 10.1
+  },
+  {
+   "name": "peptide",
+   "atoms": 93,
+   "beads": 14,
+   "shapes": 10,
+   "off": {
+    "mean": 0.0992,
+    "most": 0.1167
+   },
+   "bond": 0.0112,
+   "hands": {
+    "count": 50,
+    "wrong": 0
+   },
+   "doubles": {
+    "count": 80,
+    "wrong": 0
+   },
+   "threaded": 0,
+   "time": 14.2
+  },
+  {
+   "name": "polyhydroxybutyrate6",
+   "atoms": 83,
+   "beads": 13,
+   "shapes": 10,
+   "off": {
+    "mean": 0.0947,
+    "most": 0.1184
+   },
+   "bond": 0.0119,
+   "hands": {
+    "count": 60,
+    "wrong": 0
+   },
+   "doubles": {
+    "count": 140,
+    "wrong": 0
+   },
+   "threaded": 0,
+   "time": 13.5
+  },
+  {
+   "name": "polypropylene24",
+   "atoms": 227,
+   "beads": 24,
+   "shapes": 10,
+   "off": {
+    "mean": 0.1137,
+    "most": 0.1326
+   },
+   "bond": 0.0111,
+   "hands": {
+    "count": 240,
+    "wrong": 0
+   },
+   "doubles": {
+    "count": 0,
+    "wrong": 0
+   },
+   "threaded": 0,
+   "time": 32.9
+  },
+  {
+   "name": "polystyrene8",
+   "atoms": 136,
+   "beads": 29,
+   "shapes": 10,
+   "off": {
+    "mean": 0.0191,
+    "most": 0.0415
+   },
+   "bond": 0.0145,
+   "hands": {
+    "count": 80,
+    "wrong": 0
+   },
+   "doubles": {
+    "count": 0,
+    "wrong": 0
+   },
+   "threaded": 0,
+   "time": 24.6
+  },
+  {
+   "name": "sucrose",
+   "atoms": 45,
+   "beads": 9,
+   "shapes": 10,
+   "off": {
+    "mean": 0.096,
+    "most": 0.1283
+   },
+   "bond": 0.0135,
+   "hands": {
+    "count": 90,
+    "wrong": 0
+   },
+   "doubles": {
+    "count": 0,
+    "wrong": 0
+   },
+   "threaded": 0,
+   "time": 11.3
+  }
+ ],
+ "melt": {
+  "molecule": "polystyrene8",
+  "chains": 40,
+  "atoms": 5440,
+  "box": [
+   4.3166,
+   4.3166,
+   3.2374
+  ],
+  "density": 0.951,
+  "seconds": 0.8,
+  "off": {
+   "mean": 0.0158,
+   "most": 0.0411
+  },
+  "beads": {
+   "mean": 0.0107,
+   "most": 0.0646
+  },
+  "bonds": {
+   "mean": 0.0014,
+   "most": 0.0514
+  },
+  "hands": {
+   "count": 320,
+   "wrong": 0
+  },
+  "threaded": {
+   "rings": 320,
+   "bonds": 0
+  },
+  "closest": 0.1428
+ }
+}

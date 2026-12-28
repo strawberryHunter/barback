@@ -1,0 +1,17 @@
+; polypropylene: every unit is one bead
+[ molecule ]
+PRP
+
+[ martini ]
+B
+
+[ atoms ]
+    1 C1   B
+    2 C2   B
+    3 C3   B
+    4 H11  B
+    5 H12  B
+    6 H21  B
+    7 H31  B
+    8 H32  B
+    9 H33  B
