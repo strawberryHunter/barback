@@ -1,15 +1,18 @@
-import { AlertTriangle, Download, ExternalLink, FileText, Film, Menu, X } from "lucide-react";
+import { AlertTriangle, Download, ExternalLink, FileText, Film, Menu, Undo2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Back } from "./components/Back";
 import { Beads } from "./components/Beads";
 import { Checks } from "./components/Checks";
 import { FileViewer } from "./components/Files";
 import { Guide } from "./components/Guide";
 import { Models } from "./components/Models";
 import { Landing } from "./components/Landing";
-import { Sidebar, type OpenFile } from "./components/Sidebar";
+import { Sidebar, type OpenFile, type View } from "./components/Sidebar";
 import { MoleculeThumb, Structure } from "./components/Structure";
 import { Button, cx, FOCUS, Formula, IconButton, manyWays, Panel, Pill } from "./components/ui";
+import { useBack } from "./components/useBack";
 import type { Analysis, Choice } from "./lib/analyze";
+import { BACK_ACCEPT, meantForBack } from "./lib/backpage";
 import { explainType } from "./lib/guide";
 import type { CatalogueEntry } from "./lib/library";
 import { report } from "./lib/report";
@@ -52,7 +55,10 @@ export default function App() {
   const { mode, setMode, dark } = useTheme();
   const [opened, setOpened] = useState<Opened[]>([]);
   const [active, setActive] = useState<{ file: number; molecule: number } | null>(null);
-  const [view, setView] = useState<"molecule" | "guide" | "models">("molecule");
+  const [view, setView] = useState<View>("molecule");
+  const back = useBack();
+  /** files are being dragged over the page: every place that takes them lights up */
+  const [isHeld, setHeld] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [filming, setFilming] = useState<number | null>(null);
@@ -112,26 +118,59 @@ export default function App() {
     [show],
   );
 
-  const openFiles = useCallback(
+  /** Files that were dropped or chosen go to the way that is open; a .map file is only read on the way back, so it leads there. */
+  const { add: addToBack } = back;
+  const takeFiles = useCallback(
     async (list: FileList | null) => {
-      for (const file of [...(list ?? [])].slice(0, 8)) await openText(await file.text(), file.name);
+      const files = [...(list ?? [])];
+      if (!files.length) return;
+      if (view === "back" || meantForBack(files.map((file) => file.name))) {
+        setView("back");
+        setDrawer(false);
+        try {
+          addToBack(await Promise.all(files.map(async (file) => ({ name: file.name, text: await file.text() }))));
+        } catch (e) {
+          setError(`A file could not be read: ${e instanceof Error ? e.message : String(e)}`);
+        }
+        return;
+      }
+      for (const file of files.slice(0, 8)) await openText(await file.text(), file.name);
     },
-    [openText],
+    [view, addToBack, openText],
   );
 
   useEffect(() => {
+    // dragenter and dragleave come in pairs for every element the pointer crosses: only the count tells when it has left the page
+    let inside = 0;
+    const carriesFiles = (e: DragEvent) => [...(e.dataTransfer?.types ?? [])].includes("Files");
+    const enter = (e: DragEvent) => {
+      if (!carriesFiles(e)) return;
+      inside++;
+      setHeld(true);
+    };
+    const leave = (e: DragEvent) => {
+      if (!carriesFiles(e)) return;
+      inside = Math.max(0, inside - 1);
+      if (inside === 0) setHeld(false);
+    };
     const over = (e: DragEvent) => e.preventDefault();
     const drop = (e: DragEvent) => {
       e.preventDefault();
-      void openFiles(e.dataTransfer?.files ?? null);
+      inside = 0;
+      setHeld(false);
+      void takeFiles(e.dataTransfer?.files ?? null);
     };
+    window.addEventListener("dragenter", enter);
+    window.addEventListener("dragleave", leave);
     window.addEventListener("dragover", over);
     window.addEventListener("drop", drop);
     return () => {
+      window.removeEventListener("dragenter", enter);
+      window.removeEventListener("dragleave", leave);
       window.removeEventListener("dragover", over);
       window.removeEventListener("drop", drop);
     };
-  }, [openFiles]);
+  }, [takeFiles]);
 
   const example = useCallback(
     async (file: string) => {
@@ -221,6 +260,20 @@ export default function App() {
     download(`${stem}_martini3.zip`, zip(files), "application/zip");
   }, [current, molecule, stem, which]);
 
+  /** The beads and the map Barback just wrote, with the file they came from, go to the way back: the round trip. */
+  const { replace: replaceBack } = back;
+  const source = current?.source;
+  const roundTrip = useMemo(() => {
+    // the way back wants one molecule in a structure file whose atoms have names
+    if (!current || !molecule?.files || source?.kind !== "file" || current.analysis.molecules.length !== 1 || !/\.(pdb|gro|mol2)$/i.test(source.filename)) return null;
+    const { gro, map } = molecule.files;
+    const { text, filename } = source;
+    return () => {
+      replaceBack([{ name: `${stem}_cg.gro`, text: gro }, { name: filename, text }, { name: `${stem}_mapping.map`, text: map }], true);
+      setView("back");
+    };
+  }, [current, molecule, source, stem, replaceBack]);
+
   // a way of cutting the molecule that is all but impossible is not worth a thumbnail
   const worth = (molecule?.mappings ?? []).map((option, i) => ({ option, i })).filter(({ option, i }) => i === molecule?.mapping || option.probability === null || option.probability >= 0.005);
   const sidebarFiles: OpenFile[] = useMemo(() => opened.map((o) => ({ id: o.id, title: o.title, molecules: o.analysis.molecules })), [opened]);
@@ -252,12 +305,24 @@ export default function App() {
       onTheme={setMode}
       dark={dark}
       version={__APP_VERSION__}
+      isHeld={isHeld}
     />
   );
 
   return (
     <div className="flex h-full">
-      <input ref={picker} type="file" multiple className="hidden" onChange={(e) => void openFiles(e.target.files)} accept=".pdb,.ent,.gro,.itp,.top,.xyz,.mol,.sdf,.mol2" />
+      <input
+        ref={picker}
+        type="file"
+        multiple
+        className="hidden"
+        onChange={(e) => {
+          void takeFiles(e.target.files);
+          // the same file can be chosen again
+          e.target.value = "";
+        }}
+        accept={view === "back" ? BACK_ACCEPT : ".pdb,.ent,.gro,.itp,.top,.xyz,.mol,.sdf,.mol2,.map"}
+      />
       <a
         href="#work"
         className={`sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-3 focus:py-2 focus:text-[13px] focus:font-semibold focus:text-on-accent ${FOCUS}`}
@@ -299,12 +364,16 @@ export default function App() {
             <p className="mb-4 mt-1 text-[13px] text-muted">What Barback learned from, which trained models run in this page, and how each one tests.</p>
             <Models />
           </main>
+        ) : view === "back" ? (
+          <main className="min-w-0">
+            <Back job={back} dark={dark} isHeld={isHeld} onChoose={() => picker.current?.click()} onDownload={download} />
+          </main>
         ) : !current || !molecule ? (
           <main>
-            <Landing onOpenFiles={() => picker.current?.click()} onExample={(f) => void example(f)} busy={busy} error={error} />
+            <Landing onOpenFiles={() => picker.current?.click()} onExample={(f) => void example(f)} onBack={() => setView("back")} busy={busy} isHeld={isHeld} error={error} />
           </main>
         ) : (
-          <main className="min-w-0 px-4 py-4 xl:px-5">
+          <main className="mx-auto w-full min-w-0 max-w-[1560px] px-4 py-4 xl:px-5">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <h1 className="text-[20px] font-semibold text-ink">{molecule.name}</h1>
               <Formula text={molecule.formula} />
@@ -330,6 +399,11 @@ export default function App() {
                 </label>
               )}
               <span className="flex-1" />
+              {roundTrip && (
+                <Button size="sm" icon={<Undo2 className="size-3.5" />} onClick={roundTrip} title="Takes these beads and this mapping to the other way, and puts the atoms back on them.">
+                  Back to atoms
+                </Button>
+              )}
               <Button size="sm" icon={<Film className="size-3.5" />} onClick={() => void movie()} disabled={filming !== null || !molecule.beads.length}>
                 {filming === null ? "Film" : `Filming ${Math.round(filming * 100)}%`}
               </Button>

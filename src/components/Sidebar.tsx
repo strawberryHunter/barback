@@ -1,9 +1,10 @@
 /** The left side: what is open, the bead type guide, the account of models and data, and the published models to search. */
-import { BookOpen, Github, Layers, Monitor, Moon, Search, Sun, Upload, X } from "lucide-react";
+import { Atom, BookOpen, Boxes, Github, Layers, Monitor, Moon, Search, Sun, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { MoleculeResult } from "../lib/analyze";
 import type { CatalogueEntry, SourceKey } from "../lib/library";
 import type { ThemeMode } from "../theme";
+import { DropZone } from "./DropZone";
 import { MoleculeThumb } from "./Structure";
 import { cx, FOCUS, IconButton } from "./ui";
 
@@ -28,6 +29,12 @@ export function Logo({ className }: { className?: string }) {
   );
 }
 
+/** What the main part of the page shows: the two ways of working, and the two pages to read. */
+export type View = "molecule" | "back" | "guide" | "models";
+
+const NAV = "flex w-full items-center gap-2 rounded-lg border px-2 py-2 text-[13px]";
+const navTone = (on: boolean) => (on ? "border-accent/50 bg-paper text-ink" : "border-transparent text-muted hover:bg-raised hover:text-ink");
+
 const NEXT: Record<ThemeMode, ThemeMode> = { system: "light", light: "dark", dark: "system" };
 
 export function Sidebar({
@@ -44,20 +51,23 @@ export function Sidebar({
   onTheme,
   dark,
   version,
+  isHeld,
 }: {
   files: OpenFile[];
   active: { file: number; molecule: number } | null;
   onOpenFiles: () => void;
   onPick: (file: number, molecule: number) => void;
   onClose: (file: number) => void;
-  view: "molecule" | "guide" | "models";
-  onView: (view: "molecule" | "guide" | "models") => void;
+  view: View;
+  onView: (view: View) => void;
   models: CatalogueEntry[];
   onModel: (key: string) => void;
   theme: ThemeMode;
   onTheme: (mode: ThemeMode) => void;
   dark: boolean;
   version: string;
+  /** files are being dragged over the page */
+  isHeld: boolean;
 }) {
   const [query, setQuery] = useState("");
   const found = useMemo(() => {
@@ -75,10 +85,23 @@ export function Sidebar({
         <span className="text-[11px] text-muted">v{version}</span>
       </div>
 
-      <div className="px-3">
-        <button type="button" onClick={onOpenFiles} className={cx("flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-3 py-2 text-[13px] font-medium text-on-accent hover:brightness-95", FOCUS)}>
-          <Upload className="size-3.5" /> Open files
+      <nav className="px-3" aria-label="What to do">
+        <button type="button" onClick={() => onView("molecule")} aria-current={view === "molecule"} className={cx(NAV, FOCUS, navTone(view === "molecule"))}>
+          <Boxes className="size-3.5" /> Atoms to beads
         </button>
+        <button type="button" onClick={() => onView("back")} aria-current={view === "back"} className={cx(NAV, "mt-1", FOCUS, navTone(view === "back"))}>
+          <Atom className="size-3.5" /> Beads to atoms
+        </button>
+      </nav>
+
+      <div className="mt-3 px-3">
+        <DropZone
+          size="side"
+          title={view === "back" ? "Drop beads, atoms and maps" : "Drop a structure file"}
+          hint={view === "back" ? ".gro, .pdb, .map, .itp, or click to choose" : "PDB, GRO, SDF, MOL2, or click to choose"}
+          isHeld={isHeld}
+          onChoose={onOpenFiles}
+        />
       </div>
 
       {files.length > 0 && (
@@ -113,10 +136,10 @@ export function Sidebar({
       )}
 
       <div className="mt-4 px-3">
-        <button type="button" onClick={() => onView("guide")} className={cx("flex w-full items-center gap-2 rounded-lg border px-2 py-2 text-[13px]", FOCUS, view === "guide" ? "border-accent/50 bg-paper text-ink" : "border-transparent text-muted hover:bg-raised hover:text-ink")}>
+        <button type="button" onClick={() => onView("guide")} aria-current={view === "guide"} className={cx(NAV, FOCUS, navTone(view === "guide"))}>
           <BookOpen className="size-3.5" /> Bead types
         </button>
-        <button type="button" onClick={() => onView("models")} className={cx("mt-1 flex w-full items-center gap-2 rounded-lg border px-2 py-2 text-[13px]", FOCUS, view === "models" ? "border-accent/50 bg-paper text-ink" : "border-transparent text-muted hover:bg-raised hover:text-ink")}>
+        <button type="button" onClick={() => onView("models")} aria-current={view === "models"} className={cx(NAV, "mt-1", FOCUS, navTone(view === "models"))}>
           <Layers className="size-3.5" /> Models and data
         </button>
       </div>
@@ -130,12 +153,12 @@ export function Sidebar({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={`Search ${models.length} models`}
+            placeholder={models.length === 0 ? "Search the models" : `Search ${models.length} models`}
             className={cx("h-8 w-full rounded-lg border border-line bg-paper pl-7 pr-2 text-[12.5px] text-ink placeholder:text-muted", FOCUS)}
           />
         </label>
         <div className="mt-1.5 min-h-0 flex-1 overflow-y-auto">
-          {found.length === 0 && <p className="px-1 py-2 text-[12px] text-muted">No published model goes by that name.</p>}
+          {found.length === 0 && <p className="px-1 py-2 text-[12px] text-muted">{models.length === 0 ? "Reading the published models\u2026" : "No published model goes by that name."}</p>}
           {ORDER.filter((src) => found.some((m) => m.src === src)).map((src) => (
             <div key={src} className="pb-1">
               <h3 className="px-1 pt-1.5 text-[11px] text-muted">

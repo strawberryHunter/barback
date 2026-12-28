@@ -1,5 +1,7 @@
 /** What the page and the worker say to each other. One request, one answer, matched by `id`. */
 import type { Analysis, Choice } from "../lib/analyze";
+import type { Given } from "../lib/backmap/inputs";
+import type { Built, Overview, Scene, Target } from "../lib/backmap/job";
 import type { Example } from "../lib/examples";
 import type { CatalogueEntry, LibraryBead } from "../lib/library";
 import type { Point } from "../lib/layout";
@@ -46,4 +48,18 @@ export interface FilmRequest {
 export type FilmResponse =
   | { id: number; ok: true; stage: "progress"; done: number; total: number }
   | { id: number; ok: true; stage: "done"; mp4: Uint8Array; seconds: number; ms: number }
+  | { id: number; ok: false; message: string };
+
+/** The way back, from beads to atoms. The worker keeps what `look` found, because `build` needs the very same objects. */
+export type BackRequest =
+  /** read the files and say what is in them */
+  | { id: number; kind: "look"; files: Given[]; target: Target }
+  /** place the atoms on what the last `look` found and write the files; `temperature` is K */
+  | { id: number; kind: "build"; seed: number; target: Target; temperature: number };
+
+export type BackResponse =
+  | { id: number; ok: true; stage: "looked"; overview: Overview; scene: Scene | null; ms: number }
+  /** `done` goes from 0 to 1 while the atoms are placed */
+  | { id: number; ok: true; stage: "progress"; done: number }
+  | { id: number; ok: true; stage: "built"; built: Built; ms: number }
   | { id: number; ok: false; message: string };

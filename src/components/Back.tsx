@@ -1,0 +1,438 @@
+/** The way back: a system of beads goes in, the atoms come out, checked and ready for GROMACS. Lengths are nm. */
+import { Check, CircleCheck, Copy, Download, Shuffle, TriangleAlert, X } from "lucide-react";
+import { useMemo, useState } from "react";
+import { TARGETS, type Overview, type Target } from "../lib/backmap/job";
+import { checkLines, type CheckLine } from "../lib/backmap/summary";
+import { BACK_EXAMPLES, counted, headOf, roleOf } from "../lib/backpage";
+import { zip } from "../lib/zip";
+import { DropZone } from "./DropZone";
+import { SceneView } from "./SceneView";
+import { Button, cx, FOCUS, Panel, Pill } from "./ui";
+import type { BackJob, Placed } from "./useBack";
+
+const READS = "The .gro file of the beads, and for each molecule a structure with all its atoms (.pdb, .gro, .mol2, .sdf), its .map and, if you have it, its .itp";
+/** lines of a written file the page shows; the rest is in the download */
+const SHOWN_LINES = 120;
+
+const many = (n: number) => n.toLocaleString("en-US");
+
+/** What has to be brought, for the page before any file is there. */
+const BRING: [what: string, says: string][] = [
+  ["The beads", "One .gro file of the whole coarse-grained system, as GROMACS wrote it. The box has to be rectangular."],
+  ["One copy of each molecule", "A structure with all its atoms: .pdb, .gro, .mol2 or .sdf. Water and ions of one atom need none."],
+  ["Its map", "A .map file says which atoms each bead stands for. Barback writes one whenever it maps a molecule; backward reads the same format."],
+  ["Its topology, if you have it", "With the .itp of the molecule the atoms come out in its order and topol.top includes it."],
+];
+
+function FileChips({ job }: { job: BackJob }) {
+  return (
+    <ul className="flex flex-wrap gap-1.5">
+      {job.files.map(({ name }) => {
+        const role = roleOf(name, job.isLooking ? null : job.overview);
+        return (
+          <li
+            key={name}
+            title={role.says}
+            className={cx(
+              "inline-flex max-w-full items-center gap-1.5 rounded-lg border py-1 pl-2.5 pr-1 text-[12px]",
+              role.kind === "trouble" ? "border-warn/50 bg-warn/10 text-warn" : role.kind === "unused" ? "border-line text-muted" : "border-line bg-paper text-ink",
+            )}
+          >
+            <span className="min-w-0 truncate font-medium">{name}</span>
+            <span className={cx("shrink-0", role.kind === "trouble" ? "text-warn" : "text-muted")}>{role.kind === "trouble" ? "needs a look" : role.says}</span>
+            <button type="button" aria-label={`Take ${name} away`} title={`Take ${name} away`} onClick={() => job.remove(name)} className={cx("grid size-5 shrink-0 place-items-center rounded text-muted hover:bg-raised hover:text-ink", FOCUS)}>
+              <X className="size-3" />
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** What was read in the files: the molecules that get atoms, the beads nobody knows, and what is wrong with a file. */
+function Inputs({ overview }: { overview: Overview }) {
+  const rows = overview.rows.filter((row) => row.molecules > 0 || !row.isBuiltIn);
+  return (
+    <div className="text-[12.5px]">
+      {overview.beads ? (
+        <p className="px-4 pt-3 text-ink">
+          <span className="font-medium">{overview.beads.file}</span> <span className="text-muted">holds {counted(overview.beads.count, "bead")}.</span>
+        </p>
+      ) : (
+        <p className="flex items-start gap-2 px-4 pt-3 text-warn">
+          <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+          The structure of the beads is missing. Add the .gro file of the coarse-grained system.
+        </p>
+      )}
+
+      {rows.length > 0 && (
+        <table className="mt-2 w-full border-collapse">
+          <thead>
+            <tr className="text-left text-[11.5px] text-muted">
+              <th className="px-4 py-1 font-normal">Molecule</th>
+              <th className="px-2 py-1 text-right font-normal">In the system</th>
+              <th className="px-4 py-1 text-right font-normal">Atoms each</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={`${row.name}-${row.isBuiltIn}`} className="border-t border-line align-top">
+                <td className="px-4 py-1.5">
+                  <span className="font-medium text-ink">{row.name}</span>
+                  <span className="block text-[11.5px] leading-snug text-muted">{row.isBuiltIn ? "Barback knows it by itself" : row.files.join(", ")}</span>
+                  {row.notes.map((note) => (
+                    <span key={note} className="block text-[11.5px] leading-snug text-muted">
+                      {note}
+                    </span>
+                  ))}
+                </td>
+                <td className="nums px-2 py-1.5 text-right text-ink">{many(row.molecules)}</td>
+                <td className="nums px-4 py-1.5 text-right text-ink">{many(row.atoms)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      {overview.unknown.length > 0 && (
+        <div className="mt-2 border-t border-line px-4 py-2.5">
+          <p className="flex items-start gap-2 font-medium text-warn">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+            {counted(overview.left, "bead")} would be left without atoms
+          </p>
+          <ul className="mt-1.5 space-y-1 text-muted">
+            {overview.unknown.map((u) => (
+              <li key={`${u.residue}-${u.beads.join(" ")}`}>
+                {many(u.count)} × residue <span className="font-medium text-ink">{u.residue || "without a name"}</span> with the beads {u.beads.slice(0, 8).join(" ")}
+                {u.beads.length > 8 ? " …" : ""}: add its structure with all atoms and its .map.
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {overview.troubles.length > 0 && (
+        <div className="mt-2 border-t border-line px-4 py-2.5">
+          <p className="font-medium text-warn">{overview.troubles.length === 1 ? "One file needs a look" : `${overview.troubles.length} files need a look`}</p>
+          <ul className="mt-1.5 space-y-1.5 text-muted">
+            {overview.troubles.map((t, i) => (
+              <li key={`${t.file}-${i}`}>
+                <span className="font-medium text-ink">{t.file}</span>: {t.why}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {overview.beads && (
+        <p className="mt-2 border-t border-line px-4 py-2.5 text-muted">
+          {overview.known > 0 ? (
+            <>
+              <span className="nums font-medium text-ink">{many(overview.known)}</span> of {counted(overview.beads.count, "bead")} get atoms: <span className="nums font-medium text-ink">{many(overview.atoms)}</span> atoms in all.
+            </>
+          ) : (
+            "No bead of this structure is known yet, so there is nothing to place."
+          )}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function CheckRows({ lines }: { lines: CheckLine[] }) {
+  return (
+    <ul>
+      {lines.map((line, i) => (
+        <li key={line.what} className={cx("flex items-start gap-3 px-4 py-2.5", i > 0 && "border-t border-line")}>
+          {line.ok ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-accent" aria-label="fine" /> : <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warn" aria-label="needs a look" />}
+          <div className="min-w-0 text-[12.5px] leading-relaxed">
+            <p className={cx("font-medium", line.ok ? "text-ink" : "text-warn")}>{line.what}</p>
+            <p className="text-muted">{line.found.charAt(0).toUpperCase() + line.found.slice(1)}.</p>
+            {!line.ok && <p className="mt-0.5 text-ink">{line.advice}</p>}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The written files, one at a time. A long one shows its first lines only. */
+function Written({ files, onDownload }: { files: Record<string, string>; onDownload: (name: string, data: BlobPart, type?: string) => void }) {
+  const names = Object.keys(files);
+  const [open, setOpen] = useState(names[0]);
+  const current = names.includes(open) ? open : names[0];
+  const { head, more } = useMemo(() => headOf(files[current], SHOWN_LINES), [files, current]);
+  return (
+    <div>
+      <div className="flex flex-wrap gap-1 border-b border-line px-2 py-1.5" role="tablist" aria-label="Files Barback wrote">
+        {names.map((name) => (
+          <button key={name} type="button" role="tab" aria-selected={current === name} onClick={() => setOpen(name)} className={cx("rounded-md px-2 py-1 text-[12px]", FOCUS, current === name ? "bg-raised text-ink" : "text-muted hover:text-ink")}>
+            {name}
+          </button>
+        ))}
+      </div>
+      <pre className="mx-3 mt-3 max-h-72 overflow-auto rounded-lg bg-side p-2.5 text-[11px] leading-[1.45] text-ink">{head}</pre>
+      <div className="flex flex-wrap items-center gap-2 px-3 py-2.5">
+        <Button size="sm" icon={<Download className="size-3.5" />} onClick={() => onDownload(current, files[current])}>
+          Download {current}
+        </Button>
+        {more > 0 && <span className="text-[11.5px] text-muted">The first {SHOWN_LINES} lines; {many(more)} more are in the file.</span>}
+      </div>
+    </div>
+  );
+}
+
+function RunIt({ placed }: { placed: Placed }) {
+  const [copied, setCopied] = useState(false);
+  const script = placed.built.files["relax.sh"] ?? "";
+  const commands = script
+    .split("\n")
+    .filter((line) => line.startsWith("gmx "))
+    .join("\n");
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(commands);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    } catch (error) {
+      // a browser that keeps the clipboard shut: the commands stay on the page to be selected by hand
+      console.warn("the commands could not be copied:", error);
+    }
+  };
+  return (
+    <div className="px-4 py-3 text-[12.5px] leading-relaxed">
+      {placed.built.open.length > 0 ? (
+        <>
+          <p className="flex items-start gap-2 font-medium text-warn">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+            topol.top is not complete yet. GROMACS will ask for:
+          </p>
+          <ul className="mt-1.5 list-disc space-y-1 pl-9 text-muted">
+            {placed.built.open.map((sentence) => (
+              <li key={sentence}>{sentence}</li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="flex items-start gap-2 text-ink">
+          <CircleCheck className="mt-0.5 size-4 shrink-0 text-accent" />
+          topol.top names a topology for every molecule.
+        </p>
+      )}
+      <p className="mt-3 text-muted">Then, in the folder you downloaded, minimize and run 20 ps at {placed.temperature} K. relax.sh holds the same four lines.</p>
+      <pre className="mt-2 overflow-x-auto rounded-lg bg-side p-2.5 text-[11.5px] leading-[1.5] text-ink">{commands}</pre>
+      <button type="button" onClick={() => void copy()} className={cx("mt-2 inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-2.5 text-[12.5px] text-ink hover:bg-raised", FOCUS)}>
+        {copied ? <Check className="size-3.5 text-accent" /> : <Copy className="size-3.5" />} {copied ? "Copied" : "Copy the commands"}
+      </button>
+    </div>
+  );
+}
+
+export function Back({
+  job,
+  dark,
+  isHeld,
+  onChoose,
+  onDownload,
+}: {
+  job: BackJob;
+  dark: boolean;
+  isHeld: boolean;
+  onChoose: () => void;
+  onDownload: (name: string, data: BlobPart, type?: string) => void;
+}) {
+  const { overview, placed, scene } = job;
+  const lines = useMemo(() => (placed ? checkLines(placed.built.report) : []), [placed]);
+  const wrong = lines.filter((line) => !line.ok).length;
+  const isPlacing = job.progress !== null;
+  const canPlace = !!overview && overview.known > 0 && !job.isLooking && !isPlacing;
+  const stem = (overview?.beads?.file ?? "atoms").replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32) || "atoms";
+
+  const everything = () => {
+    if (!placed) return;
+    onDownload(`${stem}_all_atoms.zip`, zip(Object.entries(placed.built.files).map(([name, text]) => ({ name: `${stem}_all_atoms/${name}`, text }))) as BlobPart, "application/zip");
+  };
+
+  if (!job.files.length)
+    return (
+      <div className="mx-auto w-full max-w-[760px] px-5 py-10 sm:py-14">
+        <h1 className="text-[30px] font-semibold leading-tight text-ink sm:text-[38px]">Drop your beads, get the atoms back</h1>
+        <p className="mt-3 max-w-[600px] text-[15px] leading-relaxed text-muted">
+          Barback puts the atoms back on every bead of a Martini system, checks what it made for flipped centres, bonds through rings and atoms on top of each other, and writes the folder GROMACS needs.
+        </p>
+        <div className="mt-8">
+          <DropZone size="large" title="Drop your files here" hint={READS} isHeld={isHeld} busy={job.isLooking} onChoose={onChoose} />
+        </div>
+        {job.error && (
+          <p role="alert" className="mt-4 rounded-lg border border-warn/40 bg-warn/10 px-4 py-2.5 text-[13px] text-warn">
+            {job.error}
+          </p>
+        )}
+
+        <h2 className="mt-10 text-[13px] font-semibold text-ink">Or watch it work on one of these</h2>
+        <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+          {BACK_EXAMPLES.map((example) => (
+            <li key={example.key}>
+              <button
+                type="button"
+                disabled={job.fetching !== null}
+                onClick={() => void job.open(example)}
+                className={cx("w-full rounded-lg border border-line bg-paper px-3 py-2.5 text-left hover:bg-raised disabled:opacity-40", FOCUS)}
+              >
+                <span className="block text-[13.5px] text-ink">{job.fetching === example.key ? "Opening\u2026" : example.name}</span>
+                <span className="block text-[12px] text-muted">{example.what}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+
+        <h2 className="mt-10 text-[13px] font-semibold text-ink">What to bring</h2>
+        <dl className="mt-2 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+          {BRING.map(([what, says]) => (
+            <div key={what}>
+              <dt className="text-[13px] font-medium text-ink">{what}</dt>
+              <dd className="mt-0.5 text-[12.5px] leading-relaxed text-muted">{says}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    );
+
+  return (
+    <div className="mx-auto w-full min-w-0 max-w-[1560px] px-4 py-4 xl:px-5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h1 className="text-[20px] font-semibold text-ink">Beads to atoms</h1>
+        {overview?.beads && <span className="text-[13px] text-muted">{overview.beads.file}</span>}
+        <span className="flex-1" />
+        <Button size="sm" variant="quiet" onClick={job.clear}>
+          Start over
+        </Button>
+        {/* the span carries the reason: a disabled button takes no pointer events */}
+        <span title={placed ? undefined : "Place the atoms first."}>
+          <Button size="sm" variant="primary" icon={<Download className="size-3.5" />} onClick={everything} disabled={!placed}>
+            Download the folder
+          </Button>
+        </span>
+      </div>
+
+      <div className="mt-3 grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_minmax(260px,340px)] lg:items-start">
+        <FileChips job={job} />
+        <DropZone size="strip" title="Add files" hint="Drop them anywhere on this page, or click here." isHeld={isHeld} busy={job.isLooking} onChoose={onChoose} />
+      </div>
+
+      {job.error && (
+        <p role="alert" className="mt-3 flex items-start gap-2 rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-[12.5px] text-warn">
+          <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+          {job.error}
+        </p>
+      )}
+
+      <div className="mt-4 flex min-w-0 flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_380px] xl:items-start 2xl:grid-cols-[minmax(0,1fr)_420px]">
+        <div className="contents xl:block xl:min-w-0 xl:space-y-4">
+          {placed && (
+            <section className="order-3 rounded-xl border border-line bg-paper px-4 py-3.5 xl:order-none" aria-live="polite">
+              <p className="text-[22px] font-semibold leading-tight text-ink sm:text-[26px]">
+                <span className="nums">{many(overview?.known ?? 0)}</span> beads became <span className="nums">{many(placed.built.atoms)}</span> atoms
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12.5px] text-muted">
+                {wrong === 0 ? <Pill tone="accent">all {lines.length} checks are fine</Pill> : <Pill tone="warn">{wrong === 1 ? "1 check needs" : `${wrong} checks need`} a look</Pill>}
+                {placed.built.left > 0 && <Pill tone="warn">{counted(placed.built.left, "bead")} left without atoms</Pill>}
+                <span>
+                  placed in {placed.ms < 1000 ? `${placed.ms} ms` : `${(placed.ms / 1000).toFixed(1)} s`}, named for {TARGETS[placed.target].label}, {placed.temperature} K{placed.seed > 1 ? `, start ${placed.seed}` : ""}
+                </span>
+              </div>
+            </section>
+          )}
+
+          {scene && (
+            <Panel className="order-4 overflow-hidden xl:order-none">
+              <SceneView scene={scene} dark={dark} />
+            </Panel>
+          )}
+
+          {placed && (
+            <Panel title="Is it fit to simulate?" className="order-5 xl:order-none">
+              <CheckRows lines={lines} />
+            </Panel>
+          )}
+
+          {placed && (
+            <Panel title="Run it in GROMACS" className="order-7 xl:order-none">
+              <RunIt placed={placed} />
+            </Panel>
+          )}
+        </div>
+
+        <div className="contents xl:block xl:min-w-0 xl:space-y-4">
+          <Panel title="What Barback read" className="order-1 xl:order-none">
+            {overview ? <Inputs overview={overview} /> : <p className="px-4 py-3 text-[12.5px] text-muted">{job.isLooking ? "Reading the files\u2026" : "Nothing was read."}</p>}
+          </Panel>
+
+          <Panel title={placed ? "Place them again" : "Place the atoms"} className="order-2 xl:order-none">
+            <div className="space-y-3 px-4 py-3 text-[12.5px]">
+              <label className="block">
+                <span className="text-muted">Force field the names are for</span>
+                <select value={job.target} onChange={(e) => job.setTarget(e.target.value as Target)} disabled={isPlacing} className={cx("mt-1 block h-9 w-full rounded-lg border border-line bg-paper px-2 text-[13px] text-ink", FOCUS)}>
+                  {(Object.keys(TARGETS) as Target[]).map((key) => (
+                    <option key={key} value={key}>
+                      {TARGETS[key].label}
+                    </option>
+                  ))}
+                </select>
+                <span className="mt-1 block text-[11.5px] leading-snug text-muted">{TARGETS[job.target].says}</span>
+              </label>
+              <label className="block">
+                <span className="text-muted">Temperature of the first short run, in K</span>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min={1}
+                  max={1999}
+                  step={1}
+                  value={job.temperature}
+                  disabled={isPlacing}
+                  onChange={(e) => {
+                    const kelvin = Number(e.target.value);
+                    if (kelvin > 0 && kelvin < 2000) job.setTemperature(kelvin);
+                  }}
+                  className={cx("nums mt-1 block h-9 w-28 rounded-lg border border-line bg-paper px-2 text-[13px] text-ink", FOCUS)}
+                />
+              </label>
+
+              {isPlacing ? (
+                <div role="status" aria-live="polite">
+                  <div className="flex items-baseline justify-between text-ink">
+                    <span>Placing {many(overview?.atoms ?? 0)} atoms…</span>
+                    <span className="nums">{Math.round(100 * (job.progress ?? 0))}%</span>
+                  </div>
+                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-raised">
+                    <div className="h-full rounded-full bg-accent transition-[width] duration-150" style={{ width: `${Math.round(100 * (job.progress ?? 0))}%` }} />
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button variant="primary" onClick={job.place} disabled={!canPlace}>
+                    {placed ? "Place again" : overview && overview.known > 0 ? `Place ${many(overview.atoms)} atoms` : "Place the atoms"}
+                  </Button>
+                  {placed && (
+                    <Button icon={<Shuffle className="size-3.5" />} onClick={job.another} disabled={!canPlace} title="Starts the atoms from other places inside their beads. Worth a try when a check needs a look.">
+                      Another start
+                    </Button>
+                  )}
+                </div>
+              )}
+              {!placed && !isPlacing && overview && overview.known > 0 && overview.left > 0 && <p className="text-[11.5px] leading-snug text-muted">The beads nobody knows are left out of atoms.gro and of topol.top.</p>}
+            </div>
+          </Panel>
+
+          {placed && (
+            <Panel title="The folder" className="order-6 xl:order-none">
+              <Written files={placed.built.files} onDownload={onDownload} />
+            </Panel>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

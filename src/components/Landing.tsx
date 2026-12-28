@@ -1,5 +1,5 @@
 /** The first screen: a place to drop a file, with four molecules to try. */
-import { Upload } from "lucide-react";
+import { DropZone } from "./DropZone";
 import { Logo } from "./Sidebar";
 import { cx, FOCUS } from "./ui";
 
@@ -16,7 +16,7 @@ export const EXAMPLES: ExampleFile[] = [
   { file: "ENAPH.pdb", name: "1-ethylnaphthalene", what: "two fused rings" },
 ];
 
-export function Landing({ onOpenFiles, onExample, busy, error }: { onOpenFiles: () => void; onExample: (file: string) => void; busy: boolean; error: string | null }) {
+export function Landing({ onOpenFiles, onExample, onBack, busy, isHeld, error }: { onOpenFiles: () => void; onExample: (file: string) => void; onBack: () => void; busy: boolean; isHeld: boolean; error: string | null }) {
   return (
     <div className="mx-auto w-full max-w-[720px] px-5 py-12 sm:py-16">
       <Logo className="size-10 text-accent" />
@@ -26,15 +26,9 @@ export function Landing({ onOpenFiles, onExample, busy, error }: { onOpenFiles: 
         run it. Molecules that already have a published Martini 3 model are recognised and used as they are.
       </p>
 
-      <button
-        type="button"
-        onClick={onOpenFiles}
-        className={cx("mt-8 w-full rounded-xl border border-dashed border-line bg-side px-6 py-12 text-center transition-colors hover:border-accent hover:bg-raised", FOCUS)}
-      >
-        <Upload className="mx-auto size-6 text-accent" />
-        <span className="mt-3 block text-[16px] font-semibold text-ink">{busy ? "Reading the file\u2026" : "Drop a structure file here"}</span>
-        <span className="mt-1 block text-[13px] text-muted">PDB, GRO, ITP, SDF, MOL2 or XYZ — or click to choose one</span>
-      </button>
+      <div className="mt-8">
+        <DropZone size="large" title="Drop a structure file here" hint="A molecule with all its atoms: PDB, GRO, ITP, SDF, MOL2 or XYZ" isHeld={isHeld} busy={busy} onChoose={onOpenFiles} />
+      </div>
 
       {error && (
         <p role="alert" className="mt-4 rounded-lg border border-warn/40 bg-warn/10 px-4 py-2.5 text-[13px] text-warn">
@@ -53,6 +47,13 @@ export function Landing({ onOpenFiles, onExample, busy, error }: { onOpenFiles: 
           </li>
         ))}
       </ul>
+
+      <p className="mt-10 text-[13px] text-muted">
+        Beads already, and the atoms are what you need?{" "}
+        <button type="button" onClick={onBack} className={cx("text-accent underline underline-offset-2", FOCUS)}>
+          Put the atoms back on a Martini system
+        </button>
+      </p>
     </div>
   );
 }
