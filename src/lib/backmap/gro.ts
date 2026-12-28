@@ -35,6 +35,10 @@ export function readGro(text: string): Structure {
 }
 
 export function writeGro({ title, atoms, positions, box }: Structure): string {
+  // A position that is no number would be written as "NaN" and read by nobody: nothing of the kind leaves
+  for (let i = 0; i < positions.length; i++)
+    if (!Number.isFinite(positions[i])) throw new Error(`Atom ${Math.floor(i / 3) + 1} (${atoms[Math.floor(i / 3)]?.name ?? "without a name"}) has no position: ${positions[i]}. Nothing was written.`);
+  if (positions.length !== 3 * atoms.length) throw new Error(`${atoms.length} atoms need ${3 * atoms.length} numbers for their positions, not ${positions.length}.`);
   const right = (text: string | number, width: number) => String(text).slice(0, width).padStart(width);
   const lines = atoms.map(({ name, residue, residueNumber }, i) => `${right(residueNumber % 100000, 5)}${residue.slice(0, 5).padEnd(5)}${right(name, 5)}${right((i + 1) % 100000, 5)}${[0, 1, 2].map((axis) => positions[3 * i + axis].toFixed(3).padStart(8)).join("")}`);
   return `${title.replace(/\s*\n\s*/g, " ")}\n${String(atoms.length).padStart(5)}\n${lines.join("\n")}\n${box.map((side) => side.toFixed(5).padStart(10)).join("")}\n`;

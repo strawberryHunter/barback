@@ -1,6 +1,7 @@
 /**
- * Barback as an MCP server, so an assistant can map a molecule to Martini 3 beads while it works.
- * It reads what it is given, answers from the same engine as the page, and writes nothing anywhere.
+ * Barback as an MCP server, so an assistant can map a molecule to Martini 3 beads, and put the atoms back on a system
+ * of beads, while it works. It reads what it is given and answers from the same engine as the page. It writes files
+ * only into a folder it is told to write to.
  */
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
@@ -11,6 +12,8 @@ import { keyOf, library, SOURCES } from "../lib/library";
 import { examplesOf, type Example } from "../lib/examples";
 import { explainType } from "../lib/guide";
 import { typedBeads, type TypedBead } from "../lib/typing";
+import { TARGETS, type Target } from "../lib/backmap/job";
+import { gather, lookAt, placeOn, type Outcome } from "./back";
 import { summarize } from "./summary";
 
 let typed: TypedBead[] | null = null;
@@ -36,8 +39,61 @@ const INPUT = {
   predict: z.boolean().optional().describe("work the mapping out even when the molecule already has a published model, to see what the method would say"),
 };
 
+const BACK_INPUT = {
+  files: z
+    .array(z.object({ name: z.string().describe("the name of the file alone, such as system.gro: it says which format to read"), text: z.string().describe("the contents of the file") }))
+    .optional()
+    .describe("files handed over as text: the .gro of the beads, and for each molecule a structure with all atoms (.pdb, .gro, .mol2, .sdf), its .map and, if there is one, its .itp"),
+  paths: z.array(z.string()).optional().describe("paths of files to read, instead of or besides files"),
+  target: z
+    .enum(Object.keys(TARGETS) as [Target, ...Target[]])
+    .optional()
+    .describe("how water and ions are called and the cut-offs of the first run: charmm (CHARMM36 for GROMACS, the default), charmm-gui or amber"),
+};
+
+/** The answer of the way back for an assistant: the account a terminal gets, then the same as one JSON object. */
+const answerOf = ({ text, result }: Outcome) => [
+  { type: "text" as const, text },
+  { type: "text" as const, text: JSON.stringify(result, null, 1) },
+];
+
 export function createServer(version: string): McpServer {
-  const server = new McpServer({ name: "barback", version }, { instructions: "Maps an atomistic molecule to a Martini 3 coarse-grained model: which atoms become which bead, what type each bead is, and the files to run it." });
+  const server = new McpServer(
+    { name: "barback", version },
+    { instructions: "Maps an atomistic molecule to a Martini 3 coarse-grained model: which atoms become which bead, what type each bead is, and the files to run it. Also the way back: puts the atoms on a whole system of Martini beads, checks them, and writes the files for GROMACS." },
+  );
+
+  server.registerTool(
+    "check_backmap_files",
+    {
+      title: "Look at the files for the way back",
+      description:
+        "Reads a Martini bead structure and the molecules that go with it and says, without placing anything, whether the atoms can be put back: what each file was read as, which molecules were found, which beads nobody gave a structure for, which files gave trouble. The verdict is ok, look or nothing.",
+      inputSchema: BACK_INPUT,
+    },
+    async (args) => ({ content: answerOf(lookAt(gather(args.paths ?? [], args.files ?? []), args.target ?? "charmm")) }),
+  );
+
+  server.registerTool(
+    "backmap_to_atoms",
+    {
+      title: "Put the atoms back on Martini beads",
+      description:
+        "Places the atoms of a whole coarse-grained system on its beads and checks them: distance to the beads, bond lengths, handedness, cis and trans, bonds through rings, atoms on top of each other (lengths in nm). Returns the account and the verdict (ok, look or nothing); with out it writes atoms.gro, topol.top, em.mdp, relax.mdp, relax.sh and report.txt into that folder.",
+      inputSchema: {
+        ...BACK_INPUT,
+        temperature: z.number().gt(0).lt(2000).optional().describe("temperature of the short first run that relax.mdp describes, in K (default 300)"),
+        seed: z.number().int().min(0).optional().describe("a whole number; another one gives another start for the atoms (default 1)"),
+        out: z.string().optional().describe("a folder to write the files into; without it nothing is written"),
+        include_files: z.boolean().optional().describe("also return the text of every file that was made; atoms.gro is as long as the system has atoms"),
+      },
+    },
+    async (args) => {
+      const outcome = placeOn(gather(args.paths ?? [], args.files ?? []), { target: args.target ?? "charmm", temperature: args.temperature ?? 300, seed: args.seed ?? 1 }, args.out ?? "");
+      const written = args.include_files ? Object.entries(outcome.files).map(([name, text]) => ({ type: "text" as const, text: `=== ${name} ===\n${text}` })) : [];
+      return { content: [...answerOf(outcome), ...written] };
+    },
+  );
 
   server.registerTool(
     "map_to_martini",
