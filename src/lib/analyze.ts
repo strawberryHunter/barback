@@ -43,7 +43,7 @@ export interface BeadDetail {
    * the types that fit, the best first: `part` is the mean of what the similar published beads and the network say. For
    * a published model it is what the beads of the other published molecules say: the network has learned from this one.
    */
-  votes: { type: string; part: number; bySimilar: number; byNetwork: number | null; evidence: Evidence[] }[];
+  votes: { type: string; part: number; bySimilar: number; byNetwork: number | null; votesCount: boolean; evidence: Evidence[] }[];
 }
 
 /** One way to cut the molecule into beads, with the type each bead would get. */
@@ -260,6 +260,7 @@ function resultOf(m: InputMolecule, atoms: readonly RawAtom[], base: string, eng
       part: v.part,
       bySimilar: v.bySimilar ?? v.part,
       byNetwork: v.byNetwork ?? null,
+      votesCount: v.votesCount ?? true,
       evidence: [...new Map(v.beads.slice(0, 60).map(([index, similarity]) => [engine.typed[index].twin, similarity]))].slice(0, 4).map(([index, similarity]) => {
         const { molecule, atoms } = engine.typed[index];
         const source = engine.molecules[molecule];

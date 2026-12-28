@@ -4,6 +4,7 @@ import { Beads } from "./components/Beads";
 import { Checks } from "./components/Checks";
 import { FileViewer } from "./components/Files";
 import { Guide } from "./components/Guide";
+import { Models } from "./components/Models";
 import { Landing } from "./components/Landing";
 import { Sidebar, type OpenFile } from "./components/Sidebar";
 import { MoleculeThumb, Structure } from "./components/Structure";
@@ -51,7 +52,7 @@ export default function App() {
   const { mode, setMode, dark } = useTheme();
   const [opened, setOpened] = useState<Opened[]>([]);
   const [active, setActive] = useState<{ file: number; molecule: number } | null>(null);
-  const [view, setView] = useState<"molecule" | "guide">("molecule");
+  const [view, setView] = useState<"molecule" | "guide" | "models">("molecule");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [filming, setFilming] = useState<number | null>(null);
@@ -291,6 +292,12 @@ export default function App() {
             <h1 className="text-[22px] font-semibold text-ink">Bead types</h1>
             <p className="mb-4 mt-1 text-[13px] text-muted">What each Martini 3 type stands for, and which published beads have it.</p>
             <Guide counts={catalogue.counts} dark={dark} beads={molecule ? molecule.beads.map((b, k) => ({ type: b.type, name: beadName(b, k, molecule.chem) })) : []} />
+          </main>
+        ) : view === "models" ? (
+          <main className="mx-auto w-full max-w-[900px] px-5 py-6">
+            <h1 className="text-[22px] font-semibold text-ink">Models and data</h1>
+            <p className="mb-4 mt-1 text-[13px] text-muted">What Barback learned from, which trained models run in this page, and how each one tests.</p>
+            <Models />
           </main>
         ) : !current || !molecule ? (
           <main>

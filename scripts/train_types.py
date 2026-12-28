@@ -4,6 +4,7 @@ Trains the graph neural network that names bead types (src/lib/typenet.ts) on th
 
   npx vite-node scripts/export_beads.ts -- beads.json
   python scripts/train_types.py beads.json --out src/data/typenet.json                 the network that ships
+  python scripts/train_types.py beads.json --out typenet.json --checkpoint typenet.pt  and its exact weights, to keep
   python scripts/train_types.py beads.json --folds random --out nets                   one file per fold for benchmark.ts:
   python scripts/train_types.py beads.json --folds similar --out nets                  nets/random-0.json ... nets/similar-9.json
 
@@ -166,6 +167,30 @@ def answers(net, beads, data, types):
     return torch.cat(out).numpy()
 
 
+def checkpoint(path, net, data, types, beads):
+    """Keeps the exact weights (torch.save), before `write` puts them on 255 steps: to train further from, or to write
+    another file form. `restore` reads it back."""
+    torch.save({"weights": {name: tensor.detach().clone() for name, tensor in net.p.items()},
+                "settings": {"hidden": HIDDEN, "layers": LAYERS, "networks": NETWORKS, "epochs": EPOCHS, "batch": BATCH, "rate": RATE, "decay": DECAY, "dropout": DROPOUT, "smoothing": SMOOTHING},
+                "types": types.names, "atomFeatures": data["atomFeatures"], "bondKinds": data["bondKinds"], "extra": len(data["extra"]),
+                "trained": {"beads": len(beads), "molecules": len({b["molecule"] for b in beads})}}, path)
+    return Path(path).stat().st_size / 1024
+
+
+def restore(path):
+    """The networks of a checkpoint and the types they name. Fails when the file was trained with other sizes."""
+    kept = torch.load(path, weights_only=True)
+    sizes = kept["settings"]
+    if (sizes["hidden"], sizes["layers"], sizes["networks"]) != (HIDDEN, LAYERS, NETWORKS):
+        raise ValueError(f"{path} holds {sizes['networks']} networks of {sizes['layers']} layers of {sizes['hidden']}, this script builds {NETWORKS} of {LAYERS} of {HIDDEN}")
+    types = Types(kept["types"])
+    net = Networks(len(kept["atomFeatures"]), len(kept["bondKinds"]), kept["extra"], types)
+    with torch.no_grad():
+        for name, tensor in kept["weights"].items():
+            net.p[name].copy_(tensor)
+    return net.eval(), types, kept
+
+
 def write(path, net, data, types, beads):
     file = {"atomFeatures": data["atomFeatures"], "hidden": HIDDEN, "layers": LAYERS, "types": types.names, "parts": types.parts, "networks": rounded(net),
             "trained": {"beads": len(beads), "molecules": len({b["molecule"] for b in beads})}}
@@ -180,6 +205,7 @@ def main():
     ap.add_argument("--folds", choices=["random", "similar"], help="train without each fold in turn instead")
     ap.add_argument("--only", help="only these folds, for example 0,1,2")
     ap.add_argument("--check", help="also write a few beads with the answers of the network, for src/lib/typenet.test.ts")
+    ap.add_argument("--checkpoint", help="also keep the exact weights of the network that ships in this file (.pt)")
     ap.add_argument("--threads", type=int, default=2)
     a = ap.parse_args()
     torch.set_num_threads(a.threads)
@@ -189,6 +215,8 @@ def main():
     started = time.time()
     if not a.folds:
         net = train(beads, data, types, 1)
+        if a.checkpoint:
+            print(f"{a.checkpoint}: {checkpoint(a.checkpoint, net, data, types, beads):.0f} kB, the exact weights")
         size = write(a.out, net, data, types, beads)
         right = np.mean([types.names[k] == b["type"] for k, b in zip(answers(net, beads, data, types).argmax(1), beads)])
         print(f"{a.out}: {size:.0f} kB, trained on {len(beads)} beads, names {100 * right:.1f} % of them as published, {time.time() - started:.0f} s")

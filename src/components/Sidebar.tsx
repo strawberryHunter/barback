@@ -1,5 +1,5 @@
-/** The left side: what is open, the bead type guide, and the published models to search. */
-import { BookOpen, Github, Monitor, Moon, Search, Sun, Upload, X } from "lucide-react";
+/** The left side: what is open, the bead type guide, the account of models and data, and the published models to search. */
+import { BookOpen, Github, Layers, Monitor, Moon, Search, Sun, Upload, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { MoleculeResult } from "../lib/analyze";
 import type { CatalogueEntry, SourceKey } from "../lib/library";
@@ -50,8 +50,8 @@ export function Sidebar({
   onOpenFiles: () => void;
   onPick: (file: number, molecule: number) => void;
   onClose: (file: number) => void;
-  view: "molecule" | "guide";
-  onView: (view: "molecule" | "guide") => void;
+  view: "molecule" | "guide" | "models";
+  onView: (view: "molecule" | "guide" | "models") => void;
   models: CatalogueEntry[];
   onModel: (key: string) => void;
   theme: ThemeMode;
@@ -115,6 +115,9 @@ export function Sidebar({
       <div className="mt-4 px-3">
         <button type="button" onClick={() => onView("guide")} className={cx("flex w-full items-center gap-2 rounded-lg border px-2 py-2 text-[13px]", FOCUS, view === "guide" ? "border-accent/50 bg-paper text-ink" : "border-transparent text-muted hover:bg-raised hover:text-ink")}>
           <BookOpen className="size-3.5" /> Bead types
+        </button>
+        <button type="button" onClick={() => onView("models")} className={cx("mt-1 flex w-full items-center gap-2 rounded-lg border px-2 py-2 text-[13px]", FOCUS, view === "models" ? "border-accent/50 bg-paper text-ink" : "border-transparent text-muted hover:bg-raised hover:text-ink")}>
+          <Layers className="size-3.5" /> Models and data
         </button>
       </div>
 

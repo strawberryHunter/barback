@@ -1,0 +1,110 @@
+import { describe, expect, it } from "vitest";
+import { gather, OTHER_DATA, type Shipped } from "./provenance";
+
+/** A library of three molecules from two sources, with made-up test results. */
+function small(): Shipped {
+  const source = (title: string) => ({ title, url: `https://example.org/${title}`, commit: "0123456789abcdef", licence: "Apache-2.0", cite: "A. Author, 2026" });
+  const row = (value: number) => ({ "same type, %": value });
+  return {
+    library: { sources: { sm: source("small"), met: source("metabolome") }, molecules: [
+        { src: "sm", beads: [["TN1", [0, 1]], ["TC5", [2, 3]]] },
+        // the second bead has no atoms of its own: a site placed from other beads, which is not counted
+        { src: "sm", beads: [["C1", [0, 1, 2, 3]], ["TC5", [], { v: 1 }]] },
+        { src: "met", beads: [["P2", [0, 1]], ["SP1", [2, 3, 4]], ["Q5", [5]]] },
+      ],
+    },
+    typenet: { hidden: 48, layers: 4, networks: [0, 0, 0], types: ["C1", "P2"], trained: { beads: 6, molecules: 3 } },
+    weights: { molecules: 3, features: { ring: 1.5, hetero: -0.5 } },
+    logp: { trained: 1, loo: { rmse: 3.68, r2: 0.899 } },
+    benchmark: {
+      random: { "the same, by the votes alone, %": 87.4, "the same, by the network alone, %": 87.8, "same type for the published atoms, %": 88.3, "same mapping, % of molecules": 69.3 },
+      similar: { "the same, by the votes alone, %": 72.8, "the same, by the network alone, %": 77.9, "same type for the published atoms, %": 78.1, "same mapping, % of molecules": 45.6 },
+      external: { "the same, by the votes alone, %": 66, "the same, by the network alone, %": 69.8, "same type for the published atoms, %": 70.4, "same mapping, % of molecules": 59.3 },
+    },
+    comparison: {
+      beads: 6,
+      molecules: 3,
+      types: 2,
+      folds: {
+        // an older file also copied the shipped answers in: such a row is not read, the benchmark is
+        random: { "random forest": row(87.8), "random forest, 50 % of the training molecules": row(84.3), "graph neural network (ships)": row(1) },
+        similar: { "random forest": row(80.5), "random forest, 50 % of the training molecules": row(74.2), "graph neural network (ships)": row(1) },
+        external: { "random forest": row(61.3) },
+      },
+      "external beads": { asked: 547 },
+    },
+    kB: { library: 187, typenet: 397, weights: 4, logp: 30 },
+  };
+}
+
+describe("gather", () => {
+  it("counts the molecules and beads of every source of the library", () => {
+    const data = gather(small()).data;
+    expect(data.slice(0, 2).map((d) => [d.name, d.holds, d.state, d.commit])).toEqual([
+      ["small", "2 small molecules (3 beads)", "in the models", "0123456"],
+      ["metabolome", "1 metabolites (3 beads)", "in the models", "0123456"],
+    ]);
+    expect(data[0].use).toBe("Read into the library of published models; the mapping weights and the type network learned from it.");
+    expect(data[1].use).toContain("The partition estimate is fitted on its simulated transfer free energies.");
+    expect(data.slice(2)).toEqual(OTHER_DATA);
+  });
+
+  it("says for every trained model what it was trained on and how it tests", () => {
+    const models = gather(small()).models;
+    expect(models.map((m) => m.file)).toEqual(["src/data/library.json", "src/data/weights.json", "src/data/typenet.json", "src/data/logp.json"]);
+    expect(models[0].trainedOn).toBe("3 published models, 6 beads");
+    expect(models[1].kind).toContain("2 weights");
+    expect(models[1].tested).toContain("69.3 % of molecules in random folds, 45.6 % when similar molecules are left out, 59.3 % on the other data set");
+    expect(models[2].kind).toBe("graph neural network, 3 networks of 4 layers of 48, 2 types");
+    expect(models[2].tested).toContain("87.8 % of beads as published in random folds, 77.9 %");
+    expect(models[3].tested).toContain("3.7 kJ/mol");
+  });
+
+  it("orders the compared models by the test that leaves similar molecules out, and leaves the learning curve out", () => {
+    const { rows, otherBeads } = gather(small()).comparison;
+    expect(rows).toEqual([
+      { model: "random forest", ships: false, random: 87.8, similar: 80.5, other: 61.3 },
+      { model: "votes and network together", ships: true, random: 88.3, similar: 78.1, other: 70.4 },
+      { model: "graph neural network", ships: true, random: 87.8, similar: 77.9, other: 69.8 },
+      { model: "votes of similar published beads", ships: true, random: 87.4, similar: 72.8, other: 66 },
+    ]);
+    expect(otherBeads).toBe(547);
+  });
+
+  it("gives no number for the other data set when it was not asked", () => {
+    const shipped = small();
+    delete shipped.comparison.folds.external;
+    delete shipped.comparison["external beads"];
+    const { rows, otherBeads } = gather(shipped).comparison;
+    expect(rows.map((r) => r.other)).toEqual([null, null, null, null]);
+    expect(otherBeads).toBeNull();
+  });
+
+  it("refuses a library whose molecule comes from a source it does not describe", () => {
+    const shipped = small();
+    shipped.library.molecules.push({ src: "lip", beads: [["C1", [0]]] });
+    expect(() => gather(shipped)).toThrow(/comes from "lip"/);
+  });
+
+  it("refuses a benchmark that lacks one of the answers of the page", () => {
+    const shipped = small();
+    delete shipped.benchmark.similar["the same, by the network alone, %"];
+    expect(() => gather(shipped)).toThrow(/the similar benchmark has no "the same, by the network alone, %"/);
+  });
+
+  it("refuses a comparison that lacks a model in one test", () => {
+    const shipped = small();
+    delete shipped.comparison.folds.similar["random forest"];
+    expect(() => gather(shipped)).toThrow(/no "same type, %" for "random forest" in the similar test/);
+  });
+});
+
+describe("the data that is in no model", () => {
+  it("never claims to be in the models, and says for each set what is done with it", () => {
+    for (const d of OTHER_DATA) {
+      expect(d.state).not.toBe("in the models");
+      expect(d.use.length).toBeGreaterThan(40);
+      expect(d.url).toMatch(/^https:\/\/github\.com\//);
+    }
+  });
+});

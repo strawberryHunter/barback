@@ -1,0 +1,199 @@
+{
+ "models": [
+  {
+   "name": "Library of published models",
+   "decides": "Whether your molecule already has a published model, and which published beads look like yours.",
+   "kind": "look-up by graph, and votes of the most similar beads",
+   "trainedOn": "345 published models, 1932 beads",
+   "file": "src/data/library.json",
+   "kB": 187,
+   "tested": "Votes alone name 87.4 % of beads as published in random folds, 72.8 % when similar molecules are left out, 66 % on the other data set.",
+   "script": "scripts/build_library.py"
+  },
+  {
+   "name": "Mapping weights",
+   "decides": "Which atoms go together into one bead.",
+   "kind": "log-linear scoring of every way to cover the molecule, 90 weights",
+   "trainedOn": "342 published models",
+   "file": "src/data/weights.json",
+   "kB": 4,
+   "tested": "The same mapping as published for 69.3 % of molecules in random folds, 45.6 % when similar molecules are left out, 59.3 % on the other data set.",
+   "script": "scripts/train_mapping.ts"
+  },
+  {
+   "name": "Type network",
+   "decides": "The Martini 3 type of each bead.",
+   "kind": "graph neural network, 3 networks of 4 layers of 48, 101 types",
+   "trainedOn": "1932 beads of 345 published models",
+   "file": "src/data/typenet.json",
+   "kB": 397,
+   "tested": "Names 87.8 % of beads as published in random folds, 77.9 % when similar molecules are left out, 69.8 % on the other data set.",
+   "script": "scripts/train_types.py"
+  },
+  {
+   "name": "Partition estimate",
+   "decides": "The octanol–water transfer free energy that the bead types of a model stand for, before any simulation.",
+   "kind": "ridge regression on counts of bead types",
+   "trainedOn": "178 metabolite models with simulated transfer free energies",
+   "file": "src/data/logp.json",
+   "kB": 30,
+   "tested": "Leaving one molecule out: off by 3.7 kJ/mol (root mean square), R² 0.90.",
+   "script": "scripts/fit_logp.ts"
+  }
+ ],
+ "data": [
+  {
+   "name": "Martini 3 small-molecule database",
+   "url": "https://github.com/Martini-Force-Field-Initiative/M3-Small-Molecules",
+   "licence": "Apache-2.0",
+   "commit": "9a630c1",
+   "cite": "R. Alessandri et al., Adv. Theory Simul. 2022, 5, 2100391",
+   "holds": "90 small molecules (350 beads)",
+   "state": "in the models",
+   "use": "Read into the library of published models; the mapping weights and the type network learned from it."
+  },
+  {
+   "name": "Martini 3 Metabolome",
+   "url": "https://github.com/Martini-Force-Field-Initiative/M3-Metabolome",
+   "licence": "Apache-2.0",
+   "commit": "b970fd1",
+   "cite": "C. Brasnett et al., J. Chem. Theory Comput. 2026, 22, 5858",
+   "holds": "178 metabolites (1337 beads)",
+   "state": "in the models",
+   "use": "Read into the library of published models; the mapping weights and the type network learned from it. The partition estimate is fitted on its simulated transfer free energies."
+  },
+  {
+   "name": "Martini 3 solvents (martini_v3.0.0_solvents_v1.itp)",
+   "url": "https://github.com/marrink-lab/martini-forcefields",
+   "licence": "Apache-2.0",
+   "commit": "784591e",
+   "cite": "P. C. T. Souza et al., Nat. Methods 2021, 18, 382",
+   "holds": "52 solvents (88 beads)",
+   "state": "in the models",
+   "use": "Read into the library of published models; the mapping weights and the type network learned from it."
+  },
+  {
+   "name": "Martini 3 ionizable lipids",
+   "url": "https://github.com/Martini-Force-Field-Initiative/M3_Ionizable_Lipids",
+   "licence": "Apache-2.0",
+   "commit": "eae5060",
+   "cite": "L. R. Kjølbye et al., J. Chem. Theory Comput. 2026, 22, 1069",
+   "holds": "25 ionizable-lipid fragments (157 beads)",
+   "state": "in the models",
+   "use": "Read into the library of published models; the mapping weights and the type network learned from it."
+  },
+  {
+   "name": "M3-Bible",
+   "url": "https://github.com/Martini-Force-Field-Initiative/M3-Bible",
+   "licence": "none stated",
+   "commit": "b9f55f2",
+   "holds": "333 molecules with bead types, 172 of them not in the library (547 beads)",
+   "state": "test only",
+   "use": "It has no licence, so nothing of it ships and nothing is trained on it. The 172 molecules are the test on chemistry that no model of Barback has seen."
+  },
+  {
+   "name": "M3-Steroid-Hormones",
+   "url": "https://github.com/Martini-Force-Field-Initiative/M3-Steroid-Hormones",
+   "licence": "Apache-2.0",
+   "commit": "a9e71f2",
+   "holds": "21 steroid hormones with mappings and bead types",
+   "state": "held, not used yet",
+   "use": "Its mappings share atoms between beads by weight and name bead types through macros. The reader for that form is not written yet."
+  },
+  {
+   "name": "M3-Lipid-Parameters",
+   "url": "https://github.com/Martini-Force-Field-Initiative/M3-Lipid-Parameters",
+   "licence": "Apache-2.0",
+   "commit": "2121527",
+   "holds": "33 topology files of lipids",
+   "state": "held, not used yet",
+   "use": "It does not say which atoms a bead stands for, so it cannot teach mapping or types. Its bonds and angles can teach the bonded parameters that Barback writes with fixed values today."
+  },
+  {
+   "name": "FreeSolv",
+   "url": "https://github.com/MobleyLab/FreeSolv",
+   "licence": "CC BY 4.0",
+   "holds": "642 small molecules with measured hydration free energies",
+   "state": "held, not used yet",
+   "use": "Martini 3 types are fitted to how a molecule divides between two solvents, not to hydration alone, so these numbers are no labels for bead types. They may serve as an outside check."
+  }
+ ],
+ "comparison": {
+  "beads": 1904,
+  "molecules": 342,
+  "types": 101,
+  "otherBeads": 547,
+  "rows": [
+   {
+    "model": "random forest",
+    "ships": false,
+    "random": 87.8,
+    "similar": 80.5,
+    "other": 61.2
+   },
+   {
+    "model": "extremely randomized trees",
+    "ships": false,
+    "random": 87.9,
+    "similar": 79.9,
+    "other": 64.2
+   },
+   {
+    "model": "graph neural network",
+    "ships": true,
+    "random": 87.8,
+    "similar": 77.9,
+    "other": 69.8
+   },
+   {
+    "model": "votes and network together",
+    "ships": true,
+    "random": 88.3,
+    "similar": 77.5,
+    "other": 70.4
+   },
+   {
+    "model": "linear support vectors",
+    "ships": false,
+    "random": 86.9,
+    "similar": 76.6,
+    "other": 58.3
+   },
+   {
+    "model": "logistic regression",
+    "ships": false,
+    "random": 85.8,
+    "similar": 76.2,
+    "other": 60.5
+   },
+   {
+    "model": "multilayer perceptron",
+    "ships": false,
+    "random": 86,
+    "similar": 75.9,
+    "other": 56.1
+   },
+   {
+    "model": "nearest published bead",
+    "ships": false,
+    "random": 86.1,
+    "similar": 74.8,
+    "other": 57.8
+   },
+   {
+    "model": "5 nearest beads",
+    "ships": false,
+    "random": 84.2,
+    "similar": 72.8,
+    "other": 54.3
+   },
+   {
+    "model": "votes of similar published beads",
+    "ships": true,
+    "random": 87.4,
+    "similar": 72.8,
+    "other": 66
+   }
+  ]
+ }
+}

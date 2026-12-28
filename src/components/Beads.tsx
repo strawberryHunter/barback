@@ -28,7 +28,13 @@ function Candidates({ votes, chosen, dark, onPick }: { votes: MoleculeResult["de
             type="button"
             disabled={!onPick}
             onClick={() => onPick?.(vote.type)}
-            title={vote.byNetwork === null ? `${percent(vote.bySimilar)} from the published beads that look like it` : `${percent(vote.bySimilar)} from the published beads that look like it, ${percent(vote.byNetwork)} from the network`}
+            title={
+              vote.byNetwork === null
+                ? `${percent(vote.bySimilar)} from the published beads that look like it`
+                : vote.votesCount
+                  ? `${percent(vote.bySimilar)} from the published beads that look like it, ${percent(vote.byNetwork)} from the network`
+                  : `${percent(vote.byNetwork)} from the network, which answers alone here: no published bead is enough like this one to count (they would have said ${percent(vote.bySimilar)})`
+            }
             className={cx("relative flex w-full items-center gap-2 overflow-hidden rounded-md px-2 py-1 text-left", FOCUS, onPick && "hover:bg-raised")}
           >
             <span className="absolute inset-y-0 left-0 rounded-md" style={{ width: `${Math.max(2, 100 * vote.part)}%`, background: dark ? colour.fillDark : colour.fill, opacity: dark ? 0.2 : 0.17 }} />

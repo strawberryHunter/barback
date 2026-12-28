@@ -155,8 +155,16 @@ export interface AutoMapOptions {
 }
 
 /**
+ * How like the bead its most similar published bead must be for the votes to count. Below it the network answers
+ * alone: in the tests that leave molecules out (validation/benchmark-*.json) the network is right more often than
+ * the votes for such beads, and the votes pull the mean the wrong way.
+ */
+export const TRUST_VOTES = 0.95;
+
+/**
  * The types that fit a bead, the best first: the mean of two answers, the votes of the published beads that look like it
- * and the types the network gives it. Only Q and D beads carry a charge.
+ * and the types the network gives it; the network alone when no published bead is at least TRUST_VOTES like it.
+ * Only Q and D beads carry a charge.
  */
 export function typeTile(chem: Chem, tile: Tile, charge: number, engine: Engine, skip?: (molecule: number) => boolean): Vote[] {
   const profile = { ...beadProfile(chem, tile), charge };
@@ -168,13 +176,16 @@ export function typeTile(chem: Chem, tile: Tile, charge: number, engine: Engine,
   if (!engine.net) return similar;
   const { types } = engine.net;
   const answer = new Map(Array.from(netTypes(engine.net, beadGraph(chem, tile, charge)), (p, i) => [types[i], p]));
+  const nearest = similar.reduce((best, v) => Math.max(best, v.beads[0]?.[1] ?? 0), 0);
+  const votesCount = nearest >= TRUST_VOTES;
+  const share = votesCount ? 0.5 : 0;
   const both = similar.map((v) => {
     const byNetwork = answer.get(v.type) ?? 0;
     answer.delete(v.type);
-    return { ...v, part: (v.part + byNetwork) / 2, bySimilar: v.part, byNetwork };
+    return { ...v, part: share * v.part + (1 - share) * byNetwork, bySimilar: v.part, byNetwork, votesCount };
   });
   // a type that none of the beads left in the vote has, in the tests that leave molecules out
-  for (const [type, byNetwork] of answer) if (byNetwork > 0) both.push({ type, part: byNetwork / 2, bySimilar: 0, byNetwork, beads: [] });
+  for (const [type, byNetwork] of answer) if (byNetwork > 0) both.push({ type, part: (1 - share) * byNetwork, bySimilar: 0, byNetwork, votesCount, beads: [] });
   return both.sort((a, b) => b.part - a.part);
 }
 

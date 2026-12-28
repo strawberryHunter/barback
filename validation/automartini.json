@@ -1,0 +1,74 @@
+{
+ "runs": {
+  "model": 172,
+  "no model": 114,
+  "why": {
+   "no model": 104,
+   "timeout": 10
+  }
+ },
+ "random": {
+  "where Auto-MartiniM3 gave a model": {
+   "molecules": 171,
+   "Auto-MartiniM3": {
+    "same mapping, % of molecules": 26.3,
+    "published beads found, %": 38,
+    "atoms and type both right, % of beads": 17.4,
+    "right type among the beads found, %": 45.7
+   },
+   "Barback, molecule left out (random folds)": {
+    "same mapping, % of molecules": 62,
+    "published beads found, %": 73.9,
+    "atoms and type both right, % of beads": 61.9,
+    "right type among the beads found, %": 83.7
+   }
+  },
+  "all molecules of at most 25 heavy atoms": {
+   "molecules": 284,
+   "Auto-MartiniM3": {
+    "same mapping, % of molecules": 15.8,
+    "published beads found, %": 20.2,
+    "atoms and type both right, % of beads": 9.2,
+    "right type among the beads found, %": 45.7
+   },
+   "Barback, molecule left out (random folds)": {
+    "same mapping, % of molecules": 66.5,
+    "published beads found, %": 80.1,
+    "atoms and type both right, % of beads": 70.2,
+    "right type among the beads found, %": 87.6
+   }
+  }
+ },
+ "similar": {
+  "where Auto-MartiniM3 gave a model": {
+   "molecules": 171,
+   "Auto-MartiniM3": {
+    "same mapping, % of molecules": 26.3,
+    "published beads found, %": 38,
+    "atoms and type both right, % of beads": 17.4,
+    "right type among the beads found, %": 45.7
+   },
+   "Barback, molecule left out (similar folds)": {
+    "same mapping, % of molecules": 56.1,
+    "published beads found, %": 65.6,
+    "atoms and type both right, % of beads": 46.4,
+    "right type among the beads found, %": 70.8
+   }
+  },
+  "all molecules of at most 25 heavy atoms": {
+   "molecules": 284,
+   "Auto-MartiniM3": {
+    "same mapping, % of molecules": 15.8,
+    "published beads found, %": 20.2,
+    "atoms and type both right, % of beads": 9.2,
+    "right type among the beads found, %": 45.7
+   },
+   "Barback, molecule left out (similar folds)": {
+    "same mapping, % of molecules": 51.8,
+    "published beads found, %": 65.1,
+    "atoms and type both right, % of beads": 49.2,
+    "right type among the beads found, %": 75.6
+   }
+  }
+ }
+}

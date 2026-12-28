@@ -15,8 +15,9 @@ Hand it a PDB, GRO, XYZ, MOL/SDF, MOL2 or Martini ITP file and it will
 - **work out the mapping**: all the ways the heavy atoms can be cut into groups of at most four, scored by a
   model fitted on the published Martini 3 mappings, with the probability of every bead, and the next most
   likely ways to cut it beside it;
-- **choose the bead types** from two answers averaged: which published beads this one looks like, and a small
-  graph network trained on the same library. Every bead keeps its runners-up and the published beads behind
+- **choose the bead types** from two answers: which published beads this one looks like, and a small
+  graph network trained on the same library — averaged, or the network alone where no published bead is
+  close. Every bead keeps its runners-up and the published beads behind
   each vote, so you can see why and pick another type;
 - **recognise a published molecule** and then use the published model instead of guessing;
 - **write the files**: a GROMACS index of the mapping, a `.map` for martinize2, a `.itp` with bonds, angles,
@@ -26,7 +27,9 @@ Hand it a PDB, GRO, XYZ, MOL/SDF, MOL2 or Martini ITP file and it will
   log P looked up at PubChem when you ask for it;
 - **say what every type stands for**: a guide to the 844 Martini 3 types — family, level, labels and size —
   with the published beads that carry each one, drawn;
-- **explain itself**: a PDF report and a 22–30 s MP4 of the molecule becoming a Martini 3 model.
+- **explain itself**: a PDF report and a 22–30 s MP4 of the molecule becoming a Martini 3 model;
+- **show what it learned from**: a page with the data sets, the trained models that run in the page, and how
+  each kind of model tests on molecules it has not seen.
 
 Everything runs in your browser. The same engine runs on the command line and behind an MCP server, so an
 assistant can map a molecule while you work.
@@ -37,13 +40,20 @@ Measured by leaving molecules out of the library of 345 published models and map
 
 | | mapping identical | published beads found | bonds right | type identical | within one level | atoms and type both right |
 |---|---|---|---|---|---|---|
-| random folds (342 molecules, 1904 beads) | 69.3 % | 85.8 % | 94.2 % | 88.3 % | 95.1 % | 78.4 % |
-| the most similar molecules left out | 45.6 % | 64.1 % | 86.5 % | 75.7 % | 87.4 % | 50.3 % |
-| 172 molecules from a library it has never seen (547 beads) | 59.3 % | 61.2 % | 82.1 % | 68.0 % | 91.7 % | 41.9 % |
+| random folds (342 molecules, 1904 beads) | 69.3 % | 85.8 % | 94.2 % | 88.3 % | 95.3 % | 78.4 % |
+| the most similar molecules left out | 45.6 % | 64.1 % | 86.5 % | 77.5 % | 89.9 % | 50.4 % |
+| 172 molecules from a library it has never seen (547 beads) | 59.3 % | 61.2 % | 82.1 % | 70.4 % | 93.9 % | 43.5 % |
 
-The type is the mean of two answers. On the random folds the votes alone are right 87.4 % of the time and the
+The type is the mean of two answers when a published bead is at least 0.95 like the bead, and the answer of
+the network alone when none is. On the random folds the votes alone are right 87.4 % of the time and the
 network alone 87.8 %; together 88.3 %. They agree on 91 % of beads, and where they agree the type is right
-93.4 % of the time against 36.3 % where they do not — so the page marks the beads the two agree on.
+93.4 % of the time against 36.8 % where they do not — so the page marks the beads the two agree on. Up to
+0.2.0 the two were always averaged, which gave 75.7 % and 68.0 % in the second and third row. The 0.95 was
+read off these same three tests, so the gain is a little optimistic. Other kinds of model on the same beads
+and folds — random forest, extra trees, logistic regression, support vectors, a perceptron, nearest beads —
+are in [`validation/model-comparison.json`](validation/model-comparison.json) and on the page "Models and
+data": a random forest leads when similar molecules are left out (80.5 %), what the page does leads on the
+library it has never seen (70.4 %), and no kind of model leads everywhere.
 
 The written files were checked against the sources they came from: 88 of 90 index files hold exactly the
 groups of atoms the published ones do, 89 of 89 comparable topologies make exactly the virtual sites the
@@ -81,8 +91,9 @@ reads what it is handed and writes nothing.
 
 ```sh
 npm install
-npm test          # 204 tests; three of them read a PDF back and need a Python with
-                  # pypdf: BARBACK_PYTHON=/path/to/python npm test
+npm test          # 399 tests; six of them call Python (pypdf to read a PDF back, PyTorch and
+                  # scikit-learn for the kept models) and are skipped by name where it lacks
+                  # them: BARBACK_PYTHON=/path/to/python npm test
 npm run build     # the page, into dist/
 npm run build:node
 ```
@@ -96,6 +107,13 @@ the mapping weights with `npx vite-node scripts/train_mapping.ts`, the free-ener
 checks every sentence of the bead-type guide against the official interaction table, and
 `npx vite-node scripts/check_sites.ts -- --sm <M3-Small-Molecules>` compares the virtual sites with the
 published topologies.
+
+Trained models can be kept as files: `python scripts/train_types.py beads.json --out typenet.json --checkpoint typenet.pt`
+keeps the exact weights of the network (PyTorch), and
+`python scripts/compare_models.py beads.json --save <folder>` keeps the other kinds of model that
+`validation/model-comparison.json` compares (scikit-learn, joblib). The page "Models and data" shows
+`src/data/provenance.json`; `npx vite-node scripts/provenance.ts -- write` writes it again from the shipped
+files, and a test fails when it is behind them.
 
 ## What it is built on
 
