@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { finish, look, settle } from "../src/lib/backmap/job";
 import { checkLines } from "../src/lib/backmap/summary";
-import { DRUG_BOX, DRUG_FOLDER, drugInWater, exampleFiles, FOLDER, nearest, turn } from "./make_back_example";
+import { DRUG_BOX, DRUG_FOLDER, drugInWater, exampleFiles, FOLDER, inWater, MIX_BOX, MIX_FOLDER, mixInWater, nearest, turn } from "./make_back_example";
 
 describe("the examples of the way back", () => {
   it("turns without stretching: the matrix of a turn keeps lengths and hands", () => {
@@ -20,7 +20,7 @@ describe("the examples of the way back", () => {
   });
 
   it("are the files the page offers: run `npx vite-node scripts/make_back_example.ts -- write` when this fails", () => {
-    for (const [folder, files] of [[FOLDER, exampleFiles()], [DRUG_FOLDER, drugInWater()]] as const)
+    for (const [folder, files] of [[FOLDER, exampleFiles()], [DRUG_FOLDER, drugInWater()], [MIX_FOLDER, mixInWater()]] as const)
       for (const { name, text } of files) expect(readFileSync(new URL(name, folder), "utf8"), name).toBe(text);
   }, 60_000);
 
@@ -46,6 +46,39 @@ describe("the examples of the way back", () => {
     const built = finish(ready!, settle(ready!, 1), "charmm", 300);
     expect(built.atoms).toBe(overview.atoms);
     console.log(`ibuprofen in water: ${overview.known} beads -> ${built.atoms} atoms; ${checkLines(built.report).map(({ what, found, ok }) => `${ok ? "ok" : "LOOK"} ${what}: ${found}`).join(" | ")}`);
+    expect(checkLines(built.report).filter(({ ok }) => !ok)).toEqual([]);
+  }, 120_000);
+
+  it("puts two kinds of molecule in one box of water, and both come back", () => {
+    const text = (name: string) => readFileSync(new URL(`../public/example/${name}`, import.meta.url), "utf8");
+    const files = inWater(
+      [
+        { name: "ibuprofen.pdb", text: text("ibuprofen.pdb"), count: 6 },
+        { name: "caffeine.pdb", text: text("caffeine.pdb"), count: 5 },
+      ],
+      "mix.gro",
+      { ...DRUG_BOX, lattice: 8 },
+    );
+    expect(files.map(({ name }) => name)).toEqual(["mix.gro", "ibuprofen.pdb", "ibuprofen.map", "caffeine.pdb", "caffeine.map"]);
+    const { overview, ready } = look(files, "charmm");
+    const solutes = overview.rows.filter(({ isBuiltIn }) => !isBuiltIn);
+    expect(solutes.map(({ molecules }) => molecules)).toEqual([6, 5]);
+    expect([overview.left, overview.unknown.length, overview.troubles.length]).toEqual([0, 0, 0]);
+    const built = finish(ready!, settle(ready!, 1), "charmm", 300);
+    expect(built.atoms).toBe(overview.atoms);
+    console.log(`two kinds in water: ${solutes.map(({ name, molecules, atoms }) => `${molecules} x ${name} (${atoms} atoms)`).join(", ")}; ${overview.known} beads -> ${built.atoms} atoms; ${checkLines(built.report).map(({ what, found, ok }) => `${ok ? "ok" : "LOOK"} ${what}: ${found}`).join(" | ")}`);
+    expect(checkLines(built.report).filter(({ ok }) => !ok)).toEqual([]);
+    // two molecules that are called the same as beads cannot share a box
+    expect(() => inWater([{ name: "ibuprofen.pdb", text: text("ibuprofen.pdb"), count: 1 }, { name: "ibuprofen.pdb", text: text("ibuprofen.pdb"), count: 1 }], "twice.gro")).toThrow(/tell them apart/);
+  }, 120_000);
+
+  it("puts the mixed example back: ibuprofen and caffeine, each from its own structure and map", () => {
+    const { overview, ready } = look(mixInWater(), "charmm");
+    const solutes = overview.rows.filter(({ isBuiltIn }) => !isBuiltIn);
+    expect(solutes.map(({ name, molecules, atoms }) => [name, molecules, atoms])).toEqual([["IBP", MIX_BOX.ibuprofen, 33], ["CAF", MIX_BOX.caffeine, 24]]);
+    expect([overview.known, overview.left, overview.atoms, overview.troubles.length]).toEqual([469, 0, 4836, 0]);
+    const built = finish(ready!, settle(ready!, 1), "charmm", 300);
+    expect(built.atoms).toBe(4836);
     expect(checkLines(built.report).filter(({ ok }) => !ok)).toEqual([]);
   }, 120_000);
 });

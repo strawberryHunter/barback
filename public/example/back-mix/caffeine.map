@@ -1,0 +1,32 @@
+; CAFF: atom to bead map, written by Barback
+[ to ]
+martini
+
+[ martini ]
+R1 R2 R3 R4 R5 R6 R7
+
+[ atoms ]
+1	C1	R7
+2	N1	R7
+3	C2	R6
+4	N2	R6
+5	C3	R5
+6	C4	R5
+7	C5	R4
+8	O1	R4
+9	N3	R3
+10	C6	R3
+11	C7	R2
+12	O2	R2
+13	N4	R1
+14	C8	R1
+15	H1	R7
+16	H2	R7
+17	H3	R7
+18	H4	R6
+19	H5	R3
+20	H6	R3
+21	H7	R3
+22	H8	R1
+23	H9	R1
+24	H10	R1

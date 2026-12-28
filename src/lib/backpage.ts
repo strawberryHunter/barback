@@ -27,6 +27,12 @@ export interface BackExample {
 export const BACK_EXAMPLES: BackExample[] = [
   { key: "melt", name: "Polystyrene melt", what: "40 chains, 1,160 beads become 5,440 atoms", files: ["back/polystyrene-melt.gro", "back/polystyrene8.pdb", "back/polystyrene8.map"] },
   { key: "drug", name: "Ibuprofen in water", what: "mapped by Barback, 300 beads become 3,132 atoms", files: ["back-drug/ibuprofen-in-water.gro", "back-drug/ibuprofen.pdb", "back-drug/ibuprofen.map"] },
+  {
+    key: "mix",
+    name: "Ibuprofen and caffeine in water",
+    what: "two kinds, 469 beads become 4,836 atoms",
+    files: ["back-mix/ibuprofen-caffeine-in-water.gro", "back-mix/ibuprofen.pdb", "back-mix/ibuprofen.map", "back-mix/caffeine.pdb", "back-mix/caffeine.map"],
+  },
 ];
 
 export type Role = { kind: "beads"; says: string } | { kind: "molecule"; says: string } | { kind: "trouble"; says: string } | { kind: "unused"; says: string };

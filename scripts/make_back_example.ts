@@ -5,6 +5,8 @@
  *                               is the one of validation/backmap/melt, whose atoms are known.
  *   public/example/back-drug/   ibuprofen in Martini water: the beads and the map are what Barback itself makes of
  *                               public/example/ibuprofen.pdb, so this is the round trip from atoms to beads and back.
+ *   public/example/back-mix/    ibuprofen and caffeine in one box of Martini water: two kinds of molecule, each with
+ *                               its own structure and map. Caffeine gets the beads of its published model.
  *
  *   npx vite-node scripts/make_back_example.ts -- write
  */
@@ -74,53 +76,95 @@ export function nearest(p: readonly number[], q: readonly number[], side: number
 }
 
 /** The three files of the second example: twelve molecules of ibuprofen as beads in Martini water, the atoms of one, and its map. */
-export function drugInWater(): Given[] {
-  const pdb = readFileSync(new URL("../public/example/ibuprofen.pdb", import.meta.url), "utf8");
-  const files = analyze(pdb, "ibuprofen.pdb", { points: 240 }).molecules[0]?.files;
-  if (!files) throw new Error("Barback wrote no files for public/example/ibuprofen.pdb, so there are no beads to put in water.");
-  const one = readGro(files.gro);
-  const beads = one.atoms.length;
-  const middle = [0, 1, 2].map((axis) => one.positions.reduce((sum, v, i) => (i % 3 === axis ? sum + v : sum), 0) / beads);
-  const side = DRUG_BOX.lattice * DRUG_BOX.spacing;
+/** One kind of molecule to put in water: the file with all its atoms, and how many molecules of it. */
+export interface Kind {
+  name: string;
+  text: string;
+  count: number;
+}
+
+/**
+ * Molecules of one or more kinds at random places in Martini water, as beads. The beads and the map of every kind are
+ * what Barback itself makes of its file, so the way back starts from the tool's own answer. Lengths are nm.
+ */
+export function inWater(kinds: readonly Kind[], gro: string, box: Pick<typeof DRUG_BOX, "lattice" | "spacing" | "apart" | "jitter"> = DRUG_BOX): Given[] {
+  const stem = (name: string) => name.replace(/\.[a-z0-9]+$/i, "");
+  const side = box.lattice * box.spacing;
   const random = dice(7);
   const placed: number[][] = [];
   const atoms: { name: string; residue: string; residueNumber: number }[] = [];
-  for (let molecule = 0; molecule < DRUG_BOX.drugs; molecule++) {
-    let tries = 0;
-    for (;;) {
-      if (++tries > 20000) throw new Error(`No free place was found for molecule ${molecule + 1} of ${DRUG_BOX.drugs} in a box of ${side} nm.`);
-      const matrix = turn(random(), random(), random());
-      const at = [random() * side, random() * side, random() * side];
-      const here = Array.from({ length: beads }, (_, i) => {
-        const local = [0, 1, 2].map((axis) => one.positions[3 * i + axis] - middle[axis]);
-        return [0, 1, 2].map((axis) => at[axis] + matrix[axis][0] * local[0] + matrix[axis][1] * local[1] + matrix[axis][2] * local[2]);
-      });
-      if (here.some((p) => placed.some((q) => nearest(p, q, side) < DRUG_BOX.apart))) continue;
-      placed.push(...here);
-      for (const { name, residue } of one.atoms) atoms.push({ name, residue, residueNumber: molecule + 1 });
-      break;
-    }
-  }
-  const drugBeads = placed.length;
-  let water = 0;
-  for (let i = 0; i < DRUG_BOX.lattice; i++)
-    for (let j = 0; j < DRUG_BOX.lattice; j++)
-      for (let k = 0; k < DRUG_BOX.lattice; k++) {
-        const p = [i, j, k].map((n) => (n + 0.5) * DRUG_BOX.spacing + (2 * random() - 1) * DRUG_BOX.jitter);
-        if (placed.slice(0, drugBeads).some((q) => nearest(p, q, side) < DRUG_BOX.apart)) continue;
-        placed.push(p);
-        atoms.push({ name: "W", residue: "W", residueNumber: DRUG_BOX.drugs + ++water });
+  const given: Given[] = [];
+  const residues: string[] = [];
+  let molecules = 0;
+  for (const kind of kinds) {
+    const files = analyze(kind.text, kind.name, { points: 240 }).molecules[0]?.files;
+    if (!files) throw new Error(`Barback wrote no files for ${kind.name}, so there are no beads to put in water.`);
+    const one = readGro(files.gro);
+    const beads = one.atoms.length;
+    const residue = one.atoms[0].residue;
+    if (residues.includes(residue)) throw new Error(`${kind.name} is called ${residue} as beads, and so is another molecule of this box: the way back could not tell them apart.`);
+    residues.push(residue);
+    const middle = [0, 1, 2].map((axis) => one.positions.reduce((sum, v, i) => (i % 3 === axis ? sum + v : sum), 0) / beads);
+    for (let molecule = 0; molecule < kind.count; molecule++) {
+      let tries = 0;
+      for (;;) {
+        if (++tries > 20000) throw new Error(`No free place was found for molecule ${molecule + 1} of ${kind.count} of ${kind.name} in a box of ${side} nm.`);
+        const matrix = turn(random(), random(), random());
+        const at = [random() * side, random() * side, random() * side];
+        const here = Array.from({ length: beads }, (_, i) => {
+          const local = [0, 1, 2].map((axis) => one.positions[3 * i + axis] - middle[axis]);
+          return [0, 1, 2].map((axis) => at[axis] + matrix[axis][0] * local[0] + matrix[axis][1] * local[1] + matrix[axis][2] * local[2]);
+        });
+        if (here.some((p) => placed.some((q) => nearest(p, q, side) < box.apart))) continue;
+        placed.push(...here);
+        molecules++;
+        for (const { name } of one.atoms) atoms.push({ name, residue, residueNumber: molecules });
+        break;
       }
-  return [
-    { name: "ibuprofen-in-water.gro", text: writeGro({ title: `${DRUG_BOX.drugs} molecules of ibuprofen in ${water} beads of Martini water`, atoms, positions: Float64Array.from(placed.flat()), box: [side, side, side] }) },
-    { name: "ibuprofen.pdb", text: pdb },
-    { name: "ibuprofen.map", text: files.map },
-  ];
+    }
+    given.push({ name: kind.name, text: kind.text }, { name: `${stem(kind.name)}.map`, text: files.map });
+  }
+  const soluteBeads = placed.length;
+  let water = 0;
+  for (let i = 0; i < box.lattice; i++)
+    for (let j = 0; j < box.lattice; j++)
+      for (let k = 0; k < box.lattice; k++) {
+        const p = [i, j, k].map((n) => (n + 0.5) * box.spacing + (2 * random() - 1) * box.jitter);
+        if (placed.slice(0, soluteBeads).some((q) => nearest(p, q, side) < box.apart)) continue;
+        placed.push(p);
+        atoms.push({ name: "W", residue: "W", residueNumber: molecules + ++water });
+      }
+  const title = `${kinds.map((kind) => `${kind.count} molecules of ${stem(kind.name)}`).join(" and ")} in ${water} beads of Martini water`;
+  return [{ name: gro, text: writeGro({ title, atoms, positions: Float64Array.from(placed.flat()), box: [side, side, side] }) }, ...given];
+}
+
+/** The example of the page: twelve molecules of ibuprofen in water. */
+export function drugInWater(): Given[] {
+  const text = readFileSync(new URL("../public/example/ibuprofen.pdb", import.meta.url), "utf8");
+  return inWater([{ name: "ibuprofen.pdb", text, count: DRUG_BOX.drugs }], "ibuprofen-in-water.gro");
+}
+
+export const MIX_FOLDER = new URL("../public/example/back-mix/", import.meta.url);
+
+/** How many molecules of each kind the mixed example holds; its box is one water bead wider than that of ibuprofen alone. */
+export const MIX_BOX = { ...DRUG_BOX, lattice: 8, ibuprofen: 8, caffeine: 8 };
+
+/** The mixed example of the page: ibuprofen and caffeine in one box of water. */
+export function mixInWater(): Given[] {
+  const text = (name: string) => readFileSync(new URL(`../public/example/${name}`, import.meta.url), "utf8");
+  return inWater(
+    [
+      { name: "ibuprofen.pdb", text: text("ibuprofen.pdb"), count: MIX_BOX.ibuprofen },
+      { name: "caffeine.pdb", text: text("caffeine.pdb"), count: MIX_BOX.caffeine },
+    ],
+    "ibuprofen-caffeine-in-water.gro",
+    MIX_BOX,
+  );
 }
 
 // only on the word `write`, as scripts/benchmark.ts does: a test that imports this file writes nothing
 if (process.argv.slice(2).filter((a) => a !== "--")[0] === "write") {
-  for (const [folder, files] of [[FOLDER, exampleFiles()], [DRUG_FOLDER, drugInWater()]] as const) {
+  for (const [folder, files] of [[FOLDER, exampleFiles()], [DRUG_FOLDER, drugInWater()], [MIX_FOLDER, mixInWater()]] as const) {
     mkdirSync(folder, { recursive: true });
     for (const { name, text } of files) {
       writeFileSync(new URL(name, folder), text);
