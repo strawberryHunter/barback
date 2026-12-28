@@ -1,8 +1,10 @@
 # Barback
 
-**Drop an atomistic structure, get a Martini 3 model.** Which atoms become which bead, what type each bead is
-and why, the files to run it, a report and a short film — in the browser, with nothing uploaded.
-The one request it ever makes is a PubChem lookup of the measured log P, when you press that button.
+**Atoms to Martini 3 beads, and beads back to atoms, in one place.** Drop an atomistic structure and get a
+Martini 3 model: which atoms become which bead, what type each bead is and why, the files to run it, a report
+and a short film. Drop a coarse-grained system and get its atoms back, checked and ready for GROMACS. In the
+browser, on the command line and behind an MCP server, with nothing uploaded. The one request it ever makes
+is a PubChem lookup of the measured log P, when you press that button.
 
 → **[Open Barback](https://strawberryhunter.github.io/barback/)**
 
@@ -33,6 +35,56 @@ Hand it a PDB, GRO, XYZ, MOL/SDF, MOL2 or Martini ITP file and it will
 
 Everything runs in your browser. The same engine runs on the command line and behind an MCP server, so an
 assistant can map a molecule while you work.
+
+## Beads back to atoms
+
+Hand it the `.gro` of a Martini system and, for each kind of molecule in it, one structure with all its atoms
+(`.pdb`, `.gro`, `.mol2` or `.sdf`), its `.map` file and, if you have it, its `.itp`. Drop them on the page
+together. Martini water (`W`, `SW`, `TW`) and ions of one atom need no files. A `.map` is what Barback writes
+when it maps a molecule, so the round trip is one button: **Back to atoms** on a mapped molecule. It will
+
+- **place the atoms of every molecule on its beads**, across the periodic box: each molecule starts as pieces,
+  one per bead, and its distances and the hand of its centres are put right again and again while atoms that
+  come too close push each other away (position based dynamics);
+- **check what it made** and say `ok` or `LOOK` for each of six things: how far the atoms sit from their beads
+  (`LOOK` above 0.05 nm, root mean square), bond lengths against the structure you gave (above 0.01 nm),
+  centres that turned their hand, double bonds that went from cis to trans, bonds that run through a ring,
+  and the two closest atoms more than three bonds apart (below 0.1 nm). These limits are Barback's own: they
+  say when to look, not that a structure is right;
+- **write the folder for GROMACS**: `atoms.gro`, a `topol.top` whose `[ molecules ]` is in the order of the
+  atoms and which includes the `.itp` files you gave, `em.mdp`, `relax.mdp` and `relax.sh`;
+- **show both in one picture**: the beads and the atoms that came out of them, with a slider from one to the
+  other, one molecule at a time if you like.
+
+Beads nobody gave a structure for are named, counted and left out of both `atoms.gro` and `topol.top`; a file
+that cannot be read is refused with the reason. A position that is not a number is never written.
+
+**Three systems to try, one click each.** A melt of 40 polystyrene chains, ibuprofen in water, and ibuprofen
+with caffeine in one box of water (two kinds of molecule, each with its own structure and map). Their files are
+in `public/example/back*/`; the water boxes are what Barback itself made of `ibuprofen.pdb` and `caffeine.pdb`.
+On the way there the page offers six molecules; `cholesterol.sdf` and `aspirin.sdf` are 3D records from PubChem
+(compounds 5997 and 2244), as downloaded.
+
+**What the first run is, so you can change it.** `em.mdp` is a steepest descent until the largest force is
+below 1000 kJ/mol/nm, or 5000 steps. `relax.mdp` is 20 ps at constant volume with a time step of 1 fs,
+v-rescale at the temperature you choose (300 K unless you say otherwise) and constraints on bonds to hydrogen.
+The cut-offs follow the force field you name: CHARMM36 switches forces off between 1.0 and 1.2 nm, AMBER cuts
+off at 1.0 nm. They are a starting point: check every line against what your force field asks for.
+
+**What it does not do yet.** Only rectangular boxes. No polarizable water. One molecule per structure file. A
+bond that runs through a ring is found and reported, not repaired: place again from another start.
+`topol.top` names what it still needs (the force field, and the topology of a molecule you gave no `.itp` for).
+
+**How it was checked.** Eight molecules and a melt of 40 polystyrene chains whose atoms are known were turned
+into beads and put back from another shape of the molecule: in the melt the heavy atoms end 0.016 nm from the
+answer, no centre of 320 has the wrong hand, no bond runs through any of 320 rings, and the closest atoms are
+0.143 nm apart ([`validation/backmap.json`](validation/backmap.json)). What was written then went through
+GROMACS 2024.5 itself ([`validation/backmap/gromacs.sh`](validation/backmap/gromacs.sh)): 216 beads of water
+as 864 TIP3P molecules, and the melt as 5,440 atoms with OPLS-AA types from `gmx x2top`. Both pass
+`gmx grompp` without a warning or a note; the minimization converges in 8 and in 171 steps; the 20 ps that
+follow run at 305 K and 304 K with no LINCS warning. Wrapped and shifted boxes, residue numbers that all say
+1, files with Windows line ends, boxes that are not rectangular and more than 99,999 atoms are tests of
+their own (`src/lib/backmap/stress.test.ts`).
 
 ## How good is it
 
@@ -67,11 +119,50 @@ point you would otherwise write by hand, and check it.
 ## Command line
 
 ```sh
-npm install && npm run build:node
-node bin/barback.mjs molecule.pdb                 # what the beads are
-node bin/barback.mjs molecule.pdb --out model/    # the files and the PDF report
-node bin/barback.mjs molecule.pdb --json          # the whole answer as JSON
+npm install && npm run build:node          # once; then bin/barback.mjs is the program
+barback cg molecule.pdb                    # atoms -> beads: what the beads are
+barback cg molecule.pdb --out model/       # ... and the files with the PDF report
+barback check system.gro lipid.pdb lipid.map              # beads -> atoms: can the atoms be placed?
+barback backmap system.gro lipid.pdb lipid.map --out aa/  # place them, check them, write the folder
 ```
+
+`barback <file>` without a command is `barback cg`, as before. Every command takes `--json` (one object on
+stdout and nothing else) and `--help`. `backmap` also takes `--target charmm|charmm-gui|amber` (how water and
+ions are called, and the cut-offs of the first run), `--temperature <K>` and `--seed <n>` (another start for
+the atoms). The exit code is what a job script needs:
+
+| code | meaning |
+|---|---|
+| 0 | done, and nothing to look at |
+| 1 | a wrong call, a file that cannot be read, or nothing could be done |
+| 2 | `check`, `backmap`: done and written, but look before you simulate: a check did not pass, beads are left without atoms, or a file gave trouble |
+
+```text
+$ barback backmap public/example/back/* --out atoms/
+Barback 0.3.0, beads to atoms. Temperature 300 K, seed 1
+...
+Molecules
+  name  count  atoms each  from
+  PS8      40         136  polystyrene8.pdb, polystyrene8.map
+
+Checks of the 5440 atoms that were placed
+  ok    Atoms sit where their bead is
+        0.011 nm between a bead and the middle of its atoms (root mean square
+        over 1160 beads, most 0.067 nm)
+  ok    Handedness is kept
+        0 of 320 centres with four different neighbours have the wrong hand
+  ok    No bond runs through a ring
+        0 bonds through 320 rings
+  ...
+Next, in the folder of the files, once topol.top is complete
+  gmx grompp -f em.mdp -c atoms.gro -p topol.top -o em.tpr
+  gmx mdrun -deffnm em
+  ...
+OK: 5440 atoms placed on 1160 beads, all 6 checks passed.
+```
+
+The page, the command line and the MCP server take their words and their verdict from one file
+(`src/lib/backmap/summary.ts`), so they cannot say different things.
 
 ## With an assistant (MCP)
 
@@ -84,14 +175,15 @@ node bin/barback.mjs molecule.pdb --json          # the whole answer as JSON
 }
 ```
 
-Four tools: `map_to_martini`, `write_martini_files`, `find_published_model`, `explain_bead_type`. The server
-reads what it is handed and writes nothing.
+Six tools. Atoms to beads: `map_to_martini`, `write_martini_files`, `find_published_model`,
+`explain_bead_type`. Beads to atoms: `check_backmap_files` (a look only) and `backmap_to_atoms`, which places
+and checks the atoms and writes the folder only when it is given one (`out`).
 
 ## Build it yourself
 
 ```sh
 npm install
-npm test          # 399 tests; six of them call Python (pypdf to read a PDF back, PyTorch and
+npm test          # 484 tests; six of them call Python (pypdf to read a PDF back, PyTorch and
                   # scikit-learn for the kept models) and are skipped by name where it lacks
                   # them: BARBACK_PYTHON=/path/to/python npm test
 npm run build     # the page, into dist/
