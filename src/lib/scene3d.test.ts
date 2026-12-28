@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Scene } from "./backmap/job";
-import { atomRadius, beadRadius, blend, bondsAmong, ease, elementColour, moleculeColour, moleculesOf, shown, span, turned, waterColour } from "./scene3d";
+import { atomRadius, beadRadius, blend, bondsAmong, boxFits, ease, elementColour, moleculeColour, moleculesOf, shown, span, turned, waterColour } from "./scene3d";
 
 /** Three molecules of two beads and a bead of water; every bead has two atoms once they are placed. */
 function scene(placed: boolean): Scene {
@@ -79,6 +79,14 @@ describe("the picture of beads and atoms", () => {
     expect(moleculeColour(0, false)).toBe(moleculeColour(10, false));
     expect(moleculeColour(3, false)).not.toBe(moleculeColour(3, true));
     expect(moleculeColour(-1, false)).toMatch(/^#[0-9a-f]{6}$/);
+  });
+
+  it("draws the box only when what is shown fills a fair part of it", () => {
+    // one molecule of 0.9 nm reach in a box of 5.8 nm: the edges would run off the picture
+    expect(boxFits([5.8, 5.8, 5.8], 0.9)).toBe(false);
+    // twelve molecules spread over a box of 3.46 nm, and a melt that fills its box
+    expect(boxFits([3.458, 3.458, 3.458], 2.6)).toBe(true);
+    expect(boxFits([4, 4, 4], 4)).toBe(true);
   });
 
   it("blends two colours", () => {

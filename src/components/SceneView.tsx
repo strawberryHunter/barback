@@ -2,7 +2,7 @@
 import { ChevronLeft, ChevronRight, Droplets, Minus, Plus, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Scene } from "../lib/backmap/job";
-import { atomRadius, beadRadius, blend, bondsAmong, ease, elementColour, moleculeColour, moleculesOf, shown, span, turned, waterColour } from "../lib/scene3d";
+import { atomRadius, beadRadius, blend, bondsAmong, boxFits, ease, elementColour, moleculeColour, moleculesOf, shown, span, turned, waterColour } from "../lib/scene3d";
 import { cx, FOCUS, IconButton } from "./ui";
 
 /** Points the picture draws at most; beyond that one molecule in so many is shown, and the page says so. */
@@ -121,7 +121,7 @@ function paint(ctx: CanvasRenderingContext2D, width: number, height: number, pix
   order.sort((p, q) => depth[p] - depth[q]);
 
   // the box, behind everything
-  if (!picked.isAlone) {
+  if (!picked.isAlone && boxFits(scene.box, picked.reach)) {
     const [lx, ly, lz] = scene.box;
     const corner = (i: number) => {
       const [x, y, z] = [(i & 1 ? lx : 0) - mx, (i & 2 ? ly : 0) - my, (i & 4 ? lz : 0) - mz];
@@ -250,17 +250,16 @@ export function SceneView({ scene, dark }: { scene: Scene; dark: boolean }) {
   const picked: Picked = useMemo(() => {
     // water alone is still worth a picture
     const { beads, atoms, every } = shown(scene, { water: water || molecules.length === 0, only: alone, budget: BUDGET });
-    const [lx, ly, lz] = scene.box;
-    // molecules are drawn whole, so some reach over the edge of the box: the frame leaves room for them
-    const whole = { middle: [lx / 2, ly / 2, lz / 2] as [number, number, number], reach: 0.78 * Math.max(lx, ly, lz, 0.5) };
+    // the frame holds what is shown, not the box: one molecule in a large box would be a speck. A bead is 0.235 nm
+    // from its middle to its edge, and the atoms reach a little further
+    const { middle, reach } = span(scene.beads.positions, beads);
     return {
       beads,
       atoms,
       beadBonds: bondsAmong(scene.beads.bonds, beads, beadCount),
       atomBonds: scene.atoms ? bondsAmong(scene.atoms.bonds, atoms, scene.atoms.positions.length / 3) : new Uint32Array(0),
-      ...(alone === null ? whole : span(scene.beads.positions, beads)),
-      // one molecule alone gets a little air around it
-      ...(alone === null ? {} : { reach: span(scene.beads.positions, beads).reach + 0.35 }),
+      middle,
+      reach: reach + 0.3,
       every,
       isAlone: alone !== null,
       byMolecule: alone === null && molecules.length > 1,
@@ -362,7 +361,7 @@ export function SceneView({ scene, dark }: { scene: Scene; dark: boolean }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 border-t border-line px-4 py-2.5">
-        <label className={cx("flex min-w-[220px] flex-1 items-center gap-2.5 text-[12.5px]", hasAtoms ? "text-ink" : "text-muted")}>
+        <label className={cx("flex min-w-[220px] flex-1 items-center gap-2.5 text-[14.5px]", hasAtoms ? "text-ink" : "text-muted")}>
           <span className="shrink-0">Beads</span>
           <input
             type="range"
@@ -378,13 +377,13 @@ export function SceneView({ scene, dark }: { scene: Scene; dark: boolean }) {
           <span className="shrink-0">Atoms</span>
         </label>
 
-        {molecules.length > 0 &&
+        {molecules.length > 1 &&
           (alone === null ? (
-            <button type="button" onClick={() => setAlone(molecules[0])} className={cx("h-8 rounded-lg border border-line px-2.5 text-[12.5px] text-ink hover:bg-raised", FOCUS)}>
+            <button type="button" onClick={() => setAlone(molecules[0])} className={cx("h-8 rounded-lg border border-line px-2.5 text-[14.5px] text-ink hover:bg-raised", FOCUS)}>
               One molecule
             </button>
           ) : (
-            <div className="flex items-center gap-1 text-[12.5px] text-ink">
+            <div className="flex items-center gap-1 text-[14.5px] text-ink">
               <IconButton label="The molecule before" disabled={at <= 0} onClick={() => setAlone(molecules[at - 1])} className="size-7 disabled:opacity-30">
                 <ChevronLeft className="size-4" />
               </IconButton>
@@ -405,13 +404,13 @@ export function SceneView({ scene, dark }: { scene: Scene; dark: boolean }) {
             type="button"
             aria-pressed={water}
             onClick={() => setWater((w) => !w)}
-            className={cx("inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[12.5px]", FOCUS, water ? "border-accent/50 bg-accent/10 text-ink" : "border-line text-muted hover:bg-raised hover:text-ink")}
+            className={cx("inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[14.5px]", FOCUS, water ? "border-accent/50 bg-accent/10 text-ink" : "border-line text-muted hover:bg-raised hover:text-ink")}
           >
             <Droplets className="size-3.5" /> Water
           </button>
         )}
       </div>
-      <p className="border-t border-line px-4 py-2 text-[11.5px] leading-relaxed text-muted">
+      <p className="border-t border-line px-4 py-2 text-[13.5px] leading-relaxed text-muted">
         {hasAtoms ? "Drag to turn. The beads are as large as they are in Martini 3; the atoms are drawn small, so the bonds show." : "Drag to turn. Each bead is as large as it is in Martini 3, in the colour of the element that tells it apart."}
         {picked.every > 1 && ` A system this large is drawn thinned out: one molecule in ${picked.every}.`}
       </p>

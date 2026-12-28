@@ -37,23 +37,23 @@ export function DropZone({
       {size === "large" ? (
         <>
           <Upload className="mx-auto size-7 text-accent" />
-          <span className="mt-3 block text-[18px] font-semibold leading-snug text-ink">{says}</span>
-          <span className="mx-auto mt-1.5 block max-w-[520px] text-[13px] leading-relaxed text-muted">{hint}</span>
-          <span className="mt-5 inline-flex h-9 items-center rounded-lg bg-accent px-4 text-[13.5px] font-medium text-on-accent group-hover:brightness-95">Choose files</span>
+          <span className="mt-3 block text-[20px] font-semibold leading-snug text-ink">{says}</span>
+          <span className="mx-auto mt-1.5 block max-w-[520px] text-[15px] leading-relaxed text-muted">{hint}</span>
+          <span className="mt-5 inline-flex h-9 items-center rounded-lg bg-accent px-4 text-[15.5px] font-medium text-on-accent group-hover:brightness-95">Choose files</span>
         </>
       ) : size === "strip" ? (
         <span className="flex items-center gap-3">
           <Upload className="size-5 shrink-0 text-accent" />
           <span className="min-w-0">
-            <span className="block text-[13.5px] font-semibold text-ink">{says}</span>
-            <span className="block text-[12px] leading-snug text-muted">{hint}</span>
+            <span className="block text-[15.5px] font-semibold text-ink">{says}</span>
+            <span className="block text-[14px] leading-snug text-muted">{hint}</span>
           </span>
         </span>
       ) : (
         <>
           <Upload className="mx-auto size-4 text-accent" />
-          <span className="mt-1.5 block text-[12.5px] font-semibold leading-snug text-ink">{says}</span>
-          <span className="mt-0.5 block text-[11px] leading-snug text-muted">{hint}</span>
+          <span className="mt-1.5 block text-[14.5px] font-semibold leading-snug text-ink">{says}</span>
+          <span className="mt-0.5 block text-[13px] leading-snug text-muted">{hint}</span>
         </>
       )}
     </button>

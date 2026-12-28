@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { analyze, analyzePublished } from "./analyze";
+import { analyze, analyzePublished, nameOf, shownNames } from "./analyze";
 import { createEngine } from "./automap";
 import { keyOf, library } from "./library";
 import { beadTypes } from "./typing";
@@ -83,6 +83,33 @@ describe("analyze", () => {
     const written = [...section("virtual_sites3"), ...section("virtual_sitesn")].map((l) => Number(l.trim().split(/\s+/)[0]) - 1);
     expect(m.sites.map((s) => s.bead).sort()).toEqual(written.sort());
     for (const s of m.sites) expect(s.from.every((k) => !m.sites.some((other) => other.bead === k))).toBe(true);
+  });
+});
+
+describe("nameOf", () => {
+  const unknown = { match: null };
+
+  it("takes the title of the file over a residue code, and the name of the file over a number", () => {
+    // PubChem writes the number of the compound where the name goes: aspirin.sdf starts with "2244"
+    expect(nameOf({ name: "2244" }, unknown, "aspirin", "2244")).toBe("aspirin");
+    expect(nameOf({ name: "" }, unknown, "aspirin", " 156391 ")).toBe("aspirin");
+    expect(nameOf({ name: "IBP" }, unknown, "file", "ibuprofen")).toBe("ibuprofen");
+    expect(nameOf({ name: "IBP" }, unknown, "file", "")).toBe("IBP");
+    expect(nameOf({ name: "1-ethylnaphthalene" }, unknown, "file", "2244")).toBe("1-ethylnaphthalene");
+    // Open Babel calls a molecule it does not know UNL in a PDB file and UNL1 in a MOL2 file
+    expect(nameOf({ name: "UNL" }, unknown, "aspirin", "2244")).toBe("aspirin");
+    expect(nameOf({ name: "UNL1" }, unknown, "naproxen", "156391")).toBe("naproxen");
+    expect(nameOf({ name: "UNL" }, unknown, "file", "aspirin")).toBe("aspirin");
+  });
+});
+
+describe("shownNames", () => {
+  it("numbers the atoms of a file that calls them all by their element, and leaves real names alone", () => {
+    const bare = ["O", "O", "C", "H", "N"].map((el) => ({ name: el, el }));
+    expect(shownNames(bare, [0, 1, 2, 4])).toEqual(["O1", "O2", "C", "N"]);
+    const named = [{ name: "C1", el: "C" }, { name: "CA", el: "C" }, { name: "CA", el: "C" }, { name: "CL", el: "Cl" }, { name: "CL", el: "Cl" }];
+    expect(shownNames(named, [0, 1, 2, 3, 4])).toEqual(["C1", "CA", "CA", "CL4", "CL5"]);
+    expect(shownNames(named, [])).toEqual([]);
   });
 });
 

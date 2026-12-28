@@ -78,6 +78,12 @@ export function span(positions: Float32Array, which: Uint32Array): { middle: [nu
   return { middle, reach: Math.max(reach, 0.25) };
 }
 
+/**
+ * Whether the box is worth drawing. When what is shown is small against it (one molecule in a box of 6 nm), its
+ * edges would only run off the picture. `reach` is from the middle of what is shown to its edge; all lengths in nm.
+ */
+export const boxFits = (box: readonly [number, number, number], reach: number): boolean => Math.hypot(box[0], box[1], box[2]) / 2 <= 2.5 * reach;
+
 /** The bonds whose two ends are both shown, as pairs. */
 export function bondsAmong(bonds: Uint32Array, which: Uint32Array, count: number): Uint32Array {
   const isShown = new Uint8Array(count);

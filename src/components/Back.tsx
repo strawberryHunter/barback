@@ -2,7 +2,7 @@
 import { Check, CircleCheck, Copy, Download, Shuffle, TriangleAlert, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { TARGETS, type Overview, type Target } from "../lib/backmap/job";
-import { checkLines, type CheckLine } from "../lib/backmap/summary";
+import { checkLines, verdict, type CheckLine } from "../lib/backmap/summary";
 import { BACK_EXAMPLES, counted, headOf, roleOf } from "../lib/backpage";
 import { zip } from "../lib/zip";
 import { DropZone } from "./DropZone";
@@ -34,7 +34,7 @@ function FileChips({ job }: { job: BackJob }) {
             key={name}
             title={role.says}
             className={cx(
-              "inline-flex max-w-full items-center gap-1.5 rounded-lg border py-1 pl-2.5 pr-1 text-[12px]",
+              "inline-flex max-w-full items-center gap-1.5 rounded-lg border py-1 pl-2.5 pr-1 text-[14px]",
               role.kind === "trouble" ? "border-warn/50 bg-warn/10 text-warn" : role.kind === "unused" ? "border-line text-muted" : "border-line bg-paper text-ink",
             )}
           >
@@ -54,7 +54,7 @@ function FileChips({ job }: { job: BackJob }) {
 function Inputs({ overview }: { overview: Overview }) {
   const rows = overview.rows.filter((row) => row.molecules > 0 || !row.isBuiltIn);
   return (
-    <div className="text-[12.5px]">
+    <div className="text-[14.5px]">
       {overview.beads ? (
         <p className="px-4 pt-3 text-ink">
           <span className="font-medium">{overview.beads.file}</span> <span className="text-muted">holds {counted(overview.beads.count, "bead")}.</span>
@@ -69,7 +69,7 @@ function Inputs({ overview }: { overview: Overview }) {
       {rows.length > 0 && (
         <table className="mt-2 w-full border-collapse">
           <thead>
-            <tr className="text-left text-[11.5px] text-muted">
+            <tr className="text-left text-[13.5px] text-muted">
               <th className="px-4 py-1 font-normal">Molecule</th>
               <th className="px-2 py-1 text-right font-normal">In the system</th>
               <th className="px-4 py-1 text-right font-normal">Atoms each</th>
@@ -80,9 +80,9 @@ function Inputs({ overview }: { overview: Overview }) {
               <tr key={`${row.name}-${row.isBuiltIn}`} className="border-t border-line align-top">
                 <td className="px-4 py-1.5">
                   <span className="font-medium text-ink">{row.name}</span>
-                  <span className="block text-[11.5px] leading-snug text-muted">{row.isBuiltIn ? "Barback knows it by itself" : row.files.join(", ")}</span>
+                  <span className="block text-[13.5px] leading-snug text-muted">{row.isBuiltIn ? "Barback knows it by itself" : row.files.join(", ")}</span>
                   {row.notes.map((note) => (
-                    <span key={note} className="block text-[11.5px] leading-snug text-muted">
+                    <span key={note} className="block text-[13.5px] leading-snug text-muted">
                       {note}
                     </span>
                   ))}
@@ -146,7 +146,7 @@ function CheckRows({ lines }: { lines: CheckLine[] }) {
       {lines.map((line, i) => (
         <li key={line.what} className={cx("flex items-start gap-3 px-4 py-2.5", i > 0 && "border-t border-line")}>
           {line.ok ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-accent" aria-label="fine" /> : <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warn" aria-label="needs a look" />}
-          <div className="min-w-0 text-[12.5px] leading-relaxed">
+          <div className="min-w-0 text-[14.5px] leading-relaxed">
             <p className={cx("font-medium", line.ok ? "text-ink" : "text-warn")}>{line.what}</p>
             <p className="text-muted">{line.found.charAt(0).toUpperCase() + line.found.slice(1)}.</p>
             {!line.ok && <p className="mt-0.5 text-ink">{line.advice}</p>}
@@ -167,17 +167,17 @@ function Written({ files, onDownload }: { files: Record<string, string>; onDownl
     <div>
       <div className="flex flex-wrap gap-1 border-b border-line px-2 py-1.5" role="tablist" aria-label="Files Barback wrote">
         {names.map((name) => (
-          <button key={name} type="button" role="tab" aria-selected={current === name} onClick={() => setOpen(name)} className={cx("rounded-md px-2 py-1 text-[12px]", FOCUS, current === name ? "bg-raised text-ink" : "text-muted hover:text-ink")}>
+          <button key={name} type="button" role="tab" aria-selected={current === name} onClick={() => setOpen(name)} className={cx("rounded-md px-2 py-1 text-[14px]", FOCUS, current === name ? "bg-raised text-ink" : "text-muted hover:text-ink")}>
             {name}
           </button>
         ))}
       </div>
-      <pre className="mx-3 mt-3 max-h-72 overflow-auto rounded-lg bg-side p-2.5 text-[11px] leading-[1.45] text-ink">{head}</pre>
+      <pre className="mx-3 mt-3 max-h-72 overflow-auto rounded-lg bg-side p-2.5 text-[13px] leading-[1.45] text-ink">{head}</pre>
       <div className="flex flex-wrap items-center gap-2 px-3 py-2.5">
         <Button size="sm" icon={<Download className="size-3.5" />} onClick={() => onDownload(current, files[current])}>
           Download {current}
         </Button>
-        {more > 0 && <span className="text-[11.5px] text-muted">The first {SHOWN_LINES} lines; {many(more)} more are in the file.</span>}
+        {more > 0 && <span className="text-[13.5px] text-muted">The first {SHOWN_LINES} lines; {many(more)} more are in the file.</span>}
       </div>
     </div>
   );
@@ -201,7 +201,7 @@ function RunIt({ placed }: { placed: Placed }) {
     }
   };
   return (
-    <div className="px-4 py-3 text-[12.5px] leading-relaxed">
+    <div className="px-4 py-3 text-[14.5px] leading-relaxed">
       {placed.built.open.length > 0 ? (
         <>
           <p className="flex items-start gap-2 font-medium text-warn">
@@ -221,8 +221,8 @@ function RunIt({ placed }: { placed: Placed }) {
         </p>
       )}
       <p className="mt-3 text-muted">Then, in the folder you downloaded, minimize and run 20 ps at {placed.temperature} K. relax.sh holds the same four lines.</p>
-      <pre className="mt-2 overflow-x-auto rounded-lg bg-side p-2.5 text-[11.5px] leading-[1.5] text-ink">{commands}</pre>
-      <button type="button" onClick={() => void copy()} className={cx("mt-2 inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-2.5 text-[12.5px] text-ink hover:bg-raised", FOCUS)}>
+      <pre className="mt-2 overflow-x-auto rounded-lg bg-side p-2.5 text-[13.5px] leading-[1.5] text-ink">{commands}</pre>
+      <button type="button" onClick={() => void copy()} className={cx("mt-2 inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-2.5 text-[14.5px] text-ink hover:bg-raised", FOCUS)}>
         {copied ? <Check className="size-3.5 text-accent" /> : <Copy className="size-3.5" />} {copied ? "Copied" : "Copy the commands"}
       </button>
     </div>
@@ -245,6 +245,9 @@ export function Back({
   const { overview, placed, scene } = job;
   const lines = useMemo(() => (placed ? checkLines(placed.built.report) : []), [placed]);
   const wrong = lines.filter((line) => !line.ok).length;
+  // the one verdict the command line ends with as well: ok, look or nothing
+  const is = overview && placed ? verdict(overview, placed.built) : null;
+  const troubles = overview?.troubles.length ?? 0;
   const isPlacing = job.progress !== null;
   const canPlace = !!overview && overview.known > 0 && !job.isLooking && !isPlacing;
   const stem = (overview?.beads?.file ?? "atoms").replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32) || "atoms";
@@ -257,20 +260,20 @@ export function Back({
   if (!job.files.length)
     return (
       <div className="mx-auto w-full max-w-[760px] px-5 py-10 sm:py-14">
-        <h1 className="text-[30px] font-semibold leading-tight text-ink sm:text-[38px]">Drop your beads, get the atoms back</h1>
-        <p className="mt-3 max-w-[600px] text-[15px] leading-relaxed text-muted">
+        <h1 className="text-[32px] font-semibold leading-tight text-ink sm:text-[40px]">Drop your beads, get the atoms back</h1>
+        <p className="mt-3 max-w-[600px] text-[17px] leading-relaxed text-muted">
           Barback puts the atoms back on every bead of a Martini system, checks what it made for flipped centres, bonds through rings and atoms on top of each other, and writes the folder GROMACS needs.
         </p>
         <div className="mt-8">
           <DropZone size="large" title="Drop your files here" hint={READS} isHeld={isHeld} busy={job.isLooking} onChoose={onChoose} />
         </div>
         {job.error && (
-          <p role="alert" className="mt-4 rounded-lg border border-warn/40 bg-warn/10 px-4 py-2.5 text-[13px] text-warn">
+          <p role="alert" className="mt-4 rounded-lg border border-warn/40 bg-warn/10 px-4 py-2.5 text-[15px] text-warn">
             {job.error}
           </p>
         )}
 
-        <h2 className="mt-10 text-[13px] font-semibold text-ink">Or watch it work on one of these</h2>
+        <h2 className="mt-10 text-[15px] font-semibold text-ink">Or watch it work on one of these</h2>
         <ul className="mt-2 grid gap-2 sm:grid-cols-2">
           {BACK_EXAMPLES.map((example) => (
             <li key={example.key}>
@@ -280,19 +283,19 @@ export function Back({
                 onClick={() => void job.open(example)}
                 className={cx("w-full rounded-lg border border-line bg-paper px-3 py-2.5 text-left hover:bg-raised disabled:opacity-40", FOCUS)}
               >
-                <span className="block text-[13.5px] text-ink">{job.fetching === example.key ? "Opening\u2026" : example.name}</span>
-                <span className="block text-[12px] text-muted">{example.what}</span>
+                <span className="block text-[15.5px] text-ink">{job.fetching === example.key ? "Opening\u2026" : example.name}</span>
+                <span className="block text-[14px] text-muted">{example.what}</span>
               </button>
             </li>
           ))}
         </ul>
 
-        <h2 className="mt-10 text-[13px] font-semibold text-ink">What to bring</h2>
+        <h2 className="mt-10 text-[15px] font-semibold text-ink">What to bring</h2>
         <dl className="mt-2 grid gap-x-8 gap-y-4 sm:grid-cols-2">
           {BRING.map(([what, says]) => (
             <div key={what}>
-              <dt className="text-[13px] font-medium text-ink">{what}</dt>
-              <dd className="mt-0.5 text-[12.5px] leading-relaxed text-muted">{says}</dd>
+              <dt className="text-[15px] font-medium text-ink">{what}</dt>
+              <dd className="mt-0.5 text-[14.5px] leading-relaxed text-muted">{says}</dd>
             </div>
           ))}
         </dl>
@@ -302,8 +305,8 @@ export function Back({
   return (
     <div className="mx-auto w-full min-w-0 max-w-[1560px] px-4 py-4 xl:px-5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h1 className="text-[20px] font-semibold text-ink">Beads to atoms</h1>
-        {overview?.beads && <span className="text-[13px] text-muted">{overview.beads.file}</span>}
+        <h1 className="text-[22px] font-semibold text-ink">Beads to atoms</h1>
+        {overview?.beads && <span className="text-[15px] text-muted">{overview.beads.file}</span>}
         <span className="flex-1" />
         <Button size="sm" variant="quiet" onClick={job.clear}>
           Start over
@@ -318,26 +321,28 @@ export function Back({
 
       <div className="mt-3 grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_minmax(260px,340px)] lg:items-start">
         <FileChips job={job} />
-        <DropZone size="strip" title="Add files" hint="Drop them anywhere on this page, or click here." isHeld={isHeld} busy={job.isLooking} onChoose={onChoose} />
+        <DropZone size="strip" title="Add files" hint="Drop them anywhere, or click here." isHeld={isHeld} busy={job.isLooking} onChoose={onChoose} />
       </div>
 
       {job.error && (
-        <p role="alert" className="mt-3 flex items-start gap-2 rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-[12.5px] text-warn">
+        <p role="alert" className="mt-3 flex items-start gap-2 rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-[14.5px] text-warn">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" />
           {job.error}
         </p>
       )}
 
+      {/* in one column the result comes first once there is one; before that, what was read and the button */}
       <div className="mt-4 flex min-w-0 flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_380px] xl:items-start 2xl:grid-cols-[minmax(0,1fr)_420px]">
         <div className="contents xl:block xl:min-w-0 xl:space-y-4">
           {placed && (
-            <section className="order-3 rounded-xl border border-line bg-paper px-4 py-3.5 xl:order-none" aria-live="polite">
-              <p className="text-[22px] font-semibold leading-tight text-ink sm:text-[26px]">
+            <section className="order-1 rounded-xl border border-line bg-paper px-4 py-3.5 xl:order-none" aria-live="polite">
+              <p className="text-[24px] font-semibold leading-tight text-ink sm:text-[28px]">
                 <span className="nums">{many(overview?.known ?? 0)}</span> beads became <span className="nums">{many(placed.built.atoms)}</span> atoms
               </p>
-              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12.5px] text-muted">
-                {wrong === 0 ? <Pill tone="accent">all {lines.length} checks are fine</Pill> : <Pill tone="warn">{wrong === 1 ? "1 check needs" : `${wrong} checks need`} a look</Pill>}
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[14.5px] text-muted">
+                {is === "ok" ? <Pill tone="accent">all {lines.length} checks are fine</Pill> : wrong === 0 ? <Pill>all {lines.length} checks are fine</Pill> : <Pill tone="warn">{wrong === 1 ? "1 check needs" : `${wrong} checks need`} a look</Pill>}
                 {placed.built.left > 0 && <Pill tone="warn">{counted(placed.built.left, "bead")} left without atoms</Pill>}
+                {troubles > 0 && <Pill tone="warn">{troubles === 1 ? "1 file needs" : `${troubles} files need`} a look</Pill>}
                 <span>
                   placed in {placed.ms < 1000 ? `${placed.ms} ms` : `${(placed.ms / 1000).toFixed(1)} s`}, named for {TARGETS[placed.target].label}, {placed.temperature} K{placed.seed > 1 ? `, start ${placed.seed}` : ""}
                 </span>
@@ -346,41 +351,41 @@ export function Back({
           )}
 
           {scene && (
-            <Panel className="order-4 overflow-hidden xl:order-none">
+            <Panel className={cx(placed ? "order-2" : "order-3", "overflow-hidden xl:order-none")}>
               <SceneView scene={scene} dark={dark} />
             </Panel>
           )}
 
           {placed && (
-            <Panel title="Is it fit to simulate?" className="order-5 xl:order-none">
+            <Panel title="Is it fit to simulate?" className="order-3 xl:order-none">
               <CheckRows lines={lines} />
             </Panel>
           )}
 
           {placed && (
-            <Panel title="Run it in GROMACS" className="order-7 xl:order-none">
+            <Panel title="Run it in GROMACS" className="order-4 xl:order-none">
               <RunIt placed={placed} />
             </Panel>
           )}
         </div>
 
         <div className="contents xl:block xl:min-w-0 xl:space-y-4">
-          <Panel title="What Barback read" className="order-1 xl:order-none">
-            {overview ? <Inputs overview={overview} /> : <p className="px-4 py-3 text-[12.5px] text-muted">{job.isLooking ? "Reading the files\u2026" : "Nothing was read."}</p>}
+          <Panel title="What Barback read" className={cx(placed ? "order-6" : "order-1", "xl:order-none")}>
+            {overview ? <Inputs overview={overview} /> : <p className="px-4 py-3 text-[14.5px] text-muted">{job.isLooking ? "Reading the files\u2026" : "Nothing was read."}</p>}
           </Panel>
 
-          <Panel title={placed ? "Place them again" : "Place the atoms"} className="order-2 xl:order-none">
-            <div className="space-y-3 px-4 py-3 text-[12.5px]">
+          <Panel title={placed ? "Place them again" : "Place the atoms"} className={cx(placed ? "order-7" : "order-2", "xl:order-none")}>
+            <div className="space-y-3 px-4 py-3 text-[14.5px]">
               <label className="block">
                 <span className="text-muted">Force field the names are for</span>
-                <select value={job.target} onChange={(e) => job.setTarget(e.target.value as Target)} disabled={isPlacing} className={cx("mt-1 block h-9 w-full rounded-lg border border-line bg-paper px-2 text-[13px] text-ink", FOCUS)}>
+                <select value={job.target} onChange={(e) => job.setTarget(e.target.value as Target)} disabled={isPlacing} className={cx("mt-1 block h-9 w-full rounded-lg border border-line bg-paper px-2 text-[15px] text-ink", FOCUS)}>
                   {(Object.keys(TARGETS) as Target[]).map((key) => (
                     <option key={key} value={key}>
                       {TARGETS[key].label}
                     </option>
                   ))}
                 </select>
-                <span className="mt-1 block text-[11.5px] leading-snug text-muted">{TARGETS[job.target].says}</span>
+                <span className="mt-1 block text-[13.5px] leading-snug text-muted">{TARGETS[job.target].says}</span>
               </label>
               <label className="block">
                 <span className="text-muted">Temperature of the first short run, in K</span>
@@ -396,7 +401,7 @@ export function Back({
                     const kelvin = Number(e.target.value);
                     if (kelvin > 0 && kelvin < 2000) job.setTemperature(kelvin);
                   }}
-                  className={cx("nums mt-1 block h-9 w-28 rounded-lg border border-line bg-paper px-2 text-[13px] text-ink", FOCUS)}
+                  className={cx("nums mt-1 block h-9 w-28 rounded-lg border border-line bg-paper px-2 text-[15px] text-ink", FOCUS)}
                 />
               </label>
 
@@ -422,12 +427,12 @@ export function Back({
                   )}
                 </div>
               )}
-              {!placed && !isPlacing && overview && overview.known > 0 && overview.left > 0 && <p className="text-[11.5px] leading-snug text-muted">The beads nobody knows are left out of atoms.gro and of topol.top.</p>}
+              {!placed && !isPlacing && overview && overview.known > 0 && overview.left > 0 && <p className="text-[13.5px] leading-snug text-muted">The beads nobody knows are left out of atoms.gro and of topol.top.</p>}
             </div>
           </Panel>
 
           {placed && (
-            <Panel title="The folder" className="order-6 xl:order-none">
+            <Panel title="The folder" className="order-5 xl:order-none">
               <Written files={placed.built.files} onDownload={onDownload} />
             </Panel>
           )}

@@ -147,15 +147,33 @@ export function formulaOf(chem: Chem): string {
 }
 
 /**
+ * The names to show for the atoms `which` of a file. A file that calls every oxygen O and every carbon C (Open Babel
+ * writes PDB and MOL2 files that way) tells no two atoms apart, so a bare element that comes more than once gets the
+ * number of the atom in the file: O1, O4, C12. The files Barback writes keep the names of the file, because the way
+ * back finds the atoms by them.
+ */
+export function shownNames(atoms: readonly { name: string; el: string }[], which: readonly number[]): string[] {
+  const times = new Map<string, number>();
+  for (const i of which) times.set(atoms[i].name, (times.get(atoms[i].name) ?? 0) + 1);
+  return which.map((i) => {
+    const { name, el } = atoms[i];
+    return name.toUpperCase() === el.toUpperCase() && (times.get(name) ?? 0) > 1 ? `${name}${i + 1}` : name;
+  });
+}
+
+/**
  * A name for the molecule that a person can read: the published name when it was recognised, else the name the file
  * gives the molecule. A residue code of up to five capitals (IBP, ATP) gives way to the title of the file, which is
- * usually the name of the compound.
+ * usually the name of the compound. A title that is only a number gives way to the name of the file.
  */
-function nameOf(m: InputMolecule, mapped: AutoMap, fallback: string, title: string): string {
+export function nameOf(m: Pick<InputMolecule, "name">, mapped: Pick<AutoMap, "match">, fallback: string, title: string): string {
   if (mapped.match?.sameHydrogens) return mapped.match.molecule.name || mapped.match.molecule.id;
+  // a file from a database calls the molecule by its number there (PubChem writes "2244" for aspirin): no name to read
+  // nor are the words programs write when they do not know the molecule (Open Babel: UNL, UNL1)
+  const isNoName = (text: string) => /^\d+$/.test(text.trim()) || /^(UNL\d*|UNK|LIG|MOL)$/.test(text.trim());
   const code = /^[A-Z0-9]{1,5}$/.test(m.name);
-  if ((!m.name || code) && title.length > 3) return title;
-  return m.name || fallback;
+  if ((!m.name || code) && title.length > 3 && !isNoName(title)) return title;
+  return (isNoName(m.name) ? "" : m.name) || fallback;
 }
 
 function filesOf(input: WriteInput, positions: [number, number, number][]): { files: Files; notes: string[]; sites: VirtualSite[] } {
@@ -226,7 +244,7 @@ function resultOf(m: InputMolecule, atoms: readonly RawAtom[], base: string, eng
       positions: [],
       xyz: m.xyz,
       flat: null,
-      atomNames: m.heavy.map((i) => atoms[i].name),
+      atomNames: shownNames(atoms, m.heavy),
       rgAA: null,
       rgCG: null,
       sasaAA: null,
@@ -343,7 +361,7 @@ function resultOf(m: InputMolecule, atoms: readonly RawAtom[], base: string, eng
     positions,
     xyz: m.xyz,
     flat: options.flat ? place(m.chem, m.xyz) : null,
-    atomNames: m.heavy.map((i) => atoms[i].name),
+    atomNames: shownNames(atoms, m.heavy),
     sasaAA,
     sasaCG,
     sasaPublished: known?.sasaAA && known.sasaCG ? { aa: known.sasaAA, cg: known.sasaCG } : null,
