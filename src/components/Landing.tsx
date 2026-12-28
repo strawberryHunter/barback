@@ -1,6 +1,7 @@
 /** The first screen: a place to drop a file, with six molecules to try. */
-import { DropZone } from "./DropZone";
+import { DropZone, NameBox } from "./DropZone";
 import { Logo } from "./Sidebar";
+import { Benchmark, Built, Sources } from "./Standing";
 import { cx, FOCUS } from "./ui";
 
 export interface ExampleFile {
@@ -18,18 +19,44 @@ export const EXAMPLES: ExampleFile[] = [
   { file: "aspirin.sdf", name: "Aspirin", what: "an SDF file from PubChem, 5 beads" },
 ];
 
-export function Landing({ onOpenFiles, onExample, onBack, busy, isHeld, error }: { onOpenFiles: () => void; onExample: (file: string) => void; onBack: () => void; busy: boolean; isHeld: boolean; error: string | null }) {
+export function Landing({ onOpenFiles, onExample, onLookup, seed, onBack, onModels, busy, isHeld, error }: { onOpenFiles: () => void; onExample: (file: string) => void; onLookup: (query: string) => void; seed: { text: string; n: number } | null; onBack: () => void; onModels: () => void; busy: boolean; isHeld: boolean; error: string | null }) {
   return (
-    <div className="mx-auto w-full max-w-[720px] px-5 py-12 sm:py-16">
-      <Logo className="size-10 text-accent" />
-      <h1 className="mt-5 text-[34px] font-semibold leading-tight text-ink sm:text-[44px]">Drop a molecule, get its Martini 3 beads</h1>
-      <p className="mt-3 max-w-[560px] text-[18.5px] leading-relaxed text-muted">
-        Barback groups the atoms of a structure file into coarse-grained beads, gives every bead its type with the published beads it was read off, and writes the mapping and the topology you need to
-        run it. Molecules that already have a published Martini 3 model are recognised and used as they are.
+    <div className="mx-auto w-full max-w-[1240px] px-5 py-8 sm:py-10">
+      <div className="flex items-start gap-3">
+        <Logo className="mt-1 size-9 shrink-0 text-accent" />
+        <h1 className="text-[30px] font-semibold leading-tight text-ink sm:text-[40px]">Drop a molecule, get its Martini 3 beads</h1>
+      </div>
+      <p className="mt-3 max-w-[900px] text-[17.5px] leading-relaxed text-muted">
+        Barback groups the atoms of a molecule into coarse-grained beads, gives every bead its type with the published beads it was read off, and writes the mapping, the topology and a folder that runs
+        in GROMACS as it is. Molecules that already have a published Martini 3 model are recognised and used as they are.
       </p>
 
-      <div className="mt-8">
+      <div className="mt-6">
+        <Benchmark />
+      </div>
+
+      <div className="mt-6 grid gap-x-6 gap-y-5 min-[1100px]:grid-cols-2">
         <DropZone size="large" title="Drop a structure file here" hint="A molecule with all its atoms: PDB, GRO, ITP, SDF, MOL2 or XYZ" isHeld={isHeld} busy={busy} onChoose={onOpenFiles} />
+        <div>
+          <NameBox size="large" busy={busy} onLookup={onLookup} seed={seed} />
+          <h2 className="mt-5 text-[16.5px] font-semibold text-ink">Or start with one of these</h2>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {EXAMPLES.map((e) => (
+              <li key={e.file}>
+                <button
+                  type="button"
+                  disabled={busy}
+                  title={e.what}
+                  aria-label={`${e.name}: ${e.what}`}
+                  onClick={() => onExample(e.file)}
+                  className={cx("h-10 rounded-lg border border-line bg-paper px-3 text-[16.5px] text-ink hover:bg-raised disabled:opacity-40", FOCUS)}
+                >
+                  {e.name}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
 
       {error && (
@@ -38,19 +65,15 @@ export function Landing({ onOpenFiles, onExample, onBack, busy, isHeld, error }:
         </p>
       )}
 
-      <h2 className="mt-10 text-[16.5px] font-semibold text-ink">Or start with one of these</h2>
-      <ul className="mt-2 grid gap-2 sm:grid-cols-2">
-        {EXAMPLES.map((e) => (
-          <li key={e.file}>
-            <button type="button" disabled={busy} onClick={() => onExample(e.file)} className={cx("w-full rounded-lg border border-line bg-paper px-3 py-2.5 text-left hover:bg-raised disabled:opacity-40", FOCUS)}>
-              <span className="block text-[17px] text-ink">{e.name}</span>
-              <span className="block text-[15.5px] text-muted">{e.what}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      <div className="mt-9">
+        <Built onModels={onModels} />
+      </div>
 
-      <p className="mt-10 text-[16.5px] text-muted">
+      <div className="mt-9">
+        <Sources />
+      </div>
+
+      <p className="mt-9 text-[16.5px] text-muted">
         Beads already, and the atoms are what you need?{" "}
         <button type="button" onClick={onBack} className={cx("text-accent underline underline-offset-2", FOCUS)}>
           Put the atoms back on a Martini system

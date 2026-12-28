@@ -34,8 +34,8 @@
    "Barback, molecule left out (random folds)": {
     "same mapping, % of molecules": 66.5,
     "published beads found, %": 80.1,
-    "atoms and type both right, % of beads": 70.2,
-    "right type among the beads found, %": 87.6
+    "atoms and type both right, % of beads": 70,
+    "right type among the beads found, %": 87.4
    }
   }
  },
@@ -51,8 +51,8 @@
    "Barback, molecule left out (similar folds)": {
     "same mapping, % of molecules": 56.1,
     "published beads found, %": 65.6,
-    "atoms and type both right, % of beads": 46.4,
-    "right type among the beads found, %": 70.8
+    "atoms and type both right, % of beads": 47.4,
+    "right type among the beads found, %": 72.3
    }
   },
   "all molecules of at most 25 heavy atoms": {
@@ -66,8 +66,8 @@
    "Barback, molecule left out (similar folds)": {
     "same mapping, % of molecules": 51.8,
     "published beads found, %": 65.1,
-    "atoms and type both right, % of beads": 49.2,
-    "right type among the beads found, %": 75.6
+    "atoms and type both right, % of beads": 49.5,
+    "right type among the beads found, %": 76
    }
   }
  }

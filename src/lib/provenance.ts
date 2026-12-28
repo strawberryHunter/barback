@@ -18,6 +18,8 @@ export interface DataSet {
   use: string;
   commit?: string;
   cite?: string;
+  /** How many molecules and beads of it are in the library, for a set that is in the models. */
+  count?: { molecules: number; beads: number };
 }
 
 export interface TrainedModel {
@@ -44,11 +46,56 @@ export interface ComparisonRow {
   other: number | null;
 }
 
+/** One count of agreement with the published models, in %: the other tool, and Barback with the molecule left out. */
+export interface VersusRow {
+  measure: string;
+  theirs: number;
+  /** Barback, the molecule left out with a random tenth of the library. */
+  random: number;
+  /** Barback, the molecule left out together with the molecules that are similar to it. */
+  similar: number;
+}
+
+/** A tool that exists already and Barback, asked for the same published models. */
+export interface Versus {
+  tool: string;
+  url: string;
+  /** Where the tool gave a model, and over every molecule it was asked for (no model counted as nothing found). */
+  answered: { molecules: number; rows: VersusRow[] };
+  all: { molecules: number; rows: VersusRow[] };
+}
+
+/** What was checked against GROMACS, against the atoms that went in and against experiment. */
+export interface Checks {
+  /** Surface area against gmx sasa on the same atoms, difference in %. */
+  sasa: { molecules: number; median: number; largest: number };
+  /** Atoms put back on beads: what came out wrong, over the test molecules. */
+  back: { molecules: number; centres: number; flipped: number; doubles: number; turned: number; threaded: number };
+  /** log P against the measured value, root mean square in log units: read off the bead types, and the published simulations. */
+  logp: { molecules: number; estimate: number; simulations: number };
+  /** How long one molecule takes from atoms to checked model, median in ms, and on which machine. */
+  speed: { machine: string; rows: { molecule: string; ms: number }[] };
+}
+
 export interface Provenance {
   models: TrainedModel[];
   data: DataSet[];
   comparison: { beads: number; molecules: number; types: number; otherBeads: number | null; rows: ComparisonRow[] };
+  /** Molecules that get the published mapping when left out, %, in the three tests. */
+  mapping: { random: number; similar: number; other: number | null };
+  against: Versus;
+  checks: Checks;
 }
+
+type Counts = Record<string, number>;
+/** One set of molecules of validation/automartini.json: the count of molecules and one line of counts per tool. */
+type VersusSet = Record<string, number | Counts>;
+
+/** The measures of the comparison with the other tool: how the file names each, and how the page does. */
+const MEASURES: [string, string][] = [
+  ["same mapping, % of molecules", "Molecules with the published mapping"],
+  ["atoms and type both right, % of beads", "Beads with the published atoms and type"],
+];
 
 export interface Source {
   title: string;
@@ -68,6 +115,16 @@ export interface Shipped {
   benchmark: Record<"random" | "similar" | "external", Record<string, number>>;
   /** validation/model-comparison.json. */
   comparison: { beads: number; molecules: number; types: number; folds: Record<string, Record<string, Record<string, number>>>; "external beads"?: { asked: number } };
+  /** validation/automartini.json: per kind of fold, the two sets of molecules. */
+  automartini: Record<"random" | "similar", Record<string, VersusSet>>;
+  /** The summary of validation/sasa.json. */
+  sasa: Record<string, { molecules: number; "median % difference": number; "largest % difference": number }>;
+  /** The molecules of validation/backmap.json. */
+  backmap: { hands: { count: number; wrong: number }; doubles: { count: number; wrong: number }; threaded: number }[];
+  /** validation/logp.json. */
+  measured: { experiment: { molecules: number; rmse: number }; simulationsAgainstExperiment: { molecules: number; rmse: number } };
+  /** validation/timing.json. */
+  timing: { machine: string; rows: { molecule: string; medianMs: number }[] };
   /** The size of each shipped file in kB. */
   kB: Record<"library" | "typenet" | "weights" | "logp", number>;
 }
@@ -114,17 +171,74 @@ export const OTHER_DATA: DataSet[] = [
   },
 ];
 
+/** The answer the page gives for the type of a bead, as the comparison of models calls it. */
+export const ANSWER = "votes and network together";
+
 /** The three answers of the page and where the benchmark of the shipped code keeps each. */
 const SHIPPED: [string, string][] = [
   ["votes of similar published beads", "the same, by the votes alone, %"],
   ["graph neural network", "the same, by the network alone, %"],
-  ["votes and network together", "same type for the published atoms, %"],
+  [ANSWER, "same type for the published atoms, %"],
 ];
 
 function percent(row: Record<string, number> | undefined, model: string, fold: string): number {
   const value = row?.["same type, %"];
   if (typeof value !== "number") throw new Error(`the comparison of models has no "same type, %" for "${model}" in the ${fold} test`);
   return value;
+}
+
+const AUTOMARTINI = { tool: "Auto-MartiniM3", url: "https://github.com/Martini-Force-Field-Initiative/Automartini_M3" };
+const SETS = { answered: "where Auto-MartiniM3 gave a model", all: "all molecules of at most 25 heavy atoms" } as const;
+
+/** Auto-MartiniM3 and Barback on the same molecules, from validation/automartini.json. Throws when a count is missing. */
+export function versus(file: Shipped["automartini"]): Versus {
+  const set = (fold: "random" | "similar", where: keyof typeof SETS): VersusSet => {
+    const found = file[fold]?.[SETS[where]];
+    if (!found) throw new Error(`the comparison with ${AUTOMARTINI.tool} has no "${SETS[where]}" in the ${fold} folds`);
+    return found;
+  };
+  const line = (of: VersusSet, starts: string, fold: string): Counts => {
+    const key = Object.keys(of).find((k) => k.startsWith(starts));
+    const counts = key === undefined ? undefined : of[key];
+    if (typeof counts !== "object") throw new Error(`the comparison with ${AUTOMARTINI.tool} has no line of "${starts}" in the ${fold} folds`);
+    return counts;
+  };
+  const value = (counts: Counts, key: string, who: string): number => {
+    if (typeof counts[key] !== "number") throw new Error(`the comparison with ${AUTOMARTINI.tool} has no "${key}" for ${who}`);
+    return counts[key];
+  };
+  const part = (where: keyof typeof SETS) => {
+    const random = set("random", where);
+    const similar = set("similar", where);
+    if (typeof random.molecules !== "number" || random.molecules !== similar.molecules) throw new Error(`the two kinds of fold do not count the same molecules ${SETS[where]}`);
+    return {
+      molecules: random.molecules,
+      rows: MEASURES.map(([key, measure]) => ({
+        measure,
+        theirs: value(line(random, AUTOMARTINI.tool, "random"), key, AUTOMARTINI.tool),
+        random: value(line(random, "Barback", "random"), key, "Barback in random folds"),
+        similar: value(line(similar, "Barback", "similar"), key, "Barback with similar molecules left out"),
+      })),
+    };
+  };
+  return { ...AUTOMARTINI, answered: part("answered"), all: part("all") };
+}
+
+/** What was checked outside the published models, from validation/{sasa,backmap,logp}.json. */
+export function checksOf(sasa: Shipped["sasa"], backmap: Shipped["backmap"], measured: Shipped["measured"], timing: Shipped["timing"]): Checks {
+  // the page draws surfaces with 960 points per sphere, on atoms
+  const atoms = sasa["aa 960 points"];
+  if (!atoms) throw new Error('the surface check has no "aa 960 points"');
+  if (backmap.length === 0) throw new Error("the check of atoms put back on beads holds no molecule");
+  if (timing.rows.length === 0) throw new Error("the timing holds no molecule");
+  if (measured.experiment.molecules !== measured.simulationsAgainstExperiment.molecules) throw new Error("the estimate and the simulations are not compared with experiment on the same molecules");
+  const sum = (f: (m: Shipped["backmap"][number]) => number) => backmap.reduce((t, m) => t + f(m), 0);
+  return {
+    sasa: { molecules: atoms.molecules, median: atoms["median % difference"], largest: atoms["largest % difference"] },
+    back: { molecules: backmap.length, centres: sum((m) => m.hands.count), flipped: sum((m) => m.hands.wrong), doubles: sum((m) => m.doubles.count), turned: sum((m) => m.doubles.wrong), threaded: sum((m) => m.threaded) },
+    logp: { molecules: measured.experiment.molecules, estimate: measured.experiment.rmse, simulations: measured.simulationsAgainstExperiment.rmse },
+    speed: { machine: timing.machine, rows: timing.rows.map((r) => ({ molecule: r.molecule, ms: r.medianMs })) },
+  };
 }
 
 /** The whole account, from the parsed shipped files. Throws when a file lacks what the account needs. */
@@ -145,6 +259,7 @@ export function gather(shipped: Shipped): Provenance {
       commit: source.commit.slice(0, 7),
       cite: source.cite,
       holds: `${molecules.length} ${what} (${withAtoms(molecules)} beads)`,
+      count: { molecules: molecules.length, beads: withAtoms(molecules) },
       state: "in the models",
       use: `Read into the library of published models; the mapping weights and the type network learned from it.${key === "met" ? " The partition estimate is fitted on its simulated transfer free energies." : ""}`,
     };
@@ -227,5 +342,12 @@ export function gather(shipped: Shipped): Provenance {
     models,
     data: [...data, ...OTHER_DATA],
     comparison: { beads: comparison.beads, molecules: comparison.molecules, types: comparison.types, otherBeads: comparison["external beads"]?.asked ?? null, rows },
+    mapping: {
+      random: asked(random, "same mapping, % of molecules", "random"),
+      similar: asked(similar, "same mapping, % of molecules", "similar"),
+      other: folds.external ? asked(external, "same mapping, % of molecules", "external") : null,
+    },
+    against: versus(shipped.automartini),
+    checks: checksOf(shipped.sasa, shipped.backmap, shipped.measured, shipped.timing),
   };
 }

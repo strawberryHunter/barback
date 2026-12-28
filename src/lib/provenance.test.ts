@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gather, OTHER_DATA, type Shipped } from "./provenance";
+import { checksOf, gather, OTHER_DATA, versus, type Shipped } from "./provenance";
 
 /** A library of three molecules from two sources, with made-up test results. */
 function small(): Shipped {
@@ -33,7 +33,24 @@ function small(): Shipped {
       },
       "external beads": { asked: 547 },
     },
+    automartini: { random: versusSets("random", 62, 61.9, 66.5, 70), similar: versusSets("similar", 56.1, 47.4, 51.8, 49.5) },
+    sasa: { "aa 960 points": { molecules: 90, "median % difference": 0.239, "largest % difference": 0.806 }, "cg 960 points": { molecules: 64, "median % difference": 0.165, "largest % difference": 0.722 } },
+    backmap: [
+      { hands: { count: 80, wrong: 0 }, doubles: { count: 0, wrong: 0 }, threaded: 0 },
+      { hands: { count: 10, wrong: 1 }, doubles: { count: 20, wrong: 2 }, threaded: 3 },
+    ],
+    measured: { experiment: { molecules: 27, rmse: 2.03 }, simulationsAgainstExperiment: { molecules: 27, rmse: 2.47 } },
+    timing: { machine: "a laptop", rows: [{ molecule: "ibuprofen (15)", medianMs: 38.4 }] },
     kB: { library: 187, typenet: 397, weights: 4, logp: 30 },
+  };
+}
+
+/** The two sets of molecules of one kind of fold, as scripts/compare_automartini.ts writes them. */
+function versusSets(fold: string, mapping: number, both: number, mappingAll: number, bothAll: number) {
+  const line = (same: number, right: number) => ({ "same mapping, % of molecules": same, "published beads found, %": 50, "atoms and type both right, % of beads": right, "right type among the beads found, %": 50 });
+  return {
+    "where Auto-MartiniM3 gave a model": { molecules: 171, "Auto-MartiniM3": line(26.3, 17.4), [`Barback, molecule left out (${fold} folds)`]: line(mapping, both) },
+    "all molecules of at most 25 heavy atoms": { molecules: 284, "Auto-MartiniM3": line(15.8, 9.2), [`Barback, molecule left out (${fold} folds)`]: line(mappingAll, bothAll) },
   };
 }
 
@@ -96,6 +113,70 @@ describe("gather", () => {
     const shipped = small();
     delete shipped.comparison.folds.similar["random forest"];
     expect(() => gather(shipped)).toThrow(/no "same type, %" for "random forest" in the similar test/);
+  });
+});
+
+describe("what the first screen draws", () => {
+  it("counts the molecules and beads of each source and how often the published mapping comes back", () => {
+    const account = gather(small());
+    expect(account.data.filter((d) => d.state === "in the models").map((d) => d.count)).toEqual([{ molecules: 2, beads: 3 }, { molecules: 1, beads: 3 }]);
+    expect(account.data.filter((d) => d.state !== "in the models").every((d) => d.count === undefined)).toBe(true);
+    expect(account.mapping).toEqual({ random: 69.3, similar: 45.6, other: 59.3 });
+  });
+});
+
+describe("versus", () => {
+  it("lays the other tool and Barback side by side, where the tool gave a model and over all it was asked for", () => {
+    const against = versus(small().automartini);
+    expect(against.tool).toBe("Auto-MartiniM3");
+    expect(against.answered).toEqual({
+      molecules: 171,
+      rows: [
+        { measure: "Molecules with the published mapping", theirs: 26.3, random: 62, similar: 56.1 },
+        { measure: "Beads with the published atoms and type", theirs: 17.4, random: 61.9, similar: 47.4 },
+      ],
+    });
+    expect(against.all.molecules).toBe(284);
+    expect(against.all.rows[1]).toEqual({ measure: "Beads with the published atoms and type", theirs: 9.2, random: 70, similar: 49.5 });
+    expect(gather(small()).against).toEqual(against);
+  });
+
+  it("refuses a file that lacks a set, a tool or a count, and folds that count different molecules", () => {
+    const noSet = small().automartini;
+    delete noSet.similar["all molecules of at most 25 heavy atoms"];
+    expect(() => versus(noSet)).toThrow(/no "all molecules of at most 25 heavy atoms" in the similar folds/);
+
+    const noTool = small().automartini;
+    delete noTool.random["where Auto-MartiniM3 gave a model"]["Auto-MartiniM3"];
+    expect(() => versus(noTool)).toThrow(/no line of "Auto-MartiniM3" in the random folds/);
+
+    const noCount = small().automartini;
+    delete (noCount.similar["where Auto-MartiniM3 gave a model"]["Barback, molecule left out (similar folds)"] as Record<string, number>)["same mapping, % of molecules"];
+    expect(() => versus(noCount)).toThrow(/no "same mapping, % of molecules" for Barback with similar molecules left out/);
+
+    const uneven = small().automartini;
+    uneven.similar["where Auto-MartiniM3 gave a model"].molecules = 170;
+    expect(() => versus(uneven)).toThrow(/do not count the same molecules/);
+  });
+});
+
+describe("checksOf", () => {
+  it("adds up what came out wrong over the molecules and takes the surface check of atoms at the points of the page", () => {
+    const { sasa, backmap, measured, timing } = small();
+    expect(checksOf(sasa, backmap, measured, timing)).toEqual({
+      sasa: { molecules: 90, median: 0.239, largest: 0.806 },
+      back: { molecules: 2, centres: 90, flipped: 1, doubles: 20, turned: 2, threaded: 3 },
+      logp: { molecules: 27, estimate: 2.03, simulations: 2.47 },
+      speed: { machine: "a laptop", rows: [{ molecule: "ibuprofen (15)", ms: 38.4 }] },
+    });
+  });
+
+  it("refuses a surface check without the atoms, an empty check of the atoms put back, and uneven sets against experiment", () => {
+    const { sasa, backmap, measured, timing } = small();
+    expect(() => checksOf({ "cg 960 points": sasa["cg 960 points"] }, backmap, measured, timing)).toThrow(/no "aa 960 points"/);
+    expect(() => checksOf(sasa, [], measured, timing)).toThrow(/holds no molecule/);
+    expect(() => checksOf(sasa, backmap, { ...measured, simulationsAgainstExperiment: { molecules: 26, rmse: 2.47 } }, timing)).toThrow(/not compared with experiment on the same molecules/);
+    expect(() => checksOf(sasa, backmap, measured, { machine: "a laptop", rows: [] })).toThrow(/timing holds no molecule/);
   });
 });
 

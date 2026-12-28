@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Overview } from "./backmap/job";
-import { BACK_ACCEPT, BACK_EXAMPLES, counted, headOf, kindCells, meantForBack, roleOf, withFiles } from "./backpage";
+import { BACK_ACCEPT, BACK_EXAMPLES, counted, headOf, kindCells, meantForBack, roleOf, slotOf, wasMoved, withFiles } from "./backpage";
 
 const overview: Overview = {
   beads: { file: "melt.gro", count: 1160 },
@@ -59,5 +59,19 @@ describe("the table by molecule", () => {
     // Squeezed: the beads are 0.167 nm off (limit 0.05), the bonds 0.012 nm (limit 0.01), two atoms 0.075 nm apart (limit 0.1)
     const tight = { ...chains, beads: { mean: 0.167, most: 0.488, count: 174 }, bonds: { mean: 0.012, most: 0.057, count: 858 }, hands: { count: 48, wrong: 0 }, doubles: { count: 2, wrong: 1 }, threaded: { rings: 48, molecules: 0 }, closest: 0.075 };
     expect(kindCells(tight).over).toEqual({ beads: true, bonds: true, hands: false, doubles: true, threaded: false, closest: true });
+  });
+
+  it("lists a file under the beads or under the atoms by what was read in it, wherever it was put", () => {
+    const beads = { kind: "beads", says: "1,160 beads" } as const;
+    const molecule = { kind: "molecule", says: "PS8" } as const;
+    const unread = { kind: "unused", says: "being read" } as const;
+    const trouble = { kind: "trouble", says: "no atoms in it" } as const;
+    // what was read decides
+    expect([slotOf(beads, undefined), slotOf(beads, "aa"), slotOf(molecule, undefined), slotOf(molecule, "cg")]).toEqual(["cg", "cg", "aa", "aa"]);
+    // what was read as nothing stays where it was put, and under the atoms when nobody said where
+    expect([slotOf(unread, "cg"), slotOf(unread, "aa"), slotOf(unread, undefined), slotOf(trouble, "cg")]).toEqual(["cg", "aa", "aa", "cg"]);
+    // a file is "moved" only when it was put in one place and read as the other
+    expect([wasMoved(molecule, "cg"), wasMoved(beads, "aa")]).toEqual([true, true]);
+    expect([wasMoved(molecule, "aa"), wasMoved(beads, "cg"), wasMoved(molecule, undefined), wasMoved(unread, "cg"), wasMoved(trouble, "cg")]).toEqual([false, false, false, false, false]);
   });
 });

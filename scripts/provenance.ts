@@ -28,6 +28,11 @@ export function current(): Provenance {
     logp: read<Shipped["logp"]>("src/data/logp.json"),
     benchmark: { random: summary("random"), similar: summary("similar"), external: summary("external") },
     comparison: read<Shipped["comparison"]>("validation/model-comparison.json"),
+    automartini: read<Shipped["automartini"]>("validation/automartini.json"),
+    sasa: read<{ summary: Shipped["sasa"] }>("validation/sasa.json").summary,
+    backmap: read<{ molecules: Shipped["backmap"] }>("validation/backmap.json").molecules,
+    measured: read<Shipped["measured"]>("validation/logp.json"),
+    timing: read<Shipped["timing"]>("validation/timing.json"),
     kB: { library: kB("src/data/library.json"), typenet: kB("src/data/typenet.json"), weights: kB("src/data/weights.json"), logp: kB("src/data/logp.json") },
   });
 }

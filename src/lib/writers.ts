@@ -190,6 +190,22 @@ export function outOfPlane(p: readonly number[], i: readonly number[], j: readon
 }
 
 /**
+ * The dihedral angle i-j-k-l in degrees, from -180 to 180, with the sign GROMACS gives it: 0 when i and l lie on the
+ * same side of j-k in one plane, 180 when they lie on opposite sides.
+ */
+export function dihedral(i: readonly number[], j: readonly number[], k: readonly number[], l: readonly number[]): number {
+  const sub = (a: readonly number[], b: readonly number[]) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const cross = (a: readonly number[], b: readonly number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const dot = (a: readonly number[], b: readonly number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const [b1, b2, b3] = [sub(j, i), sub(k, j), sub(l, k)];
+  const [n1, n2] = [cross(b1, b2), cross(b2, b3)];
+  const axis = Math.hypot(...b2);
+  if (axis < 1e-9 || Math.hypot(...n1) < 1e-9 || Math.hypot(...n2) < 1e-9) throw new Error("three points of a dihedral angle are in a line");
+  // checked against GROMACS 2024.5: with the other sign a ring folded by 20 degrees starts with 25 kJ/mol in its improper
+  return (-Math.atan2(dot(cross(n1, b2), n2) / axis, dot(n1, n2)) * 180) / Math.PI;
+}
+
+/**
  * Parameters of a GROMACS virtual_sites3 line that puts `site` at its mapped place from three frame beads:
  * funct 1 (a linear combination, "3") when the site is in their plane, funct 4 ("3out") otherwise.
  */
@@ -344,17 +360,20 @@ export function writeItp(input: WriteInput, positions: readonly (readonly number
     if (together) constraints.push(`${line} ${CONSTRAINT_K} ; mapped`);
     else bonds.push(`${line} ${BOND_K} ; mapped, refine against the atomistic distribution`);
   }
-  // a ring frame of four needs the two diagonals as well, and an improper to keep it flat
+  // a ring frame of four: the four sides, one diagonal, and an improper dihedral that keeps its fold
   const impropers: string[] = [];
   frames.forEach((frame, s) => {
     const real = orderAround(frame.filter((k) => !site.has(k)), positions);
     const listed = new Set(constraints.map((line) => line.trim().split(/\s+/).slice(0, 2).join("-")));
     const keep: [number, number][] = [];
     for (let a = 0; a < real.length; a++) for (let b = a + 1; b < real.length; b++) keep.push([real[a], real[b]]);
-    // four beads in a plane: the four sides and one diagonal fix the shape, the improper keeps it flat; a frame
-    // that is not flat needs all six distances and no improper
-    const flat = real.length === 4 && outOfPlane(positions[real[3]], positions[real[0]], positions[real[1]], positions[real[2]]) < 0.5;
-    const drop = flat ? `${real[1]}-${real[3]}` : "";
+    // four beads: the four sides and one diagonal fix the two triangles, the improper holds the angle between them,
+    // 0 for a flat ring and the mapped angle for a folded one. All six distances as constraints would make four
+    // triangles that share every side, which LINCS does not solve: such a ring gave constraint warnings from the
+    // first steps of a run.
+    const four = real.length === 4;
+    const flat = four && outOfPlane(positions[real[3]], positions[real[0]], positions[real[1]], positions[real[2]]) < 0.5;
+    const drop = four ? `${real[1]}-${real[3]}` : "";
     const has = (i: number, j: number) => listed.has(`${i + 1}-${j + 1}`) || listed.has(`${j + 1}-${i + 1}`);
     for (const [i, j] of keep) {
       if (has(i, j) || `${i}-${j}` === drop || `${j}-${i}` === drop) continue;
@@ -364,6 +383,11 @@ export function writeItp(input: WriteInput, positions: readonly (readonly number
       constraints.push(`${`${i + 1}`.padStart(4)} ${`${j + 1}`.padStart(4)}   1   ${fixed(nm(i, j))} ${CONSTRAINT_K} ; ring ${s + 1}, mapped`);
     }
     if (flat) impropers.push(`${real.map((k) => `${k + 1}`.padStart(4)).join(" ")}   2   ${0}   ${IMPROPER_K} ; keeps ring ${s + 1} flat`);
+    else if (four) {
+      const fold = dihedral(positions[real[0]], positions[real[1]], positions[real[2]], positions[real[3]]);
+      impropers.push(`${real.map((k) => `${k + 1}`.padStart(4)).join(" ")}   2   ${fold.toFixed(1)}   ${IMPROPER_K} ; keeps the fold of ring ${s + 1}, mapped`);
+      notes.push(`the four beads of ring ${s + 1} are not in one plane: they are held by five constraints and an improper dihedral at the mapped angle of ${fold.toFixed(1)} degrees`);
+    }
   });
   const siteLines = [...site.entries()].map(([k, p]) =>
     p.planar

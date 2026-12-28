@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { cidsOfSearch, lookupLogP, measuredLogP, sameFormula, type Fetcher } from "./pubchem";
+import { cidOfSdf, cidsOfSearch, fetchStructure, lookupLogP, looksLikeSmiles, measuredLogP, sameFormula, type Fetcher, type TextFetcher } from "./pubchem";
 
 // saved answers of the real service, so that no test goes out to the network
 const view = JSON.parse(readFileSync("src/lib/__fixtures__/pubchem-logp.json", "utf8")) as unknown;
@@ -66,5 +66,68 @@ describe("pubchem", () => {
   it("fails loudly when PubChem answers with an error", async () => {
     const { fetcher } = stub([[/fastidentity/, { status: 503 }]]);
     await expect(lookupLogP("molfile", "C13H18O2", fetcher)).rejects.toThrow(/PubChem answered 503/);
+  });
+});
+
+describe("a structure by name or by SMILES", () => {
+  const SDF = "2244\n  -OEChem-\n\n  1  0  0     0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 C   0  0  0  0  0  0\nM  END\n> <PUBCHEM_COMPOUND_CID>\n2244\n\n$$$$\n";
+  const TITLE = JSON.stringify({ PropertyTable: { Properties: [{ CID: 2244, Title: "Aspirin" }] } });
+
+  /** Answers by the first pattern that fits the URL: a string is a 200 with that text, a number is that status. */
+  function textStub(answers: [RegExp, string | number][]) {
+    const asked: { url: string; body?: string }[] = [];
+    const fetcher: TextFetcher = async (url, init) => {
+      asked.push({ url, body: init?.body });
+      const hit = answers.find(([pattern]) => pattern.test(url));
+      if (!hit) throw new Error(`the test has no answer for ${url}`);
+      return typeof hit[1] === "number" ? { ok: false, status: hit[1], text: async () => "" } : { ok: true, status: 200, text: async () => hit[1] as string };
+    };
+    return { fetcher, asked };
+  }
+
+  it("tells SMILES from a name", () => {
+    for (const smiles of ["CCO", "c1ccccc1", "CC(=O)Oc1ccccc1C(=O)O", "C[N+](C)(C)C", "F/C=C/F", "[Na+].[Cl-]", "O"]) expect(looksLikeSmiles(smiles), smiles).toBe(true);
+    for (const name of ["ethanol", "ibuprofen", "2-propanol", "soon", "acetic acid", "1-ethylnaphthalene", "2,2'-bithiophene", "", "123"]) expect(looksLikeSmiles(name), name).toBe(false);
+  });
+
+  it("reads the compound number off an SDF file", () => {
+    expect(cidOfSdf(SDF)).toBe(2244);
+    expect(cidOfSdf("no number here\nM  END\n")).toBeNull();
+  });
+
+  it("asks a name as a name, in one request, and keeps the name as it was typed", async () => {
+    const { fetcher, asked } = textStub([[/name\/aspirin\/SDF\?record_type=3d/, SDF]]);
+    expect(await fetchStructure(" aspirin ", fetcher)).toEqual({ sdf: SDF, cid: 2244, title: "aspirin", readAs: "name" });
+    expect(asked).toHaveLength(1);
+    expect(asked[0].body).toBeUndefined();
+  });
+
+  it("sends a SMILES string in the body, where its slashes and hashes do no harm", async () => {
+    const { fetcher, asked } = textStub([[/smiles\/SDF\?record_type=3d/, SDF], [/Title/, TITLE]]);
+    const found = await fetchStructure("CC(=O)Oc1ccccc1C(=O)O", fetcher);
+    expect([found.readAs, found.title, found.cid]).toEqual(["SMILES", "Aspirin", 2244]);
+    expect(asked[0].url).not.toContain("CC(");
+    expect(asked[0].body).toBe(`smiles=${encodeURIComponent("CC(=O)Oc1ccccc1C(=O)O")}`);
+  });
+
+  it("tries a name when what looks like SMILES is none PubChem knows", async () => {
+    const { fetcher } = textStub([[/smiles\//, 404], [/name\/CBN\/SDF/, SDF]]);
+    const found = await fetchStructure("CBN", fetcher);
+    expect([found.readAs, found.title]).toEqual(["name", "CBN"]);
+  });
+
+  it("calls a compound by its number when PubChem gives no name for a SMILES string", async () => {
+    const { fetcher } = textStub([[/smiles\/SDF/, SDF], [/Title/, 500]]);
+    expect((await fetchStructure("CCO", fetcher)).title).toBe("CID 2244");
+  });
+
+  it("says which of the three things went wrong", async () => {
+    await expect(fetchStructure("   ", textStub([]).fetcher)).rejects.toThrow(/type a name or a SMILES/);
+    await expect(fetchStructure("notamolecule", textStub([[/name\//, 404]]).fetcher)).rejects.toThrow(/knows no compound called "notamolecule"/);
+    // the compound is there, its 3D structure is not
+    await expect(fetchStructure("insulin", textStub([[/SDF\?record_type=3d/, 404], [/cids\/TXT/, "70678557\n"]]).fetcher)).rejects.toThrow(/holds no 3D structure/);
+    await expect(fetchStructure("aspirin", textStub([[/SDF/, 503]]).fetcher)).rejects.toThrow(/PubChem answered 503/);
+    await expect(fetchStructure("aspirin", textStub([[/SDF/, "<html>busy</html>"]]).fetcher)).rejects.toThrow(/not with a structure file/);
+    await expect(fetchStructure("C".repeat(401), textStub([]).fetcher)).rejects.toThrow(/too long/);
   });
 });

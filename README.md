@@ -12,7 +12,8 @@ is a PubChem lookup of the measured log P, when you press that button.
 
 ## What it does
 
-Hand it a PDB, GRO, XYZ, MOL/SDF, MOL2 or Martini ITP file and it will
+Hand it a PDB, GRO, XYZ, MOL/SDF, MOL2 or Martini ITP file — or no file at all: type a name or a SMILES string
+and PubChem sends the 3D structure, or paste the text of a structure file anywhere on the page — and it will
 
 - **work out the mapping**: all the ways the heavy atoms can be cut into groups of at most four, scored by a
   model fitted on the published Martini 3 mappings, with the probability of every bead, and the next most
@@ -24,6 +25,12 @@ Hand it a PDB, GRO, XYZ, MOL/SDF, MOL2 or Martini ITP file and it will
 - **recognise a published molecule** and then use the published model instead of guessing;
 - **write the files**: a GROMACS index of the mapping, a `.map` for martinize2, a `.itp` with bonds, angles,
   constraints, improper dihedrals, virtual sites and exclusions, and a coarse-grained `.gro`;
+- **hand you a folder that runs**: one press, one zip: the molecule in a box of Martini 3 water (sodium or
+  chloride if it is charged), `topol.top`, the run settings of the Martini 3 example file, the particle types
+  the box needs copied line by line out of `martini_v3.0.0.itp`, and `run.sh`. Unzip, `bash run.sh`. The
+  folders of caffeine, ATP and ibuprofen ran in GROMACS 2024.5 with no LINCS warning; four ring beads that
+  are not in one plane are held by five constraints and an improper dihedral at the mapped angle, because six
+  constraints on four beads made LINCS fail;
 - **check the model**: the solvent-accessible surface and the radius of gyration of the atoms against the beads,
   and what is known about how the molecule shares out between oil and water, with the measured octanol-water
   log P looked up at PubChem when you ask for it;
@@ -42,8 +49,9 @@ assistant can map a molecule while you work.
 ## Beads back to atoms
 
 Hand it the `.gro` of a Martini system and, for each kind of molecule in it, one structure with all its atoms
-(`.pdb`, `.gro`, `.mol2` or `.sdf`), its `.map` file and, if you have it, its `.itp`. Drop them on the page
-together. Martini water (`W`, `SW`, `TW`) and ions of one atom need no files. A `.map` is what Barback writes
+(`.pdb`, `.gro`, `.mol2` or `.sdf`), its `.map` file and, if you have it, its `.itp`. The page has two places for them, **Beads (CG)** and
+**Atoms (AA) and maps**; a file dropped in the wrong one, or all of them dropped anywhere at once, is read and
+put where it belongs. Martini water (`W`, `SW`, `TW`) and ions of one atom need no files. A `.map` is what Barback writes
 when it maps a molecule, so the round trip is one button: **Back to atoms** on a mapped molecule. It will
 
 - **place the atoms of every molecule on its beads**, across the periodic box: each molecule starts as pieces,
@@ -117,6 +125,17 @@ are in [`validation/model-comparison.json`](validation/model-comparison.json) an
 data": a random forest leads when similar molecules are left out (80.5 %), what the page does leads on the
 library it has never seen (70.4 %), and no kind of model leads everywhere.
 
+Against the tool that exists: [Auto-MartiniM3](https://github.com/Martini-Force-Field-Initiative/Automartini_M3)
+was run as a program on the library molecules of at most 25 heavy atoms, the size it is made for, and gave a
+model for 171 of 284. On those 171 it has the published mapping for 26.3 % of molecules and the published
+atoms and type for 17.4 % of beads; Barback, with each molecule left out of what it learned from, 62.0 % and
+61.9 % (56.1 % and 47.4 % when the similar molecules are left out too). Over all 284, with no model counted
+as nothing found, 15.8 % and 9.2 % against 66.5 % and 70.0 %. What is counted is agreement with the published
+models: Barback learned from published models and Auto-MartiniM3 works from rules, so this shows how well
+each reproduces them, not how well a model simulates. The first screen of the page shows these numbers, the
+kinds of model that were tried and the sources, all read from [`validation/`](validation)
+(`scripts/compare_automartini.ts`, `scripts/provenance.ts`).
+
 The written files were checked against the sources they came from: 88 of 90 index files hold exactly the
 groups of atoms the published ones do, 89 of 89 comparable topologies make exactly the virtual sites the
 published ones do, and 130 topologies pass `gmx grompp` with no warning. The surfaces agree with `gmx sasa`
@@ -132,9 +151,17 @@ point you would otherwise write by hand, and check it.
 npm install && npm run build:node          # once; then bin/barback.mjs is the program
 barback cg molecule.pdb                    # atoms -> beads: what the beads are
 barback cg molecule.pdb --out model/       # ... and the files with the PDF report
+barback cg molecule.pdb --out model/ --run martini_v3.0.0.itp   # ... and model/molecule_martini3_run/: cd there, bash run.sh
 barback check system.gro lipid.pdb lipid.map              # beads -> atoms: can the atoms be placed?
 barback backmap system.gro lipid.pdb lipid.map --out aa/  # place them, check them, write the folder
 ```
+
+`--run` takes the Martini 3 particle file, which is 16 MB and so not shipped: `curl -LO
+https://raw.githubusercontent.com/marrink-lab/martini-forcefields/784591ebdc91d762ed4df986c4650546c938f776/martini_forcefields/regular/v3.0.0/gmx_files/martini_v3.0.0.itp`
+(Apache License 2.0). The page fetches the same file when you press "GROMACS run folder". The run settings are those
+of `martini_v3.0_prod.mdp` (20 fs, reaction field with ε_r 15, 1.1 nm cut-offs, v-rescale, c-rescale), with one
+temperature group, 300 K and isotropic pressure; the folder's README lists them. The folder was run in GROMACS
+2024.5 for ibuprofen, caffeine and ATP, and its energies are the same as with the whole force field file.
 
 `barback <file>` without a command is `barback cg`, as before. Every command takes `--json` (one object on
 stdout and nothing else) and `--help`. `backmap` also takes `--target charmm|charmm-gui|amber` (how water and
@@ -149,7 +176,7 @@ the atoms). The exit code is what a job script needs:
 
 ```text
 $ barback backmap public/example/back/* --out atoms/
-Barback 0.5.0, beads to atoms. Temperature 300 K, seed 1
+Barback 0.6.0, beads to atoms. Temperature 300 K, seed 1
 ...
 Molecules
   name  count  atoms each  from
@@ -213,7 +240,7 @@ and checks the atoms and writes the folder only when it is given one (`out`).
 
 ```sh
 npm install
-npm test          # 505 tests; six of them call Python (pypdf to read a PDF back, PyTorch and
+npm test          # 537 tests; six of them call Python (pypdf to read a PDF back, PyTorch and
                   # scikit-learn for the kept models) and are skipped by name where it lacks
                   # them: BARBACK_PYTHON=/path/to/python npm test
 npm run build     # the page, into dist/

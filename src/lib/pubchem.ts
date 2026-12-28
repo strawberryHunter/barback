@@ -5,6 +5,9 @@
  * only when a user presses the button, and says what it sends. What goes out is the molecule as a molfile,
  * nothing else; PubChem's terms allow at most five requests a second, and a lookup makes three.
  *
+ * The same holds for the structure of a molecule that is asked for by name or by SMILES (fetchStructure, below):
+ * only what was typed goes out, and only when it is sent off.
+ *
  * The parsing is kept apart from the network so that it can be tested on saved answers.
  */
 
@@ -114,4 +117,84 @@ export async function lookupLogP(molfile: string, formula: string, fetcher: Fetc
     if (values.length) return { cid, title, values, url: `https://pubchem.ncbi.nlm.nih.gov/compound/${cid}#section=LogP` };
   }
   return null;
+}
+
+/** Like Fetcher, for answers that are text. */
+export type TextFetcher = (url: string, init?: { method?: string; headers?: Record<string, string>; body?: string }) => Promise<{ ok: boolean; status: number; text: () => Promise<string> }>;
+
+const SMILES_TOKENS = /^(?:\[[^\]\s]+\]|Br|Cl|[BCNOPSFI]|[bcnops]|[-=#$:/\\.+()%@]|\d)+$/;
+
+/**
+ * Whether what was typed is a SMILES string and not a name: only the letters and signs of SMILES, and either a
+ * capital atom letter or a ring number. "CCO" and "c1ccccc1" are; "ethanol", "soon" and "2-propanol" are not.
+ */
+export function looksLikeSmiles(query: string): boolean {
+  const q = query.trim();
+  return SMILES_TOKENS.test(q) && /[A-Z]|\d/.test(q) && /[A-Za-z]/.test(q);
+}
+
+export interface FetchedStructure {
+  /** the molecule with all its atoms in three dimensions, as an SDF file */
+  sdf: string;
+  cid: number | null;
+  /** the name as it was typed; for a SMILES string PubChem's name of the compound, or its number when it gave none */
+  title: string;
+  readAs: "name" | "SMILES";
+}
+
+/** The compound id an SDF file of PubChem carries, or null. */
+export function cidOfSdf(sdf: string): number | null {
+  const found = /> <PUBCHEM_COMPOUND_CID>\s*\n\s*(\d+)/.exec(sdf);
+  return found ? Number(found[1]) : null;
+}
+
+/**
+ * The 3D structure PubChem holds for a name or a SMILES string. What looks like SMILES is asked as SMILES first and
+ * then as a name. Throws with the reason when PubChem knows no such compound, knows it without a 3D structure, or
+ * cannot be reached.
+ */
+export async function fetchStructure(query: string, fetcher: TextFetcher): Promise<FetchedStructure> {
+  const q = query.trim();
+  if (!q) throw new Error("type a name or a SMILES string first");
+  if (q.length > 400) throw new Error("that is too long for a name or a SMILES string: drop the structure as a file instead");
+  const form = { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" } };
+  const ask = (way: "name" | "SMILES", what: string) =>
+    way === "name" ? fetcher(`${REST}/pug/compound/name/${encodeURIComponent(q)}/${what}`) : fetcher(`${REST}/pug/compound/smiles/${what}`, { ...form, body: `smiles=${encodeURIComponent(q)}` });
+  const ways: ("name" | "SMILES")[] = looksLikeSmiles(q) ? ["SMILES", "name"] : ["name"];
+  let flat: "name" | "SMILES" | null = null;
+  for (const way of ways) {
+    const answer = await ask(way, "SDF?record_type=3d");
+    if (answer.ok) {
+      const sdf = await answer.text();
+      if (!sdf.includes("M  END")) throw new Error("PubChem answered, but not with a structure file");
+      const cid = cidOfSdf(sdf);
+      // a name stays as it was typed; a SMILES string gets the name PubChem has for the compound
+      let title = way === "name" || cid === null ? q : `CID ${cid}`;
+      if (way === "SMILES" && cid !== null) {
+        // the name is only for show: without it the molecule is called by its number, and the reason goes to the console
+        try {
+          const named = await fetcher(`${REST}/pug/compound/cid/${cid}/property/Title/JSON`);
+          if (named.ok) title = titleOf(JSON.parse(await named.text())) ?? title;
+          else console.warn(`PubChem gave no name for compound ${cid}: it answered ${named.status}`);
+        } catch (error) {
+          console.warn(`PubChem gave no name for compound ${cid}:`, error);
+        }
+      }
+      return { sdf, cid, title, readAs: way };
+    }
+    if (answer.status !== 404) throw new Error(`PubChem answered ${answer.status}`);
+    // not found in 3D: is the compound there at all?
+    const known = await ask(way, "cids/TXT");
+    if (known.ok) flat = flat ?? way;
+    else if (known.status !== 404) throw new Error(`PubChem answered ${known.status}`);
+  }
+  if (flat) throw new Error(`PubChem knows this ${flat === "name" ? "compound" : "SMILES"} but holds no 3D structure of it, which happens with large, very flexible or charged molecules. Draw it in another program and drop the file here`);
+  throw new Error(`PubChem knows no compound called "${q}". Check the spelling, or drop a structure file`);
+}
+
+/** The Title of the first compound of a property table, or null. */
+function titleOf(json: unknown): string | null {
+  const rows = (json as { PropertyTable?: { Properties?: { Title?: unknown }[] } })?.PropertyTable?.Properties;
+  const title = Array.isArray(rows) ? rows[0]?.Title : undefined;
+  return typeof title === "string" && title ? title : null;
 }

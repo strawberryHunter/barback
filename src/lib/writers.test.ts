@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { beadPositions } from "./geometry";
 import { perceive } from "./perceive";
-import { beadName, frameBeads, orderAround, outOfPlane, ringSystems, virtualSite3, widestTriangle, writeGro, writeItp, writeMap, writeNdx, type Bead, type WriteInput } from "./writers";
+import { beadName, dihedral, frameBeads, orderAround, outOfPlane, ringSystems, virtualSite3, widestTriangle, writeGro, writeItp, writeMap, writeNdx, type Bead, type WriteInput } from "./writers";
 
 /** Benzene with a methyl group: a six-ring of carbons mapped to three beads, plus one carbon outside. */
 function toluene() {
@@ -85,6 +85,38 @@ describe("writers", () => {
     const constraints = text.split("[ constraints ]")[1].split("[")[0].trim().split("\n").filter((l) => !l.startsWith(";"));
     expect(constraints).toHaveLength(5); // four sides and one diagonal
     expect(text).toContain("keeps ring 1 flat");
+  });
+
+  it("holds a folded four-bead ring frame by five constraints and an improper at the mapped angle, not by six constraints", () => {
+    const chem = perceive({
+      atoms: Array.from({ length: 8 }, () => ({ el: "C", nH: 1 })),
+      bonds: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [0, 7]],
+    });
+    const beads: Bead[] = [0, 2, 4, 6].map((a) => ({ atoms: [a, a + 1], shared: [], type: "TC5", charge: 0 }));
+    // the fourth bead 1 A out of the plane of the other three
+    const positions: [number, number, number][] = [[0, 0, 0], [3, 0, 0], [3, 3, 0], [0, 3, 1]];
+    const { text, notes } = writeItp({ name: "RING", chem, beads, hydrogens: chem.atoms.map(() => []) }, positions);
+    const lines = (section: string) => text.split(`[ ${section} ]`)[1].split("[")[0].trim().split("\n").filter((l) => !l.startsWith(";"));
+    expect(lines("constraints")).toHaveLength(5);
+    const improper = lines("dihedrals");
+    expect(improper).toHaveLength(1);
+    const [i, j, k, l, funct, angle, force] = improper[0].trim().split(/\s+/).map(Number);
+    expect([funct, force]).toEqual([2, 100]);
+    // the angle written is the one the four beads have, in the order they are written
+    expect(angle).toBeCloseTo(dihedral(positions[i - 1], positions[j - 1], positions[k - 1], positions[l - 1]), 1);
+    expect(Math.abs(angle)).toBeGreaterThan(5);
+    expect(text).toContain("keeps the fold of ring 1");
+    expect(notes.join(" ")).toMatch(/five constraints and an improper dihedral at the mapped angle/);
+  });
+
+  it("measures a dihedral angle with the sign GROMACS gives it", () => {
+    // i and l on the same side of j-k, in one plane: 0; on opposite sides: 180
+    expect(dihedral([1, 1, 0], [1, 0, 0], [0, 0, 0], [0, 1, 0])).toBeCloseTo(0, 9);
+    expect(Math.abs(dihedral([1, 1, 0], [1, 0, 0], [0, 0, 0], [0, -1, 0]))).toBeCloseTo(180, 9);
+    // l turned a quarter out of the plane, one way and the other
+    expect(dihedral([1, 1, 0], [1, 0, 0], [0, 0, 0], [0, 0, 1])).toBeCloseTo(-90, 9);
+    expect(dihedral([1, 1, 0], [1, 0, 0], [0, 0, 0], [0, 0, -1])).toBeCloseTo(90, 9);
+    expect(() => dihedral([0, 0, 0], [1, 0, 0], [2, 0, 0], [3, 1, 0])).toThrow(/in a line/);
   });
 
   it("puts a virtual site where the mapping put the bead", () => {

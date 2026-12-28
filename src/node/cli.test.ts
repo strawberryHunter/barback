@@ -8,7 +8,10 @@ import { squeezed, withStranger } from "./testing";
 describe("the command line", () => {
   it("reads its options and refuses what it does not know", () => {
     const o = parseArgs(["a.pdb", "--out", "dir", "--json", "--predict", "--points", "240", "b.gro"]);
-    expect(o).toEqual({ files: ["a.pdb", "b.gro"], out: "dir", json: true, predict: true, points: 240, help: false });
+    expect(o).toEqual({ files: ["a.pdb", "b.gro"], out: "dir", json: true, predict: true, points: 240, help: false, forcefield: "" });
+    expect(parseArgs(["a.pdb", "--out", "dir", "--run", "ff.itp"]).forcefield).toBe("ff.itp");
+    expect(() => parseArgs(["a.pdb", "--run", "ff.itp"])).toThrow(/needs --out <dir> as well/);
+    expect(() => parseArgs(["a.pdb", "--out", "dir", "--run"])).toThrow(/--run needs the path/);
     expect(() => parseArgs(["--nope"])).toThrow(/unknown option --nope/);
     expect(() => parseArgs(["--out"])).toThrow(/--out needs a directory/);
     expect(() => parseArgs(["--points", "3"])).toThrow(/at least 50/);
@@ -35,6 +38,25 @@ describe("the command line", () => {
     expect(readFileSync(join(dir, "ENAPH_cg.itp"), "utf8")).toContain("[ moleculetype ]");
     expect(readFileSync(join(dir, "ENAPH_report.pdf")).subarray(0, 8).toString("latin1")).toBe("%PDF-1.4");
   }, 60_000);
+
+  it("writes a folder that runs in GROMACS when it is given the force field", () => {
+    const dir = mkdtempSync(join(tmpdir(), "barback-cli-run-"));
+    expect(() => run(["public/example/ENAPH.pdb", "--out", dir, "--run", join(dir, "nowhere.itp")])).toThrow(/was not found\. Get the file with: curl -LO https:\/\/raw\.githubusercontent\.com\/marrink-lab/);
+    // a force field in the layout of martini_v3.0.0.itp that knows water and the bead types of this molecule
+    run(["public/example/ENAPH.pdb", "--out", dir, "--points", "240"]);
+    const types = [...new Set(readFileSync(join(dir, "ENAPH_cg.itp"), "utf8").split("[ atoms ]")[1].split("[")[0].split("\n").filter((l) => l.trim() && !l.trim().startsWith(";")).map((l) => l.trim().split(/\s+/)[1])), "W"];
+    const pairs = types.flatMap((a, i) => types.slice(i).map((b) => `${a} ${b} 1 4.700000e-01 2.000000e+00`));
+    const forcefield = join(dir, "martini_small.itp");
+    writeFileSync(forcefield, `[ defaults ]\n1 2\n\n[ atomtypes ]\n${types.map((t) => `${t} 72.0 0.000 A 0.0 0.0`).join("\n")}\nP1 72.0 0.000 A 0.0 0.0\n\n[ nonbond_params ]\n${pairs.join("\n")}\nP1 P1 1 4.700000e-01 4.330000e+00\n`);
+    const { text, code } = run(["public/example/ENAPH.pdb", "--out", dir, "--points", "240", "--run", forcefield]);
+    expect(code).toBe(0);
+    expect(text).toMatch(/wrote ENAPH_martini3_run\/ to .*: 1 ENAPH in \d+ water beads, a box of \d\.\d nm\. Run it: cd .*ENAPH_martini3_run && bash run\.sh/);
+    const folder = join(dir, "ENAPH_martini3_run");
+    for (const name of ["README.txt", "run.sh", "system.gro", "topol.top", "ENAPH_cg.itp", "solvent.itp", "martini3_subset.itp", "em.mdp", "eq.mdp", "md.mdp"]) expect(existsSync(join(folder, name)), name).toBe(true);
+    // only what the box needs was copied out of the force field
+    expect(readFileSync(join(folder, "martini3_subset.itp"), "utf8")).not.toContain("P1");
+    expect(readFileSync(join(folder, "topol.top"), "utf8")).toMatch(/ENAPH\s+1\nW\s+\d+\n$/);
+  }, 120_000);
 
   it("gives the whole answer as JSON", () => {
     const { text } = run(["public/example/ENAPH.pdb", "--json", "--points", "240"]);

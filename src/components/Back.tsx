@@ -1,17 +1,15 @@
 /** The way back: a system of beads goes in, the atoms come out, checked and ready for GROMACS. Lengths are nm. */
-import { Check, CircleCheck, Copy, Download, Eye, Shuffle, TriangleAlert, X } from "lucide-react";
+import { Check, CircleCheck, Copy, Download, Eye, Shuffle, TriangleAlert, Upload, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Breakdown } from "../lib/backmap/check";
 import { TARGETS, type Overview, type Target } from "../lib/backmap/job";
 import { calledAs, checkLines, foundAt, verdict, wrongWith, type CheckLine } from "../lib/backmap/summary";
-import { BACK_EXAMPLES, counted, headOf, kindCells, roleOf } from "../lib/backpage";
+import { BACK_EXAMPLES, counted, headOf, kindCells, roleOf, slotOf, wasMoved, type Slot } from "../lib/backpage";
 import { zip } from "../lib/zip";
-import { DropZone } from "./DropZone";
 import { SceneView } from "./SceneView";
 import { Button, cx, FOCUS, Panel, Pill } from "./ui";
 import type { BackJob, Placed } from "./useBack";
 
-const READS = "The .gro file of the beads, and for each molecule a structure with all its atoms (.pdb, .gro, .mol2, .sdf), its .map and, if you have it, its .itp";
 /** lines of a written file the page shows; the rest is in the download */
 const SHOWN_LINES = 120;
 
@@ -25,29 +23,95 @@ const BRING: [what: string, says: string][] = [
   ["Its topology, if you have it", "With the .itp of the molecule the atoms come out in its order and topol.top includes it."],
 ];
 
-function FileChips({ job }: { job: BackJob }) {
+const SLOTS: Record<Slot, { name: string; what: string; choose: string; holds: string }> = {
+  cg: { name: "Beads (CG)", what: "The coarse-grained system: one .gro file with every bead, as GROMACS wrote it.", choose: "Choose the bead file", holds: "beads" },
+  aa: {
+    name: "Atoms (AA) and maps",
+    what: "For each kind of molecule: one copy with all its atoms (.pdb, .gro, .mol2, .sdf), its .map, and its .itp if you have it.",
+    choose: "Choose atoms and maps",
+    holds: "atoms or a map",
+  },
+};
+
+/**
+ * The two places for the files of the way back, side by side: the beads, and the atoms with their maps. A file is
+ * listed by what was read in it; one that was put in the other place is moved, and the place it was put in says so.
+ */
+function Slots({ job, isHeld, onChoose, size, put, onPut }: { job: BackJob; isHeld: boolean; onChoose: () => void; size: "large" | "strip"; /** where each file was put, by its name */ put: Record<string, Slot>; /** the files that come in next are put here */ onPut: (slot: Slot) => void }) {
+  const [over, setOver] = useState<Slot | null>(null);
+
+  const overview = job.isLooking ? null : job.overview;
+  const listed = job.files.map(({ name }) => ({ name, role: roleOf(name, overview), put: put[name] }));
   return (
-    <ul className="flex flex-wrap gap-1.5">
-      {job.files.map(({ name }) => {
-        const role = roleOf(name, job.isLooking ? null : job.overview);
+    <div className={cx("grid gap-3", size === "large" ? "sm:grid-cols-2" : "lg:grid-cols-2")}>
+      {(["cg", "aa"] as const).map((slot) => {
+        const here = listed.filter((file) => slotOf(file.role, file.put) === slot);
+        const moved = listed.filter((file) => file.put === slot && wasMoved(file.role, file.put));
         return (
-          <li
-            key={name}
-            title={role.says}
+          <section
+            key={slot}
+            aria-label={SLOTS[slot].name}
+            onDragOver={(e) => {
+              if ([...e.dataTransfer.types].includes("Files")) setOver(slot);
+            }}
+            onDragLeave={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null);
+            }}
+            onDrop={() => {
+              // the page takes the files; this only remembers where they were let go
+              onPut(slot);
+              setOver(null);
+            }}
             className={cx(
-              "inline-flex max-w-full items-center gap-1.5 rounded-lg border py-1 pl-2.5 pr-1 text-[15.5px]",
-              role.kind === "trouble" ? "border-warn/50 bg-warn/10 text-warn" : role.kind === "unused" ? "border-line text-muted" : "border-line bg-paper text-ink",
+              "flex flex-col rounded-xl border-2 border-dashed transition-colors",
+              size === "large" ? "p-5" : "p-3.5",
+              over === slot ? "border-accent bg-accent/10" : isHeld ? "border-accent/60 bg-side" : "border-line bg-side",
             )}
           >
-            <span className="min-w-0 truncate font-medium">{name}</span>
-            <span className={cx("shrink-0", role.kind === "trouble" ? "text-warn" : "text-muted")}>{role.kind === "trouble" ? "needs a look" : role.says}</span>
-            <button type="button" aria-label={`Take ${name} away`} title={`Take ${name} away`} onClick={() => job.remove(name)} className={cx("grid size-5 shrink-0 place-items-center rounded text-muted hover:bg-raised hover:text-ink", FOCUS)}>
-              <X className="size-3" />
-            </button>
-          </li>
+            <h2 className={cx("font-semibold text-ink", size === "large" ? "text-[22px]" : "text-[18px]")}>{SLOTS[slot].name}</h2>
+            <p className="mt-1 text-[16px] leading-snug text-muted">{SLOTS[slot].what}</p>
+            {here.length > 0 && (
+              <ul className="mt-3 space-y-1.5">
+                {here.map(({ name, role }) => (
+                  <li
+                    key={name}
+                    className={cx("flex items-center gap-2 rounded-lg border py-1.5 pl-3 pr-1.5 text-[16px]", role.kind === "trouble" ? "border-warn/50 bg-warn/10 text-warn" : role.kind === "unused" ? "border-line bg-paper text-muted" : "border-line bg-paper text-ink")}
+                  >
+                    <span className="min-w-0 truncate font-medium" title={name}>
+                      {name}
+                    </span>
+                    <span className={cx("min-w-0 flex-1 truncate", role.kind === "trouble" ? "text-warn" : "text-muted")} title={role.says}>
+                      {role.kind === "trouble" ? `needs a look: ${role.says}` : role.says}
+                    </span>
+                    <button type="button" aria-label={`Take ${name} away`} title={`Take ${name} away`} onClick={() => job.remove(name)} className={cx("grid size-7 shrink-0 place-items-center rounded text-muted hover:bg-raised hover:text-ink", FOCUS)}>
+                      <X className="size-4" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {moved.map(({ name, role }) => (
+              <p key={name} className="mt-2 text-[16px] leading-snug text-ink">
+                <span className="font-medium">{name}</span> holds {SLOTS[slotOf(role, undefined)].holds}, so it is listed under {SLOTS[slotOf(role, undefined)].name}.
+              </p>
+            ))}
+            <div className={cx("mt-auto flex flex-wrap items-center gap-x-3 gap-y-1.5", size === "large" ? "pt-5" : "pt-3")}>
+              <button
+                type="button"
+                onClick={() => {
+                  onPut(slot);
+                  onChoose();
+                }}
+                className={cx("inline-flex h-10 items-center gap-2 rounded-lg px-3.5 text-[16.5px] font-medium", FOCUS, here.length ? "border border-line bg-paper text-ink hover:bg-raised" : "bg-accent text-on-accent hover:brightness-95")}
+              >
+                <Upload className="size-4" /> {here.length ? (slot === "cg" ? "Choose another" : "Add more") : SLOTS[slot].choose}
+              </button>
+              <span className="text-[16px] text-muted">{over === slot ? "Let go to put them here" : job.isLooking ? "Reading\u2026" : "or drop here"}</span>
+            </div>
+          </section>
         );
       })}
-    </ul>
+    </div>
   );
 }
 
@@ -377,6 +441,24 @@ export function Back({
   // the molecule the list asked the picture for; a new result forgets it
   const [shown, setShown] = useState<{ molecule: number; ask: number } | null>(null);
   useEffect(() => setShown(null), [placed]);
+  // Where each file was put, by its name. It is kept here and not in the two places themselves, because they are drawn
+  // anew when the first files arrive. The place that was pressed or dropped on last takes the files that come in next.
+  const [put, setPut] = useState<Record<string, Slot>>({});
+  const next = useRef<Slot | null>(null);
+  useEffect(() => {
+    const into = next.current;
+    next.current = null;
+    setPut((before) => {
+      const names = new Set(job.files.map((file) => file.name));
+      const after: Record<string, Slot> = {};
+      for (const [name, slot] of Object.entries(before)) if (names.has(name)) after[name] = slot;
+      if (into) for (const name of names) if (!(name in before)) after[name] = into;
+      return after;
+    });
+  }, [job.files]);
+  const onPut = (slot: Slot) => {
+    next.current = slot;
+  };
   const picture = useRef<HTMLDivElement>(null);
   const show = (molecule: number) => {
     setShown((before) => ({ molecule, ask: (before?.ask ?? 0) + 1 }));
@@ -397,14 +479,15 @@ export function Back({
 
   if (!job.files.length)
     return (
-      <div className="mx-auto w-full max-w-[760px] px-5 py-10 sm:py-14">
+      <div className="mx-auto w-full max-w-[860px] px-5 py-10 sm:py-14">
         <h1 className="text-[34px] font-semibold leading-tight text-ink sm:text-[44px]">Drop your beads, get the atoms back</h1>
         <p className="mt-3 max-w-[600px] text-[18.5px] leading-relaxed text-muted">
           Barback puts the atoms back on every bead of a Martini system, checks what it made for flipped centres, bonds through rings and atoms on top of each other, and writes the folder GROMACS needs.
         </p>
         <div className="mt-8">
-          <DropZone size="large" title="Drop your files here" hint={READS} isHeld={isHeld} busy={job.isLooking} onChoose={onChoose} />
+          <Slots job={job} isHeld={isHeld} onChoose={onChoose} size="large" put={put} onPut={onPut} />
         </div>
+        <p className="mt-2.5 text-[16px] text-muted">Dropped in the wrong place, or all at once anywhere on the page? Barback reads each file and puts it where it belongs.</p>
         {job.error && (
           <p role="alert" className="mt-4 rounded-lg border border-warn/40 bg-warn/10 px-4 py-2.5 text-[16.5px] text-warn">
             {job.error}
@@ -457,9 +540,8 @@ export function Back({
         </span>
       </div>
 
-      <div className="mt-3 grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_minmax(260px,340px)] lg:items-start">
-        <FileChips job={job} />
-        <DropZone size="strip" title="Add files" hint="Drop them anywhere, or click here." isHeld={isHeld} busy={job.isLooking} onChoose={onChoose} />
+      <div className="mt-3">
+        <Slots job={job} isHeld={isHeld} onChoose={onChoose} size="strip" put={put} onPut={onPut} />
       </div>
 
       {job.error && (

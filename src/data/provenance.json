@@ -49,6 +49,10 @@
    "commit": "9a630c1",
    "cite": "R. Alessandri et al., Adv. Theory Simul. 2022, 5, 2100391",
    "holds": "90 small molecules (350 beads)",
+   "count": {
+    "molecules": 90,
+    "beads": 350
+   },
    "state": "in the models",
    "use": "Read into the library of published models; the mapping weights and the type network learned from it."
   },
@@ -59,6 +63,10 @@
    "commit": "b970fd1",
    "cite": "C. Brasnett et al., J. Chem. Theory Comput. 2026, 22, 5858",
    "holds": "178 metabolites (1337 beads)",
+   "count": {
+    "molecules": 178,
+    "beads": 1337
+   },
    "state": "in the models",
    "use": "Read into the library of published models; the mapping weights and the type network learned from it. The partition estimate is fitted on its simulated transfer free energies."
   },
@@ -69,6 +77,10 @@
    "commit": "784591e",
    "cite": "P. C. T. Souza et al., Nat. Methods 2021, 18, 382",
    "holds": "52 solvents (88 beads)",
+   "count": {
+    "molecules": 52,
+    "beads": 88
+   },
    "state": "in the models",
    "use": "Read into the library of published models; the mapping weights and the type network learned from it."
   },
@@ -79,6 +91,10 @@
    "commit": "eae5060",
    "cite": "L. R. Kjølbye et al., J. Chem. Theory Comput. 2026, 22, 1069",
    "holds": "25 ionizable-lipid fragments (157 beads)",
+   "count": {
+    "molecules": 25,
+    "beads": 157
+   },
    "state": "in the models",
    "use": "Read into the library of published models; the mapping weights and the type network learned from it."
   },
@@ -195,5 +211,85 @@
     "other": 66
    }
   ]
+ },
+ "mapping": {
+  "random": 69.3,
+  "similar": 45.6,
+  "other": 59.3
+ },
+ "against": {
+  "tool": "Auto-MartiniM3",
+  "url": "https://github.com/Martini-Force-Field-Initiative/Automartini_M3",
+  "answered": {
+   "molecules": 171,
+   "rows": [
+    {
+     "measure": "Molecules with the published mapping",
+     "theirs": 26.3,
+     "random": 62,
+     "similar": 56.1
+    },
+    {
+     "measure": "Beads with the published atoms and type",
+     "theirs": 17.4,
+     "random": 61.9,
+     "similar": 47.4
+    }
+   ]
+  },
+  "all": {
+   "molecules": 284,
+   "rows": [
+    {
+     "measure": "Molecules with the published mapping",
+     "theirs": 15.8,
+     "random": 66.5,
+     "similar": 51.8
+    },
+    {
+     "measure": "Beads with the published atoms and type",
+     "theirs": 9.2,
+     "random": 70,
+     "similar": 49.5
+    }
+   ]
+  }
+ },
+ "checks": {
+  "sasa": {
+   "molecules": 90,
+   "median": 0.239,
+   "largest": 0.806
+  },
+  "back": {
+   "molecules": 8,
+   "centres": 610,
+   "flipped": 0,
+   "doubles": 300,
+   "turned": 0,
+   "threaded": 0
+  },
+  "logp": {
+   "molecules": 27,
+   "estimate": 2.0318228141984185,
+   "simulations": 2.4688275024192925
+  },
+  "speed": {
+   "machine": "Apple M4 Max, macOS",
+   "rows": [
+    {
+     "molecule": "1-ethylnaphthalene (12 heavy atoms)",
+     "ms": 46.6
+    },
+    {
+     "molecule": "ibuprofen (15)",
+     "ms": 38.4
+    },
+    {
+     "molecule": "ATP (31)",
+     "ms": 108.6
+    }
+   ]
+  }
  }
 }

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import type { MoleculeResult } from "../lib/analyze";
 import type { CatalogueEntry, SourceKey } from "../lib/library";
 import type { ThemeMode } from "../theme";
-import { DropZone } from "./DropZone";
+import { DropZone, NameBox } from "./DropZone";
 import { MoleculeThumb } from "./Structure";
 import { cx, FOCUS, IconButton } from "./ui";
 
@@ -41,6 +41,9 @@ export function Sidebar({
   files,
   active,
   onOpenFiles,
+  onLookup,
+  busy,
+  seed,
   onPick,
   onClose,
   view,
@@ -56,6 +59,11 @@ export function Sidebar({
   files: OpenFile[];
   active: { file: number; molecule: number } | null;
   onOpenFiles: () => void;
+  /** a name or a SMILES string to fetch from PubChem */
+  onLookup: (query: string) => void;
+  busy: boolean;
+  /** a line pasted on the page, for the name box */
+  seed: { text: string; n: number } | null;
   onPick: (file: number, molecule: number) => void;
   onClose: (file: number) => void;
   view: View;
@@ -85,6 +93,8 @@ export function Sidebar({
         <span className="text-[15.5px] text-muted">v{version}</span>
       </div>
 
+      {/* everything between the name and the footer scrolls as one, so nothing is squeezed when more is open */}
+      <div className="min-h-0 flex-1 overflow-y-auto pb-3">
       <nav className="px-3" aria-label="What to do">
         <button type="button" onClick={() => onView("molecule")} aria-current={view === "molecule"} className={cx(NAV, FOCUS, navTone(view === "molecule"))}>
           <Boxes className="size-3.5" /> Atoms to beads
@@ -102,6 +112,12 @@ export function Sidebar({
           isHeld={isHeld}
           onChoose={onOpenFiles}
         />
+        {/* the way back takes whole systems, which have no name to look up; the empty first screen has a box of its own */}
+        {view !== "back" && files.length > 0 && (
+          <div className="mt-3">
+            <NameBox size="side" busy={busy} onLookup={onLookup} seed={seed} />
+          </div>
+        )}
       </div>
 
       {files.length > 0 && (
@@ -144,7 +160,9 @@ export function Sidebar({
         </button>
       </div>
 
-      <div className="mt-4 flex min-h-0 flex-1 flex-col px-3">
+      <div className="mt-4 px-3">
+        {/* the search stays in sight while the list of models scrolls under it */}
+        <div className="sticky top-0 z-10 bg-side pb-1.5 pt-1">
         <h2 className="px-1 pb-1.5 text-[15.5px] font-semibold text-ink">Published models</h2>
         <label className="relative block">
           <Search className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted" />
@@ -157,7 +175,8 @@ export function Sidebar({
             className={cx("h-9 w-full rounded-lg border border-line bg-paper pl-7 pr-2 text-[16px] text-ink placeholder:text-muted", FOCUS)}
           />
         </label>
-        <div className="mt-1.5 min-h-0 flex-1 overflow-y-auto">
+        </div>
+        <div>
           {found.length === 0 && <p className="px-1 py-2 text-[15.5px] text-muted">{models.length === 0 ? "Reading the published models\u2026" : "No published model goes by that name."}</p>}
           {ORDER.filter((src) => found.some((m) => m.src === src)).map((src) => (
             <div key={src} className="pb-1">
@@ -181,8 +200,10 @@ export function Sidebar({
         </div>
       </div>
 
-      <footer className="mt-2 space-y-2 border-t border-line px-3 py-3">
-        <p className="text-[15.5px] leading-relaxed text-muted">Your files are read by this browser. Nothing is sent anywhere, except the one molecule you ask PubChem about.</p>
+      </div>
+
+      <footer className="space-y-2 border-t border-line px-3 py-3">
+        <p className="text-[15.5px] leading-relaxed text-muted">Your files stay in this browser. Only what you ask PubChem leaves it: a name or SMILES you type, or a log P you look up.</p>
         <div className="flex items-center gap-1">
           <IconButton label={`Theme: ${theme}`} onClick={() => onTheme(NEXT[theme])}>
             <ThemeIcon className="size-4" />

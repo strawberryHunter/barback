@@ -1,4 +1,4 @@
-import { AlertTriangle, Download, ExternalLink, FileText, Film, Menu, Undo2, X } from "lucide-react";
+import { AlertTriangle, Check, Download, ExternalLink, FileText, Film, Menu, Play, Undo2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Back } from "./components/Back";
 import { Beads } from "./components/Beads";
@@ -14,7 +14,10 @@ import { useBack } from "./components/useBack";
 import type { Analysis, Choice } from "./lib/analyze";
 import { BACK_ACCEPT, meantForBack } from "./lib/backpage";
 import { explainType } from "./lib/guide";
+import { buildKit, FORCEFIELD_URL, type Kit } from "./lib/kit";
 import type { CatalogueEntry } from "./lib/library";
+import { pasted } from "./lib/paste";
+import { fetchStructure } from "./lib/pubchem";
 import { report } from "./lib/report";
 import { beadName } from "./lib/writers";
 import { zip } from "./lib/zip";
@@ -22,6 +25,21 @@ import { useTheme } from "./theme";
 import { analyzeFile, analyzeModel, askCatalogue, renderFilm, warmUp } from "./worker/client";
 
 const ALTERNATIVES = 6;
+
+/** The particle file of Martini 3.0.0, fetched from its public repository the first time a run folder is asked for. */
+let forcefield: Promise<string> | null = null;
+function martini3(): Promise<string> {
+  forcefield ??= fetch(FORCEFIELD_URL)
+    .then(async (answer) => {
+      if (!answer.ok) throw new Error(`the Martini 3 force field could not be fetched from GitHub (it answered ${answer.status})`);
+      return answer.text();
+    })
+    .catch((error: unknown) => {
+      forcefield = null; // the next press tries again
+      throw error instanceof TypeError ? new Error("the Martini 3 force field could not be fetched from GitHub: is this machine online?") : error;
+    });
+  return forcefield;
+}
 
 function download(name: string, data: BlobPart, type = "text/plain") {
   const url = URL.createObjectURL(new Blob([data], { type }));
@@ -68,6 +86,10 @@ export default function App() {
   const [panel, setPanel] = useState<"beads" | "files">("beads");
   const picker = useRef<HTMLInputElement>(null);
   const nextId = useRef(1);
+  /** the run folder: being written, and what the last one held */
+  const [kit, setKit] = useState<{ busy: boolean; done: Kit | null }>({ busy: false, done: null });
+  /** one pasted line, handed to the name box: it is shown there and sent only when the person says so */
+  const [seed, setSeed] = useState<{ text: string; n: number } | null>(null);
 
   useEffect(() => {
     warmUp();
@@ -117,6 +139,42 @@ export default function App() {
     },
     [show],
   );
+
+  /** A molecule by its name or its SMILES string: PubChem sends the atoms in 3D, and the file is read as any other. */
+  const lookup = useCallback(
+    async (query: string) => {
+      setBusy(true);
+      setError(null);
+      setView("molecule");
+      setDrawer(false);
+      try {
+        const found = await fetchStructure(query, (url, init) => fetch(url, init));
+        const title = found.title.replace(/[^\w .,'+()-]/g, "").trim().slice(0, 60) || "molecule";
+        // the first line of an SDF file is the name of the molecule; PubChem writes its number there
+        await openText(found.sdf.replace(/^[^\n]*/, title), `${title}.sdf`);
+      } catch (e) {
+        setError(e instanceof TypeError ? "PubChem could not be reached: is this machine online?" : e instanceof Error ? e.message : String(e));
+        setBusy(false);
+      }
+    },
+    [openText],
+  );
+
+  // Text pasted on the page, outside a field: a structure file is opened here and now, which sends nothing anywhere;
+  // one line may be a name or a SMILES string, which would go to PubChem, so it is only put in the name box.
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      if (view === "back" || (e.target as HTMLElement | null)?.closest?.("input, textarea, select, [contenteditable='true']")) return;
+      const text = e.clipboardData?.getData("text/plain") ?? "";
+      const what = pasted(text);
+      if (!what) return;
+      e.preventDefault();
+      if (what.kind === "file") void openText(text, what.filename);
+      else setSeed((before) => ({ text: what.query, n: (before?.n ?? 0) + 1 }));
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  }, [view, openText]);
 
   /** Files that were dropped or chosen go to the way that is open; a .map file is only read on the way back, so it leads there. */
   const { add: addToBack } = back;
@@ -260,6 +318,23 @@ export default function App() {
     download(`${stem}_martini3.zip`, zip(files), "application/zip");
   }, [current, molecule, stem, which]);
 
+  /** The molecule in a box of Martini 3 water, with everything GROMACS needs to run it, as one zip file. */
+  const runFolder = useCallback(async () => {
+    if (!molecule?.files) return;
+    setKit({ busy: true, done: null });
+    setError(null);
+    try {
+      const built = buildKit({ stem, itp: molecule.files.itp, gro: molecule.files.gro, forcefield: await martini3(), version: __APP_VERSION__ });
+      download(`${built.folder}.zip`, zip(built.files), "application/zip");
+      setKit({ busy: false, done: built });
+    } catch (e) {
+      setKit({ busy: false, done: null });
+      setError(`The run folder was not written: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }, [molecule, stem]);
+  // what was said about the last run folder belongs to the molecule it was made of
+  useEffect(() => setKit((before) => (before.done ? { busy: false, done: null } : before)), [molecule]);
+
   /** The beads and the map Barback just wrote, with the file they came from, go to the way back: the round trip. */
   const { replace: replaceBack } = back;
   const source = current?.source;
@@ -284,6 +359,9 @@ export default function App() {
       files={sidebarFiles}
       active={active}
       onOpenFiles={() => picker.current?.click()}
+      onLookup={(query) => void lookup(query)}
+      busy={busy}
+      seed={seed}
       onPick={(file, m) => {
         setActive({ file, molecule: m });
         setView("molecule");
@@ -370,7 +448,7 @@ export default function App() {
           </main>
         ) : !current || !molecule ? (
           <main>
-            <Landing onOpenFiles={() => picker.current?.click()} onExample={(f) => void example(f)} onBack={() => setView("back")} busy={busy} isHeld={isHeld} error={error} />
+            <Landing onOpenFiles={() => picker.current?.click()} onExample={(f) => void example(f)} onLookup={(query) => void lookup(query)} seed={seed} onBack={() => setView("back")} onModels={() => setView("models")} busy={busy} isHeld={isHeld} error={error} />
           </main>
         ) : (
           <main className="mx-auto w-full min-w-0 max-w-[1560px] px-4 py-4 xl:px-5">
@@ -410,6 +488,11 @@ export default function App() {
               <Button size="sm" icon={<FileText className="size-3.5" />} onClick={paper}>
                 Report
               </Button>
+              <span title={molecule.files ? "The molecule in a box of Martini 3 water, with the topology, the run settings and a script: unzip it and run." : "The run folder needs atom positions. Open a structure file of this molecule to write it."}>
+                <Button size="sm" icon={<Play className="size-3.5" />} onClick={() => void runFolder()} disabled={!molecule.files || kit.busy}>
+                  {kit.busy ? "Getting the force field\u2026" : "GROMACS run folder"}
+                </Button>
+              </span>
               {/* the span carries the reason: a disabled button takes no pointer events, so it cannot hold the title itself */}
               <span title={molecule.files ? undefined : "The files need atom positions. Open a structure file of this molecule to write them."}>
                 <Button size="sm" variant="primary" icon={<Download className="size-3.5" />} onClick={everything} disabled={!molecule.files}>
@@ -428,6 +511,18 @@ export default function App() {
                 </a>
               )}
             </p>
+
+            {kit.done && (
+              <p role="status" className="mt-3 flex items-start gap-2 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-[16px] leading-relaxed text-ink">
+                <Check className="mt-1 size-4 shrink-0 text-accent" />
+                <span>
+                  <span className="font-semibold">{kit.done.folder}.zip is in your downloads.</span> It holds one {kit.done.molecule} in {kit.done.water.toLocaleString("en-US")} water beads
+                  {kit.done.ions && `, ${kit.done.ions.count} ${kit.done.ions.name === "NA" ? "sodium" : "chloride"} ${kit.done.ions.count === 1 ? "ion" : "ions"} to balance its charge`}, a box of{" "}
+                  {kit.done.box.toFixed(1)} nm, the topology, the run settings of Martini 3 and the {kit.done.types} particle types it needs. Unzip it and run{" "}
+                  <code className="rounded bg-raised px-1.5 py-0.5">bash run.sh</code> where GROMACS 2021 or newer is.
+                </span>
+              </p>
+            )}
 
             {error && (
               <p role="alert" className="mt-3 flex items-start gap-2 rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-[16px] text-warn">

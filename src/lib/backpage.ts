@@ -49,6 +49,24 @@ export function roleOf(name: string, overview: Overview | null): Role {
   return { kind: "unused", says: "not used" };
 }
 
+/** The two places files are put on the way back: the beads of the system, and the atoms of its molecules with their maps. */
+export type Slot = "cg" | "aa";
+
+/**
+ * Where a file is listed: by what it was read as. A file that was read as nothing, or not read yet, stays where it
+ * was put, and under the atoms when nobody said where.
+ */
+export function slotOf(role: Role, put: Slot | undefined): Slot {
+  if (role.kind === "beads") return "cg";
+  if (role.kind === "molecule") return "aa";
+  return put ?? "aa";
+}
+
+/** Whether a file was put in one place and read as something that belongs in the other. */
+export function wasMoved(role: Role, put: Slot | undefined): boolean {
+  return put !== undefined && (role.kind === "beads" || role.kind === "molecule") && slotOf(role, put) !== put;
+}
+
 /** A count with its noun, the way a person writes it: 1 bead, 1,160 beads. */
 export function counted(n: number, one: string, many = `${one}s`): string {
   return `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
