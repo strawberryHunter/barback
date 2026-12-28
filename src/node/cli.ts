@@ -1,18 +1,22 @@
 /**
  * Barback on the command line: a structure file in, a Martini 3 model out, and beads back to atoms.
  *
- *   barback molecule.pdb                 what the beads are, in the terminal
- *   barback molecule.pdb --out model/    index, mapping, topology, coordinates and the report
- *   barback molecule.pdb --json          the whole answer as JSON
- *   barback back system.gro lipid.pdb lipid.map --out atoms/    the atoms of a whole system of beads
+ *   barback cg molecule.pdb                   what the beads are, in the terminal (the word cg may be left out)
+ *   barback cg molecule.pdb --out model/      index, mapping, topology, coordinates and the report
+ *   barback cg molecule.pdb --json            the whole answer as JSON
+ *   barback check system.gro lipid.pdb lipid.map              can the atoms be placed, and what is missing
+ *   barback backmap system.gro lipid.pdb lipid.map --out atoms/    the atoms of a whole system of beads
+ *
+ * It ends with 0 when all is done, with 1 when it could do nothing and with 2 when there is something to look at.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { analyze } from "../lib/analyze";
 import { READS } from "../lib/backmap/inputs";
-import { finish, look, settle, TARGETS, type Target } from "../lib/backmap/job";
-import { checkLines, tell } from "../lib/backmap/summary";
+import { TARGETS, type Target } from "../lib/backmap/job";
+import { wrap } from "../lib/backmap/summary";
 import { report } from "../lib/report";
+import { gather, lookAt, placeOn, VERSION } from "./back";
 import { asText, summarize } from "./summary";
 
 export interface Options {
@@ -45,20 +49,107 @@ export function parseArgs(argv: readonly string[]): Options {
   return options;
 }
 
-export const USAGE = `barback: an atomistic structure becomes a Martini 3 model, and beads become atoms again
+const TARGET_NAMES = Object.keys(TARGETS).join(", ").replace(/, ([^,]+)$/, " or $1");
 
-  barback <file>...          read PDB, GRO, XYZ, MOL/SDF, MOL2 or ITP and say what the beads are
-  barback <file> --out dir   also write the index, mapping, topology, coordinates and the PDF report
-  barback <file> --json      the whole answer as JSON
-  --predict                   work the mapping out even when the molecule has a published model
-  --points <n>                points per sphere in the surface calculation (default 960)
+export const USAGE = `barback ${VERSION}: all atoms to Martini 3 beads, and beads back to all atoms
 
-  barback back <file>...     put the atoms back on a system of beads: give ${READS}
-  barback back <file>... --out dir   also write atoms.gro, topol.top, em.mdp, relax.mdp and relax.sh
-  --target <name>             ${Object.keys(TARGETS).join(", ")}: how water and ions are called and the cut-offs of the first run (default charmm)
-  --temperature <K>           temperature of the short run that relax.mdp describes, in K (default 300)
-  --seed <n>                  another number gives another start for the atoms (default 1)
-  --json                      the whole answer as JSON
+  barback cg <file>...        atoms -> beads: which atoms become which bead, and
+                              of which type (barback <file>... is the same)
+  barback check <file>...     beads -> atoms, a look only: can the atoms be
+                              placed, what was each file read as, what lacks
+  barback backmap <file>...   beads -> atoms: place the atoms of a whole system,
+                              check them, write the files for GROMACS
+  barback <command> --help    the options of one command, with examples
+  barback --version
+
+Exit codes
+  0   done, and nothing to look at
+  1   wrong call, a file that cannot be read, or nothing could be done
+      (cg: no molecule in the file; check, backmap: no bead is known)
+  2   check, backmap: done, but look before you simulate: a check did not
+      pass, beads are left without atoms, or a file gave trouble
+`;
+
+export const CG_USAGE = `barback cg <file>... [--out <dir>] [--json] [--predict] [--points <n>]
+
+Atoms -> Martini 3 beads. Reads PDB, GRO, XYZ, MOL/SDF, MOL2 or ITP and says
+which atoms become which bead, what type each bead is and how sure that is. A
+molecule with a published Martini 3 model gets that model.
+barback <file>... without the word cg does the same.
+
+  --out, -o <dir>   also write <name>_mapping.ndx, <name>_mapping.map,
+                    <name>_cg.itp, <name>_cg.gro and <name>_report.pdf
+  --json            the whole answer as JSON, and nothing else on stdout
+  --predict         work the mapping out even when the molecule has a
+                    published model
+  --points <n>      points per sphere in the surface calculation
+                    (default 960, at least 50)
+  --help, -h        this text
+
+Examples
+  barback cg public/example/ENAPH.pdb
+  barback cg public/example/caffeine.pdb public/example/ATP.pdb --out model/
+
+Exit codes
+  0   done
+  1   wrong call, a file that cannot be read, or no molecule in the file
+`;
+
+export const BACKMAP_USAGE = `barback backmap <file>... [--out <dir>] [--target <name>] [--temperature <K>]
+                          [--seed <n>] [--json]
+
+${wrap(`Beads -> atoms. Give ${READS}. Water and ions are built in. The atoms are placed on the beads and checked. The terminal gets the molecules, the checks, what topol.top still needs, the GROMACS commands to run next and the verdict as the last line.`).join("\n")}
+barback back is the same.
+
+  --out, -o <dir>     write atoms.gro, topol.top, em.mdp, relax.mdp, relax.sh,
+                      the .itp files topol.top includes, and report.txt (what
+                      the terminal gets)
+  --target <name>     ${TARGET_NAMES}: how water and ions are
+                      called, and the cut-offs in em.mdp and relax.mdp
+                      (default charmm)
+  --temperature <K>   temperature of the short run that relax.mdp describes,
+                      in K (default 300)
+  --seed <n>          a whole number; another one gives another start for the
+                      atoms (default 1)
+  --json              one JSON object and nothing else on stdout: command,
+                      version, verdict, code, settings, inputs, overview,
+                      checks, report, open, atoms, left, files, out
+  --help, -h          this text
+
+Examples
+  barback backmap public/example/back/* --out atoms/
+  barback backmap public/example/back/* --target amber --temperature 310 --json
+
+Exit codes
+  0   atoms placed, every check passed, no bead left without atoms
+  1   wrong call, a file that cannot be read, or no bead is known
+  2   atoms placed and, with --out, files written, but look before you
+      simulate: a check did not pass, beads are left without atoms, or a file
+      gave trouble
+`;
+
+export const CHECK_USAGE = `barback check <file>... [--target <name>] [--json]
+
+Beads -> atoms, a look only. Reads the same files as barback backmap and places
+nothing: says what each file was read as, which molecules were found, which
+beads nobody gave a structure for and which files gave trouble. Fast, for the
+first line of a job script.
+
+  --target <name>   ${TARGET_NAMES}: how water and ions are called
+                    (default charmm)
+  --json            the JSON object of barback backmap --json, with no checks,
+                    and nothing else on stdout
+  --help, -h        this text
+
+Examples
+  barback check public/example/back/*
+  barback check public/example/back/* --json
+
+Exit codes
+  0   every bead is known and no file gave trouble
+  1   wrong call, a file that cannot be read, or no bead is known
+  2   atoms can be placed, but beads are left without atoms or a file gave
+      trouble
 `;
 
 export interface BackOptions {
@@ -100,27 +191,72 @@ export function parseBackArgs(argv: readonly string[]): BackOptions {
   return options;
 }
 
-/** `barback back`: the atoms of a system of beads. The exit code is 1 when nothing could be placed. */
+export interface CheckOptions {
+  files: string[];
+  target: Target;
+  json: boolean;
+  help: boolean;
+}
+
+export function parseCheckArgs(argv: readonly string[]): CheckOptions {
+  const options: CheckOptions = { files: [], target: "charmm", json: false, help: false };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === "--help" || arg === "-h") options.help = true;
+    else if (arg === "--json") options.json = true;
+    else if (arg === "--target") {
+      const value = argv[++i];
+      if (!value || !(value in TARGETS)) throw new Error(`--target needs one of ${Object.keys(TARGETS).join(", ")}, got ${value}`);
+      options.target = value as Target;
+    } else if (["--out", "-o", "--temperature", "--seed"].includes(arg)) throw new Error(`${arg} belongs to barback backmap: barback check places nothing and writes nothing`);
+    else if (arg.startsWith("-")) throw new Error(`unknown option ${arg}`);
+    else options.files.push(arg);
+  }
+  return options;
+}
+
+/** How far the placing is, written over the last line of a terminal. */
+export const progressLine = (done: number): string => `\rplacing the atoms: ${String(Math.round(100 * done)).padStart(3)} %${done >= 1 ? "\n" : ""}`;
+
+/**
+ * `barback backmap`: the atoms of a system of beads. The exit code is 0 when all is well, 2 when there is something to
+ * look at before a simulation, and 1 when nothing could be placed.
+ */
 export function runBack(argv: readonly string[]): { text: string; code: number } {
   const options = parseBackArgs(argv);
-  if (options.help || !options.files.length) return { text: USAGE, code: options.help ? 0 : 1 };
-  const { overview, ready } = look(options.files.map((file) => ({ name: basename(file), text: readFileSync(file, "utf8") })), options.target);
-  if (!ready) return { text: options.json ? JSON.stringify({ overview, built: null }, null, 1) : tell(overview, null), code: 1 };
-  const built = finish(ready, settle(ready, options.seed), options.target, options.temperature);
-  const parts = [options.json ? JSON.stringify({ overview, atoms: built.atoms, left: built.left, checks: checkLines(built.report), report: built.report, open: built.open, files: Object.keys(built.files) }, null, 1) : tell(overview, built)];
-  if (options.out) {
-    mkdirSync(options.out, { recursive: true });
-    for (const [name, text] of Object.entries(built.files)) writeFileSync(join(options.out, basename(name)), text);
-    if (!options.json) parts.push(`wrote ${Object.keys(built.files).join(", ")} to ${options.out}`);
-  } else if (!options.json) parts.push("no files written: add --out <dir>");
-  return { text: parts.join("\n"), code: 0 };
+  if (options.help || !options.files.length) return { text: BACKMAP_USAGE, code: options.help ? 0 : 1 };
+  // A person who watches is told how far it is, on stderr, so that stdout stays what it is
+  const { result, text } = placeOn(gather(options.files), options, options.out, process.stderr.isTTY ? (done) => process.stderr.write(progressLine(done)) : undefined);
+  return { text: options.json ? JSON.stringify(result, null, 1) : text, code: result.code };
+}
+
+/** `barback check`: what the files are and whether the atoms can be placed, without placing any. The exit codes are those of `barback backmap`. */
+export function runCheck(argv: readonly string[]): { text: string; code: number } {
+  const options = parseCheckArgs(argv);
+  if (options.help || !options.files.length) return { text: CHECK_USAGE, code: options.help ? 0 : 1 };
+  const { result, text } = lookAt(gather(options.files), options.target);
+  return { text: options.json ? JSON.stringify(result, null, 1) : text, code: result.code };
+}
+
+/** Colours the marks of the way back for a terminal: ok green, LOOK yellow, NOTHING red. A file and a pipe get the text as it is. */
+export function paint(text: string): string {
+  return text
+    .replace(/^( {2})ok( {4})/gm, "$1\x1b[32mok\x1b[0m$2")
+    .replace(/^( {2})LOOK( {2})/gm, "$1\x1b[1;33mLOOK\x1b[0m$2")
+    .replace(/^OK:/gm, "\x1b[1;32mOK\x1b[0m:")
+    .replace(/^LOOK:/gm, "\x1b[1;33mLOOK\x1b[0m:")
+    .replace(/^NOTHING:/gm, "\x1b[1;31mNOTHING\x1b[0m:");
 }
 
 /** Runs the command line and returns what should be printed and the exit code. */
 export function run(argv: readonly string[]): { text: string; code: number } {
-  if (argv[0] === "back") return runBack(argv.slice(1));
-  const options = parseArgs(argv);
-  if (options.help || !options.files.length) return { text: USAGE, code: options.help ? 0 : 1 };
+  if (argv[0] === "--version") return { text: `barback ${VERSION}`, code: 0 };
+  if (argv[0] === "backmap" || argv[0] === "back") return runBack(argv.slice(1));
+  if (argv[0] === "check") return runCheck(argv.slice(1));
+  // `barback cg <file>` and `barback <file>` are the same command
+  const isNamed = argv[0] === "cg";
+  const options = parseArgs(isNamed ? argv.slice(1) : argv);
+  if (options.help || !options.files.length) return { text: isNamed ? CG_USAGE : USAGE, code: options.help ? 0 : 1 };
   const parts: string[] = [];
   for (const file of options.files) {
     const analysis = analyze(readFileSync(file, "utf8"), file, { predict: options.predict, points: options.points });
@@ -153,7 +289,9 @@ export function run(argv: readonly string[]): { text: string; code: number } {
 if (process.argv[1] && import.meta.url.endsWith(basename(process.argv[1]))) {
   try {
     const { text, code } = run(process.argv.slice(2));
-    process.stdout.write(`${text}\n`);
+    // Colour only where a person reads it: https://no-color.org
+    const isPainted = process.stdout.isTTY && !process.env.NO_COLOR && !process.argv.includes("--json");
+    process.stdout.write(`${isPainted ? paint(text) : text}\n`);
     process.exit(code);
   } catch (e) {
     process.stderr.write(`barback: ${e instanceof Error ? e.message : String(e)}\n`);

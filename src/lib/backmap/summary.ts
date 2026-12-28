@@ -3,6 +3,7 @@
  * line prints. Lengths are nm.
  */
 import type { Report } from "./check";
+import type { Sorted } from "./inputs";
 import type { Built, Overview } from "./job";
 
 export interface CheckLine {
@@ -67,25 +68,144 @@ export function checkLines(report: Report): CheckLine[] {
   ];
 }
 
-/** What the files hold, a line each. */
-export function overviewLines({ beads, rows, unknown, troubles, known, left, atoms }: Overview): string[] {
+/** Columns of a terminal: no line of `tell` is longer, unless one word is. */
+const WIDE = 80;
+
+/**
+ * Breaks a sentence at its spaces so that it fits a terminal. The first line starts with `first`, the others with
+ * `next`, which is as many spaces when it is not given. A word that is too long stays whole.
+ */
+export function wrap(text: string, first = "", next = " ".repeat(first.length)): string[] {
   const lines: string[] = [];
-  lines.push(beads ? `${beads.file}: ${beads.count} beads` : "No structure of beads was given: a .gro file is needed.");
-  const wide = Math.max(4, ...rows.map((r) => r.name.length));
-  for (const row of rows.filter((r) => r.molecules > 0 || !r.isBuiltIn))
-    lines.push(`  ${row.name.padEnd(wide)}  ${String(row.molecules).padStart(6)} x ${row.atoms} atoms  ${row.isBuiltIn ? "built in" : row.files.join(", ")}${row.notes.length ? `  (${row.notes.join(" ")})` : ""}`);
-  for (const u of unknown) lines.push(`  not known: ${u.count} x residue ${u.residue} with the beads ${u.beads.join(" ")}`);
-  for (const t of troubles) lines.push(`  ${t.file}: ${t.why}`);
-  if (beads) lines.push(`${known} beads get atoms (${atoms} atoms), ${left} beads are left without`);
+  let line = "";
+  for (const word of text.split(/\s+/).filter((one) => one !== "")) {
+    const start = lines.length === 0 ? first : next;
+    if (line !== "" && start.length + line.length + 1 + word.length > WIDE) {
+      lines.push(start + line);
+      line = word;
+    } else line = line === "" ? word : `${line} ${word}`;
+  }
+  if (line !== "") lines.push((lines.length === 0 ? first : next) + line);
   return lines;
 }
 
-/** The whole account for a terminal: what was found, what was placed, the checks, and what is still to do. */
+/** Rows as columns of one width, two spaces apart and two spaces in. `right` says which columns hold numbers; the last column is not filled up. */
+export function table(rows: readonly (readonly string[])[], right: readonly boolean[] = []): string[] {
+  if (rows.length === 0) return [];
+  const wide = rows[0].map((_, c) => Math.max(...rows.map((row) => row[c].length)));
+  return rows.map((row) => `  ${row.map((cell, c) => (right[c] ? cell.padStart(wide[c]) : c === row.length - 1 ? cell : cell.padEnd(wide[c]))).join("  ")}`);
+}
+
+const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+const listed = (items: readonly string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`);
+
+/** What a file was read as, in a few words. */
+export function takenAs(sorted: Sorted): string {
+  if (sorted.is === "beads") return `structure of beads, ${count(sorted.structure.atoms.length, "bead")}`;
+  if (sorted.is === "atoms") return `structure with all atoms, ${count(sorted.molecule.atoms.length, "atom")}`;
+  if (sorted.is === "map") return `map from atoms to beads, ${count(sorted.map.beads.length, "bead")}`;
+  if (sorted.is === "ignored") return "not used";
+  const { molecules, hasDefaults, isSystem } = sorted.parts;
+  const holds = [...(hasDefaults ? ["the force field"] : []), ...molecules.slice(0, 6), ...(molecules.length > 6 ? [`${molecules.length - 6} more`] : [])];
+  return `topology${isSystem ? " of a whole system" : ""}${holds.length > 0 ? ` with ${listed(holds)}` : ""}`;
+}
+
+/** What the files hold: a line on the beads, then the molecules, the beads nobody knows and the files that gave trouble, a table each. */
+export function overviewLines({ beads, rows, unknown, troubles, known, left, atoms }: Overview): string[] {
+  const lines = beads ? wrap(`${beads.file}: ${count(beads.count, "bead")}, ${known} get atoms (${count(atoms, "atom")}), ${left} left without`, "", "  ") : ["No structure of beads was given: a .gro file is needed."];
+  const shown = rows.filter((r) => r.molecules > 0 || !r.isBuiltIn);
+  if (shown.length > 0) {
+    // Without beads nobody knows how many there are
+    lines.push("", "Molecules", ...table([["name", "count", "atoms each", "from"], ...shown.map((r) => [r.name, beads ? String(r.molecules) : "-", String(r.atoms), r.isBuiltIn ? "built in" : r.files.join(", ")])], [false, true, true]));
+    for (const row of shown) for (const note of row.notes) lines.push(...wrap(`${row.name}: ${note}`, "  ", "    "));
+  }
+  // Eight names say which residue it is; a polymer has dozens
+  if (unknown.length > 0) lines.push("", "Beads nobody gave a structure for: they get no atoms", ...table([["residue", "count", "beads each", "names"], ...unknown.map((u) => [u.residue, String(u.count), String(u.beads.length), `${u.beads.slice(0, 8).join(" ")}${u.beads.length > 8 ? " ..." : ""}`])], [false, true, true]));
+  if (troubles.length > 0) {
+    lines.push("", "Files that gave trouble");
+    for (const t of troubles) lines.push(...wrap(`${t.file}: ${t.why}`, "  ", "    "));
+  }
+  return lines;
+}
+
+/**
+ * "nothing": no atoms can be placed. "look": atoms are placed (or, when `built` is null, can be placed), but a check
+ * did not pass, beads are left without atoms or a file gave trouble. "ok" otherwise. What the topology still needs
+ * does not count: GROMACS refuses an unfinished topology by itself.
+ */
+export type Verdict = "ok" | "look" | "nothing";
+
+/** The one verdict of the page, the command line and the MCP server. Give `built` as null to judge the files alone, before anything is placed. */
+export function verdict(overview: Overview, built: Built | null): Verdict {
+  if (overview.known === 0) return "nothing";
+  if (overview.left > 0 || overview.troubles.length > 0) return "look";
+  return built && checkLines(built.report).some((line) => !line.ok) ? "look" : "ok";
+}
+
+/** What a command ends with, so that a job script can stop: 1 is also what a wrong call or a file that cannot be read ends with. */
+export const EXIT: Record<Verdict, number> = { ok: 0, look: 2, nothing: 1 };
+
+/** The verdict as one line that starts with OK, LOOK or NOTHING. */
+export function verdictLine(overview: Overview, built: Built | null): string {
+  const { beads, known, left, troubles, atoms } = overview;
+  const is = verdict(overview, built);
+  if (is === "nothing") return `NOTHING: no atoms can be placed, ${beads ? `no bead of ${beads.file} is known` : "no structure of beads was given"}.`;
+  const checks = built ? checkLines(built.report) : [];
+  if (is === "ok") return built ? `OK: ${count(built.atoms, "atom")} placed on ${count(known, "bead")}, all ${count(checks.length, "check")} passed.` : `OK: atoms can be placed on all ${count(known, "bead")} (${count(atoms, "atom")}).`;
+  const failed = checks.filter((line) => !line.ok).length;
+  const why = [
+    ...(failed > 0 ? [`${failed} of ${count(checks.length, "check")} did not pass`] : []),
+    ...(left > 0 ? [`${count(left, "bead")} ${left === 1 ? "is" : "are"} left without atoms`] : []),
+    ...(troubles.length > 0 ? [`${count(troubles.length, "file")} gave trouble`] : []),
+  ];
+  return `LOOK: ${built ? `${count(built.atoms, "atom")} placed on ${count(known, "bead")}` : `atoms can be placed on ${known} of ${count(beads?.count ?? known, "bead")}`}, but ${listed(why)}.`;
+}
+
+/** The commands of relax.sh as they stand in the file: what to run in the folder of the files. */
+export function nextCommands(files: Readonly<Record<string, string>>): string[] {
+  return (files["relax.sh"] ?? "").split(/\r?\n/).map((line) => line.trim()).filter((line) => line !== "" && !line.startsWith("#") && line !== "set -e");
+}
+
+/** The account in its parts, each a list of lines, so that a page or a command can put its own lines between them. */
+export interface Account {
+  /** what the files hold: `overviewLines` */
+  found: string[];
+  /** the checks of the placed atoms, a row each, with the advice where one did not pass; empty when nothing is placed */
+  checks: string[];
+  /** what topol.top still needs */
+  needs: string[];
+  /** the commands to run in the folder of the files */
+  next: string[];
+  /** `verdictLine` */
+  verdict: string;
+}
+
+export function account(overview: Overview, built: Built | null): Account {
+  const parts: Account = { found: overviewLines(overview), checks: [], needs: [], next: [], verdict: verdictLine(overview, built) };
+  if (!built) return parts;
+  const checks = checkLines(built.report);
+  parts.checks.push(`Checks of the ${count(built.atoms, "atom")} that were placed`);
+  for (const { what, found, ok, advice } of checks) {
+    parts.checks.push(`  ${ok ? "ok  " : "LOOK"}  ${what}`, ...wrap(found, "        "));
+    if (!ok) parts.checks.push(...wrap(advice, "        > ", "          "));
+  }
+  if (built.open.length > 0) {
+    parts.needs.push("topol.top still needs");
+    for (const sentence of built.open) parts.needs.push(...wrap(sentence, "  - ", "    "));
+  }
+  const commands = nextCommands(built.files);
+  if (commands.length > 0) {
+    const first = [...(checks.some((line) => !line.ok) ? ["what is marked LOOK is dealt with"] : []), ...(built.open.length > 0 ? ["topol.top is complete"] : [])];
+    parts.next.push(...wrap(`Next, in the folder of the files${first.length > 0 ? `, once ${listed(first)}` : ""}`), ...commands.map((command) => `  ${command}`), `  (sh relax.sh runs these ${count(commands.length, "line")})`);
+  }
+  return parts;
+}
+
+/**
+ * The whole account for a terminal: what was found, the checks of what was placed, what the topology still needs, the
+ * commands to run next, and the verdict as the last line. With `built` null it is the account of the files alone.
+ */
 export function tell(overview: Overview, built: Built | null): string {
-  const lines = overviewLines(overview);
-  if (!built) return [...lines, "Nothing was placed: no bead of the structure is known."].join("\n");
-  lines.push(`${built.atoms} atoms placed`);
-  for (const line of checkLines(built.report)) lines.push(`  ${line.ok ? "ok   " : "LOOK "} ${line.what}: ${line.found}${line.ok ? "" : `. ${line.advice}`}`);
-  for (const sentence of built.open) lines.push(`  to do in topol.top: ${sentence}`);
-  return lines.join("\n");
+  const { found, checks, needs, next, verdict: last } = account(overview, built);
+  return [found, checks, needs, next, [last]].filter((part) => part.length > 0).map((part) => part.join("\n")).join("\n\n");
 }
