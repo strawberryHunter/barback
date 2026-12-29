@@ -25,30 +25,26 @@ export function DropZone({
       onClick={onChoose}
       data-held={isHeld}
       className={cx(
-        "group block w-full rounded-2xl border border-dashed text-center transition-all",
+        "group block w-full rounded-lg border border-dashed text-center transition-colors",
         FOCUS,
-        isHeld ? "border-accent bg-accent/10 ring-2 ring-accent/25" : "border-line bg-paper hover:border-accent/60 hover:bg-accent/[0.025]",
-        size === "large" && "card flex flex-1 flex-col items-center justify-center px-6 py-8",
-        size === "strip" && "card rounded-xl px-4 py-3 text-left",
-        size === "side" && "rounded-lg px-3 py-2.5",
+        isHeld ? "border-accent bg-accent/5" : "border-line bg-side/50 hover:border-ink/40 hover:bg-side",
+        size === "large" && "flex flex-1 flex-col items-center justify-center px-6 py-9",
+        size === "strip" && "px-4 py-3 text-left",
+        size === "side" && "px-3 py-2.5",
       )}
     >
       {size === "large" ? (
         <>
-          <span className="inline-grid size-11 place-items-center rounded-2xl bg-accent/10 text-accent transition-transform duration-200 group-hover:-translate-y-0.5">
-            <Upload className="size-5" />
-          </span>
-          <span className="mt-3.5 block text-[15px] font-semibold tracking-[-0.015em] text-ink">{says}</span>
-          <span className="mt-1.5 block font-mono text-[11.5px] tracking-tight text-muted">{hint}</span>
-          <span className="mt-5 inline-flex h-9 items-center rounded-lg bg-ink px-4 text-[13px] font-medium text-paper shadow-sm transition-opacity group-hover:opacity-90">
+          <Upload className="size-5 text-muted" aria-hidden="true" />
+          <span className="mt-3 block text-[15px] font-semibold text-ink">{says}</span>
+          <span className="mt-1 block font-mono text-[11.5px] text-muted">{hint}</span>
+          <span className="mt-4 inline-flex h-8 items-center rounded-md bg-ink px-3.5 text-[13px] font-medium text-paper transition-opacity group-hover:opacity-90">
             Choose file
           </span>
         </>
       ) : size === "strip" ? (
         <span className="flex items-center gap-3">
-          <span className="inline-grid size-8 shrink-0 place-items-center rounded-lg bg-accent/10 text-accent">
-            <Upload className="size-4" />
-          </span>
+          <Upload className="size-4 shrink-0 text-muted" aria-hidden="true" />
           <span className="min-w-0">
             <span className="block text-[13.5px] font-semibold text-ink">{says}</span>
             <span className="block font-mono text-[11.5px] text-muted">{hint}</span>
@@ -56,7 +52,7 @@ export function DropZone({
         </span>
       ) : (
         <>
-          <Upload className="mx-auto size-4 text-accent" />
+          <Upload className="mx-auto size-4 text-muted" aria-hidden="true" />
           <span className="mt-1 block text-[13px] font-semibold text-ink">{says}</span>
           <span className="mt-0.5 block text-[11.5px] text-muted">{hint}</span>
         </>
@@ -84,14 +80,14 @@ export function NameBox({ size, busy, onLookup, seed }: { size: "large" | "side"
       <label htmlFor={id} className="sr-only">
         Molecule name or SMILES
       </label>
-      <div className={cx("card flex items-center gap-1.5 rounded-xl border border-line bg-paper p-1.5 transition-colors focus-within:border-accent/60 focus-within:ring-2 focus-within:ring-accent/15")}>
+      <div className="flex items-center gap-1.5 rounded-lg border border-line bg-paper p-1 transition-colors focus-within:border-ink/50">
         <Search className="ml-2 size-4 shrink-0 text-muted" aria-hidden="true" />
         <input
           id={id}
           ref={field}
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
-          placeholder={size === "large" ? "Or type a name / SMILES (e.g. caffeine)" : "Name or SMILES"}
+          placeholder={size === "large" ? "Or enter a name or SMILES (e.g. caffeine)" : "Name or SMILES"}
           spellCheck={false}
           autoCapitalize="off"
           autoCorrect="off"
@@ -101,7 +97,7 @@ export function NameBox({ size, busy, onLookup, seed }: { size: "large" | "side"
         <button
           type="submit"
           disabled={busy || !typed.trim()}
-          className={cx("inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-accent px-3 text-[12.5px] font-medium text-on-accent transition-opacity hover:opacity-90 disabled:opacity-35", FOCUS)}
+          className={cx("inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-ink px-3 text-[12.5px] font-medium text-paper transition-opacity hover:opacity-90 disabled:opacity-35", FOCUS)}
         >
           {busy ? "…" : (
             <>

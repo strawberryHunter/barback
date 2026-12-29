@@ -47,25 +47,24 @@ export function Preview({ file, name, dark, busy, onOpen }: { file: string; name
   const scene3d = useMemo(() => (molecule ? moleculeToScene(molecule) : null), [molecule]);
 
   return (
-    <figure className="card flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-paper">
-      <div className="flex items-center justify-between gap-2 border-b border-line/70 px-4 py-2.5">
+    <figure className="flex h-full flex-col overflow-hidden rounded-lg border border-line bg-paper">
+      <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-2">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="size-2 shrink-0 rounded-full bg-accent" aria-hidden="true" />
           <span className="truncate text-[13px] font-semibold text-ink">{name}</span>
           {molecule && (
-            <span className="nums hidden rounded-md bg-side px-1.5 py-0.5 font-mono text-[11px] text-muted sm:inline">
-              {molecule.chem.atoms.length} → {molecule.beads.length}
+            <span className="nums hidden font-mono text-[11.5px] text-muted sm:inline">
+              {molecule.chem.atoms.length} atoms → {molecule.beads.length} beads
             </span>
           )}
         </div>
         <div className="flex items-center gap-2">
           {scene3d && (
-            <div role="group" aria-label="Preview mode" className="inline-flex rounded-lg border border-line bg-side p-0.5">
+            <div role="group" aria-label="Preview mode" className="inline-flex rounded-md border border-line bg-side p-0.5">
               <button
                 type="button"
                 aria-pressed={mode === "2d"}
                 onClick={() => setMode("2d")}
-                className={cx("rounded-md px-2 py-0.5 text-[11.5px] font-medium transition-colors", FOCUS, mode === "2d" ? "bg-paper text-ink shadow-sm" : "text-muted hover:text-ink")}
+                className={cx("rounded px-2 py-0.5 text-[11.5px] font-medium transition-colors", FOCUS, mode === "2d" ? "bg-paper text-ink" : "text-muted hover:text-ink")}
               >
                 2D
               </button>
@@ -73,7 +72,7 @@ export function Preview({ file, name, dark, busy, onOpen }: { file: string; name
                 type="button"
                 aria-pressed={mode === "3d"}
                 onClick={() => setMode("3d")}
-                className={cx("rounded-md px-2 py-0.5 text-[11.5px] font-medium transition-colors", FOCUS, mode === "3d" ? "bg-paper text-ink shadow-sm" : "text-muted hover:text-ink")}
+                className={cx("rounded px-2 py-0.5 text-[11.5px] font-medium transition-colors", FOCUS, mode === "3d" ? "bg-paper text-ink" : "text-muted hover:text-ink")}
               >
                 3D
               </button>
@@ -83,7 +82,7 @@ export function Preview({ file, name, dark, busy, onOpen }: { file: string; name
             type="button"
             disabled={busy}
             onClick={onOpen}
-            className={cx("inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[12px] font-medium text-accent transition-colors hover:bg-accent/10 disabled:opacity-40", FOCUS)}
+            className={cx("inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-1 text-[12px] font-medium text-accent transition-colors hover:underline hover:underline-offset-2 disabled:opacity-40", FOCUS)}
           >
             Open <ArrowRight className="size-3" />
           </button>
@@ -107,7 +106,7 @@ export function Preview({ file, name, dark, busy, onOpen }: { file: string; name
               </p>
             )}
           </div>
-          <figcaption className="truncate border-t border-line/70 bg-side/40 px-4 py-2 text-[12px] text-muted">
+          <figcaption className="truncate border-t border-line bg-side/50 px-4 py-2 text-[12px] text-muted">
             {molecule && selected !== null ? (
               <span className="text-ink">{typeLine(molecule.beads[selected].type)}</span>
             ) : molecule ? (

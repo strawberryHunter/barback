@@ -145,11 +145,11 @@ function DuelBar({ name, value, mark, mine }: { name: string; value: number; mar
     <div>
       <div className="flex items-baseline justify-between gap-3">
         <span className={cx("text-[12.5px]", mine ? "font-semibold text-ink" : "text-muted")}>{name}</span>
-        <span className={cx("nums font-mono leading-none", mine ? "text-[22px] font-semibold text-ink" : "text-[15px] text-muted")}>{pct(value)}</span>
+        <span className={cx("nums font-mono leading-none", mine ? "text-[20px] font-semibold text-ink" : "text-[14px] text-muted")}>{pct(value)}</span>
       </div>
-      <div className="relative mt-1.5 h-2.5 overflow-hidden rounded-full bg-raised">
-        <div className={cx("h-full rounded-full transition-all", mine ? "bg-accent" : "bg-muted/45")} style={{ width: width(value) }} />
-        {mark !== undefined && <div aria-hidden="true" className="absolute -bottom-0.5 -top-0.5 w-[2px] rounded bg-ink" style={{ left: width(mark) }} />}
+      <div className="relative mt-1.5 h-2 overflow-hidden rounded-sm bg-raised">
+        <div className={cx("h-full rounded-sm", mine ? "bg-ink" : "bg-muted/35")} style={{ width: width(value) }} />
+        {mark !== undefined && <div aria-hidden="true" className="absolute -bottom-0.5 -top-0.5 w-[2px] bg-accent" style={{ left: width(mark) }} />}
       </div>
     </div>
   );
@@ -157,7 +157,7 @@ function DuelBar({ name, value, mark, mine }: { name: string; value: number; mar
 
 function Duel({ measure, tool, ours, theirs, mark }: { measure: string; tool: string; ours: number; theirs: number; mark?: number }) {
   return (
-    <figure className="flex flex-col justify-between rounded-xl border border-line/70 bg-canvas/80 p-3.5">
+    <figure className="flex flex-col justify-between rounded-md border border-line bg-side/40 p-3.5">
       <figcaption className="text-[12.5px] font-semibold text-ink">{measure}</figcaption>
       <div className="mt-3 space-y-2.5">
         <DuelBar name="Barback" value={ours} mark={mark} mine />
@@ -184,22 +184,11 @@ export function Benchmark({ compact = false }: { compact?: boolean } = {}) {
     ? unseen.answered.rows.map((row) => <Duel key={row.measure} measure={row.measure} tool={against.tool} ours={row.ours} theirs={row.theirs} />)
     : answered.rows.map((row) => <Duel key={row.measure} measure={row.measure} tool={against.tool} ours={row.random} theirs={row.theirs} mark={row.similar} />);
   return (
-    <section aria-label={`Benchmark against ${against.tool}`} className="card flex h-full flex-col justify-between rounded-2xl border border-line bg-paper p-5">
+    <section aria-label={`Benchmark against ${against.tool}`} className="flex h-full flex-col justify-between rounded-lg border border-line bg-paper p-5">
       <div className={cx("grid gap-4", compact ? "grid-cols-1" : "lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_minmax(0,1fr)] lg:items-stretch")}>
         <div className="flex flex-col justify-between">
           <div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-accent">Benchmark</p>
-              <div className="flex flex-wrap gap-1.5">
-                <span className="rounded-full border border-line bg-canvas px-2 py-0.5 text-[11px] text-muted">
-                  <span className="nums font-mono font-semibold text-ink">{modelTotal.toLocaleString("en-US")}</span> models
-                </span>
-                <span className="rounded-full border border-line bg-canvas px-2 py-0.5 text-[11px] text-muted">
-                  <span className="nums font-mono font-semibold text-ink">{ACCOUNT.checks.sasa.median.toFixed(2)}&nbsp;%</span> vs gmx sasa
-                </span>
-              </div>
-            </div>
-            <h3 className="mt-1.5 text-[17px] font-semibold tracking-[-0.015em] text-ink">
+            <h3 className="text-[16px] font-semibold text-ink">
               Barback vs{" "}
               <a href={against.url} target="_blank" rel="noreferrer" className={cx(LINK, "whitespace-nowrap")}>
                 {against.tool}
@@ -215,6 +204,9 @@ export function Benchmark({ compact = false }: { compact?: boolean } = {}) {
                   <span className="nums font-mono font-medium text-ink">{answered.molecules}</span> published models (leave-one-out).
                 </>
               )}
+            </p>
+            <p className="mt-1.5 font-mono text-[11.5px] text-muted">
+              <span className="nums text-ink">{modelTotal.toLocaleString("en-US")}</span> models · <span className="nums text-ink">{ACCOUNT.checks.sasa.median.toFixed(2)}&nbsp;%</span> vs gmx sasa
             </p>
           </div>
         </div>
@@ -245,24 +237,19 @@ export const FEATURES: readonly { what: string; has: readonly [boolean, boolean,
 /** What Barback does beside the tools that exist already, as a table of ticks. */
 export function Features() {
   return (
-    <section aria-label="What each tool does" className="card rounded-2xl border border-line bg-paper p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-accent">Capabilities</p>
-          <h3 className="mt-1 text-[17px] font-semibold tracking-[-0.015em] text-ink">One tool for both ways</h3>
-        </div>
-      </div>
+    <section aria-label="What each tool does" className="rounded-lg border border-line bg-paper p-5">
+      <h3 className="text-[16px] font-semibold text-ink">Comparison</h3>
       {/* relative: the words for screen readers in the cells are placed out of the flow, and must stay inside this scroller */}
-      <div className="relative mt-3 overflow-x-auto rounded-xl border border-line/80">
+      <div className="relative mt-3 overflow-x-auto rounded-md border border-line">
         <table className="w-full min-w-[34rem] border-collapse text-[13px]">
           <thead>
-            <tr className="border-b border-line bg-side/70">
-              <th scope="col" className="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-muted">
+            <tr className="border-b border-line bg-side">
+              <th scope="col" className="px-4 py-2 text-left text-[12px] font-semibold text-muted">
                 <span className="sr-only">What it does</span>
-                Capability
+                Feature
               </th>
               {TOOLS.map((tool, k) => (
-                <th key={tool.name} scope="col" className={cx("w-[9.5rem] whitespace-nowrap px-3 py-2.5 text-center text-[12.5px] font-semibold", k === 0 ? "bg-accent/10 text-accent" : "text-muted")}>
+                <th key={tool.name} scope="col" className={cx("w-[9.5rem] whitespace-nowrap px-3 py-2 text-center text-[12.5px] font-semibold", k === 0 ? "text-ink" : "text-muted")}>
                   {tool.url ? (
                     <a href={tool.url} target="_blank" rel="noreferrer" className={LINK}>
                       {tool.name}
@@ -274,22 +261,16 @@ export function Features() {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-line/60">
+          <tbody className="divide-y divide-line">
             {FEATURES.map((f) => (
-              <tr key={f.what} className="transition-colors hover:bg-canvas/70">
+              <tr key={f.what} className="hover:bg-side/50">
                 <th scope="row" className="px-4 py-2.5 text-left font-normal text-ink">
                   {f.what}
                 </th>
                 {f.has.map((yes, k) => (
-                  <td key={k} className={cx("px-3 py-2.5 text-center", k === 0 && "bg-accent/[0.05]")}>
+                  <td key={k} className="px-3 py-2.5 text-center">
                     {yes ? (
-                      k === 0 ? (
-                        <span className="mx-auto inline-grid size-5 place-items-center rounded-full bg-accent/15 text-accent">
-                          <Check aria-hidden="true" strokeWidth={2.8} className="size-3.5" />
-                        </span>
-                      ) : (
-                        <Check aria-hidden="true" strokeWidth={2.4} className="mx-auto size-4 text-muted" />
-                      )
+                      <Check aria-hidden="true" strokeWidth={k === 0 ? 2.4 : 2} className={cx("mx-auto size-4", k === 0 ? "text-ink" : "text-muted")} />
                     ) : (
                       <span aria-hidden="true" className="text-muted/50">–</span>
                     )}
@@ -310,7 +291,7 @@ export function Features() {
 
 function Card({ title, note, children }: { title: string; note: ReactNode; children: ReactNode }) {
   return (
-    <figure className="card flex flex-col rounded-xl border border-line bg-paper p-5">
+    <figure className="flex flex-col rounded-lg border border-line bg-paper p-5">
       <figcaption>
         <h3 className="text-[15px] font-semibold text-ink">{title}</h3>
         <p className="mt-0.5 text-[12.5px] leading-snug text-muted">{note}</p>

@@ -1,5 +1,5 @@
-/** Full-width editorial homepage: minimal copy, immediate interactive workspace, and Bento benchmark/CLI/comparison showcase. */
-import { ArrowRight, Check, Copy, Search, Terminal } from "lucide-react";
+/** Swiss-minimal landing page: left-aligned header, direct interactive workspace, flat benchmark and comparison. */
+import { ArrowRight, Check, Copy, Search } from "lucide-react";
 import { useState } from "react";
 import { DropZone, NameBox } from "./DropZone";
 import { Preview } from "./Preview";
@@ -36,48 +36,33 @@ function CliCard() {
     }
   };
   return (
-    <section aria-label="CLI and MCP server" className="flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-slate-800 bg-[#0b101b] p-5 text-slate-100 shadow-lg">
+    <section aria-label="Command line and MCP" className="flex h-full flex-col justify-between rounded-lg border border-line bg-side p-5">
       <div>
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5" aria-hidden="true">
-            <span className="size-2.5 rounded-full bg-slate-700" />
-            <span className="size-2.5 rounded-full bg-slate-700" />
-            <span className="size-2.5 rounded-full bg-slate-700" />
-          </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-800/70 px-2.5 py-0.5 font-mono text-[11px] font-medium text-teal-300">
-            <Terminal className="size-3" /> CLI &amp; MCP
-          </span>
-        </div>
+        <h3 className="text-[16px] font-semibold text-ink">Command line &amp; MCP</h3>
+        <p className="mt-1 text-[13px] text-muted">Same engine for batch scripts, HPC runs, and MCP clients.</p>
 
-        <h3 className="mt-4 text-[17px] font-semibold tracking-[-0.015em] text-white">Same engine, in your terminal</h3>
-        <p className="mt-1 text-[13px] text-slate-400">Script HPC jobs or wire directly into AI agents via MCP.</p>
-
-        <div className="relative mt-4 rounded-xl border border-slate-800 bg-[#060910] p-3.5 font-mono text-[12px] leading-[1.75]">
+        <div className="relative mt-4 rounded-md border border-line bg-paper p-3.5">
           <button
             type="button"
             onClick={() => void copy()}
             aria-label="Copy commands"
-            className="absolute right-2.5 top-2.5 inline-grid size-7 place-items-center rounded-md border border-slate-800 bg-slate-900 text-slate-400 transition-colors hover:border-slate-700 hover:text-white"
+            className={cx("absolute right-2 top-2 inline-grid size-7 place-items-center rounded border border-line bg-side text-muted transition-colors hover:text-ink", FOCUS)}
           >
-            {copied ? <Check className="size-3.5 text-teal-300" /> : <Copy className="size-3.5" />}
+            {copied ? <Check className="size-3.5 text-ink" /> : <Copy className="size-3.5" />}
           </button>
-          <div className="pr-8">
-            <div className="text-slate-500"># Atoms → Martini 3</div>
-            <div className="truncate">
-              <span className="text-teal-400">$</span> <span className="text-slate-100">barback cg</span> <span className="text-slate-300">ibuprofen.pdb --out model/</span>
-            </div>
-            <div className="mt-2 text-slate-500"># Beads → checked atoms</div>
-            <div className="truncate">
-              <span className="text-teal-400">$</span> <span className="text-slate-100">barback backmap</span> <span className="text-slate-300">sys.gro lip.pdb lip.map</span>
-            </div>
-          </div>
+          <pre className="overflow-x-auto pr-9 font-mono text-[12px] leading-[1.7] text-ink">
+            <code>{`# Atoms to Martini 3
+barback cg ibuprofen.pdb --out model/
+
+# Beads to checked atoms
+barback backmap sys.gro lip.pdb lip.map`}</code>
+          </pre>
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-3 font-mono text-[11px] text-slate-400">
-        <span>Exit codes 0 / 1 / 2 · --json</span>
-        <span className="text-teal-300">6 MCP tools</span>
-      </div>
+      <p className="mt-4 border-t border-line pt-3 font-mono text-[11.5px] text-muted">
+        Node CLI (--json, exit codes 0/1/2) · 6 MCP tools
+      </p>
     </section>
   );
 }
@@ -111,82 +96,72 @@ export function Landing({
 }) {
   const [shown, ...others] = EXAMPLES;
   return (
-    <div>
-      <section className="hero-surface border-b border-line/70">
-        <div className="mx-auto w-full max-w-[1180px] px-5 pb-10 pt-9 sm:pb-12 sm:pt-12">
-          <div className="mx-auto max-w-[700px] text-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/25 bg-paper/80 px-3 py-1 text-[12px] font-medium text-accent shadow-sm backdrop-blur">
-              <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
-              Martini 3 · Local-first · Browser, CLI &amp; MCP
-            </span>
-            <h1 className="mt-4 text-[34px] font-bold leading-[1.08] tracking-[-0.035em] text-ink sm:text-[46px]">
-              Atoms to Martini 3, <span className="text-accent">and back.</span>
-            </h1>
-            <p className="mx-auto mt-3 max-w-[520px] text-[15.5px] leading-relaxed text-muted">
-              Map, type, validate, and backmap GROMACS systems in seconds — nothing leaves your browser.
-            </p>
-          </div>
+    <div className="mx-auto w-full max-w-[1140px] px-5 pb-12 pt-9 sm:pt-11">
+      <div className="max-w-[680px]">
+        <h1 className="text-[28px] font-semibold leading-[1.2] tracking-[-0.02em] text-ink sm:text-[34px]">
+          Atoms to Martini 3, and back
+        </h1>
+        <p className="mt-2 text-[15px] leading-relaxed text-muted">
+          Map atomistic structures to Martini 3 beads or backmap coarse-grained systems to atoms. Runs locally in your browser.
+        </p>
+      </div>
 
-          <div className="mt-8 grid min-w-0 gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-            <div className="flex min-w-0 flex-col gap-3">
-              <div className="flex flex-1 flex-col">
-                <DropZone size="large" title="Drop a structure file" hint="PDB · GRO · ITP · SDF · MOL2 · XYZ" isHeld={isHeld} busy={busy} onChoose={onOpenFiles} />
-              </div>
-              <NameBox size="large" busy={busy} onLookup={onLookup} seed={seed} />
-            </div>
-            <div className="min-w-0">
-              <Preview file={shown.file} name={shown.name} dark={dark} busy={busy} onOpen={() => onExample(shown.file)} />
-            </div>
+      <div className="mt-7 grid min-w-0 gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div className="flex min-w-0 flex-col gap-3">
+          <div className="flex flex-1 flex-col">
+            <DropZone size="large" title="Drop a structure file" hint="PDB · GRO · ITP · SDF · MOL2 · XYZ" isHeld={isHeld} busy={busy} onChoose={onOpenFiles} />
           </div>
-
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-            {others.slice(0, 4).map((e) => (
-              <button
-                key={e.file}
-                type="button"
-                disabled={busy}
-                title={e.what}
-                aria-label={`${e.name}: ${e.what}`}
-                onClick={() => onExample(e.file)}
-                className={cx("h-8 rounded-full border border-line bg-paper px-3 text-[12.5px] font-medium text-ink shadow-sm transition-colors hover:border-accent/50 hover:bg-raised disabled:opacity-40", FOCUS)}
-              >
-                {e.name}
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={onBrowse}
-              className={cx("inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-paper px-3 text-[12.5px] font-medium text-muted shadow-sm transition-colors hover:border-ink/30 hover:text-ink", FOCUS)}
-            >
-              <Search className="size-3.5" /> {modelCount ? `${modelCount} models` : "Library"}
-            </button>
-            <button
-              type="button"
-              onClick={onBack}
-              className={cx("inline-flex h-8 items-center gap-1 rounded-full bg-accent/10 px-3 text-[12.5px] font-medium text-accent transition-colors hover:bg-accent/15", FOCUS)}
-            >
-              CG → AA Backmap <ArrowRight className="size-3.5" />
-            </button>
-          </div>
-
-          {error && (
-            <p role="alert" className="mx-auto mt-4 max-w-[700px] rounded-xl border border-warn/40 bg-warn/10 px-4 py-2.5 text-center text-[13px] text-warn">
-              {error}
-            </p>
-          )}
+          <NameBox size="large" busy={busy} onLookup={onLookup} seed={seed} />
         </div>
-      </section>
+        <div className="min-w-0">
+          <Preview file={shown.file} name={shown.name} dark={dark} busy={busy} onOpen={() => onExample(shown.file)} />
+        </div>
+      </div>
 
-      <section aria-labelledby="showcase" className="mx-auto w-full max-w-[1180px] px-5 py-10 sm:py-12">
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="text-[11.5px] font-semibold uppercase tracking-wider text-accent">Proven accuracy</p>
-            <h2 id="showcase" className="mt-1 text-[22px] font-bold tracking-[-0.025em] text-ink">
-              Built for real GROMACS workflows
-            </h2>
-          </div>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <span className="mr-0.5 text-[12.5px] text-muted">Examples:</span>
+        {others.slice(0, 4).map((e) => (
+          <button
+            key={e.file}
+            type="button"
+            disabled={busy}
+            title={e.what}
+            aria-label={`${e.name}: ${e.what}`}
+            onClick={() => onExample(e.file)}
+            className={cx("h-8 rounded-md border border-line bg-paper px-3 text-[12.5px] font-medium text-ink transition-colors hover:bg-raised disabled:opacity-40", FOCUS)}
+          >
+            {e.name}
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={onBrowse}
+          className={cx("inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-paper px-3 text-[12.5px] text-muted transition-colors hover:bg-raised hover:text-ink", FOCUS)}
+        >
+          <Search className="size-3.5" /> {modelCount ? `${modelCount} models` : "Library"}
+        </button>
+        <button
+          type="button"
+          onClick={onBack}
+          className={cx("inline-flex h-8 items-center gap-1 rounded-md border border-line bg-side px-3 text-[12.5px] font-medium text-ink transition-colors hover:bg-raised", FOCUS)}
+        >
+          Beads → Atoms <ArrowRight className="size-3.5" />
+        </button>
+      </div>
+
+      {error && (
+        <p role="alert" className="mt-4 rounded-lg border border-warn/40 bg-warn/10 px-4 py-2.5 text-[13px] text-warn">
+          {error}
+        </p>
+      )}
+
+      <section aria-labelledby="benchmark-heading" className="mt-10 border-t border-line pt-8">
+        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
+          <h2 id="benchmark-heading" className="text-[18px] font-semibold tracking-[-0.01em] text-ink">
+            Benchmark
+          </h2>
           <button type="button" onClick={onModels} className={cx("inline-flex items-center gap-1 text-[13px] font-medium text-accent hover:underline hover:underline-offset-2", FOCUS)}>
-            Full validation &amp; methodology <ArrowRight className="size-3.5" />
+            Full validation <ArrowRight className="size-3.5" />
           </button>
         </div>
 

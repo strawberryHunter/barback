@@ -13,7 +13,6 @@
     "build:node": "tsc && vite build --config vite.node.config.ts"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "^6.0.1",
     "@modelcontextprotocol/sdk": "1.32.3",
     "lucide-react": "0.460.0",
     "mp4-muxer": "5.2.2",

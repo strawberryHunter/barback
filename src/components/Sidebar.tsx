@@ -17,14 +17,14 @@ export interface OpenFile {
 const GROUP: Record<SourceKey, string> = { sm: "Small molecules", met: "Metabolites", sol: "Solvents", lip: "Ionizable lipids" };
 const ORDER: SourceKey[] = ["sm", "met", "sol", "lip"];
 
-/** The glass: a martini glass, after the force field, that holds three beads, largest to smallest, as the R, S and T beads of Martini 3. The glass takes the colour of the text around it, the beads the accent. */
+/** The glass: a martini glass, after the force field, that holds three beads, largest to smallest, as the R, S and T beads of Martini 3. */
 export function Logo({ className, label = "Barback" }: { className?: string; label?: string | null }) {
   return (
     <svg viewBox="0 0 20 28" className={className} {...(label === null ? { "aria-hidden": true } : { role: "img", "aria-label": label })}>
-      <path d="M4.2 5.4H15.8L10 13.2Z" className="fill-accent/15" />
-      <circle cx="7.6" cy="6" r="2.2" className="fill-accent" />
-      <circle cx="12.2" cy="6.4" r="1.8" className="fill-accent" opacity="0.8" />
-      <circle cx="10" cy="10" r="1.3" className="fill-accent" opacity="0.6" />
+      <path d="M4.2 5.4H15.8L10 13.2Z" className="fill-ink/10" />
+      <circle cx="7.6" cy="6" r="2.2" className="fill-ink" />
+      <circle cx="12.2" cy="6.4" r="1.8" className="fill-ink" opacity="0.7" />
+      <circle cx="10" cy="10" r="1.3" className="fill-ink" opacity="0.45" />
       <path d="M2.5 3H17.5L10 13.5Z" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinejoin="round" />
       <path d="M10 13.5V25M5.2 25.3H14.8" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" />
     </svg>
@@ -34,10 +34,10 @@ export function Logo({ className, label = "Barback" }: { className?: string; lab
 /** The name as it is drawn: Bar, the glass, Back. Read out as one word. */
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <span role="img" aria-label="Barback" className={cx("inline-flex items-center font-semibold tracking-[-0.025em] text-ink", className)}>
+    <span role="img" aria-label="Barback" className={cx("inline-flex items-center font-semibold tracking-[-0.02em] text-ink", className)}>
       <span aria-hidden="true">Bar</span>
       <Logo label={null} className="mx-[0.04em] h-[1.18em] w-auto shrink-0" />
-      <span aria-hidden="true" className="text-accent">Back</span>
+      <span aria-hidden="true">Back</span>
     </span>
   );
 }

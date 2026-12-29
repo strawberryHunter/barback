@@ -440,7 +440,7 @@ export default function App() {
 
       <ModelPicker open={pickerOpen} models={catalogue.models} onClose={() => setPickerOpen(false)} onPick={(key) => void openModel(key)} />
 
-      <header className="sticky top-0 z-30 h-14 shrink-0 border-b border-line/80 bg-paper/85 backdrop-blur-md">
+      <header className="sticky top-0 z-30 h-14 shrink-0 border-b border-line bg-paper">
         <div className="mx-auto flex h-full max-w-[1240px] items-center justify-between gap-3 px-4 sm:px-5">
           <div className="flex min-w-0 items-center gap-2.5">
             <button
@@ -449,15 +449,15 @@ export default function App() {
                 setView("molecule");
                 setActive(null);
               }}
-              className={cx("flex items-center gap-2 rounded-lg py-1", FOCUS)}
+              className={cx("flex items-center gap-2 rounded-md py-1", FOCUS)}
               aria-label="Barback home"
             >
               <Wordmark className="text-[18px]" />
             </button>
-            <span className="hidden rounded-full bg-side px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-muted sm:inline">v{__APP_VERSION__}</span>
+            <span className="hidden font-mono text-[11px] text-muted sm:inline">v{__APP_VERSION__}</span>
           </div>
 
-          <nav aria-label="Primary navigation" className="flex items-center gap-0.5 rounded-xl border border-line/80 bg-side/70 p-0.5">
+          <nav aria-label="Primary navigation" className="flex items-center gap-1">
             {navItems.map((item) => (
               <button
                 key={item.view}
@@ -465,9 +465,9 @@ export default function App() {
                 aria-current={item.active ? "page" : undefined}
                 onClick={item.onClick}
                 className={cx(
-                  "whitespace-nowrap rounded-lg px-2 py-1 text-[12.5px] font-medium transition-all md:px-3",
+                  "whitespace-nowrap rounded-md px-2.5 py-1.5 text-[13px] transition-colors md:px-3",
                   FOCUS,
-                  item.active ? "bg-paper text-ink shadow-sm" : "text-muted hover:text-ink",
+                  item.active ? "bg-raised font-semibold text-ink" : "font-medium text-muted hover:bg-side hover:text-ink",
                 )}
               >
                 <span className="md:hidden">{item.short}</span>
@@ -481,7 +481,7 @@ export default function App() {
               type="button"
               onClick={() => setPickerOpen(true)}
               aria-label="Search published models"
-              className={cx("inline-flex h-8 items-center gap-2 rounded-lg border border-line bg-paper px-2.5 text-[12.5px] text-muted shadow-sm transition-colors hover:border-ink/25 hover:text-ink", FOCUS)}
+              className={cx("inline-flex h-8 items-center gap-2 rounded-md border border-line bg-paper px-2.5 text-[12.5px] text-muted transition-colors hover:bg-raised hover:text-ink", FOCUS)}
             >
               <Search className="size-3.5" />
               <span className="hidden lg:inline">Models</span>
@@ -491,7 +491,7 @@ export default function App() {
             <IconButton label={`Theme: ${mode}`} onClick={() => setMode(NEXT_THEME[mode])} className="size-8 border border-transparent hover:border-line">
               <ThemeIcon className="size-4" />
             </IconButton>
-            <a href="https://github.com/strawberryHunter/barback" target="_blank" rel="noreferrer" aria-label="Barback on GitHub" title="Barback on GitHub" className={cx("inline-grid size-8 place-items-center rounded-lg border border-transparent text-muted transition-colors hover:border-line hover:bg-raised hover:text-ink", FOCUS)}>
+            <a href="https://github.com/strawberryHunter/barback" target="_blank" rel="noreferrer" aria-label="Barback on GitHub" title="Barback on GitHub" className={cx("inline-grid size-8 place-items-center rounded-md border border-transparent text-muted transition-colors hover:border-line hover:bg-raised hover:text-ink", FOCUS)}>
               <Github className="size-4" />
             </a>
           </div>
@@ -500,7 +500,7 @@ export default function App() {
 
       <div className="flex-1">
         {view === "molecule" && opened.length > 0 && current && (
-          <div className="border-b border-line/70 bg-side/40">
+          <div className="border-b border-line bg-side/60">
             <div className="mx-auto flex max-w-[1240px] items-center gap-2 overflow-x-auto px-4 py-2 sm:px-5">
               {opened.map((file) =>
                 file.analysis.molecules.map((m, i) => {
@@ -509,8 +509,8 @@ export default function App() {
                     <div
                       key={`${file.id}-${i}`}
                       className={cx(
-                        "group flex shrink-0 items-center gap-1.5 rounded-lg border pl-1 pr-1.5 py-0.5 transition-colors",
-                        on ? "border-accent/50 bg-paper shadow-sm" : "border-line/70 bg-paper/60 hover:bg-paper",
+                        "group flex shrink-0 items-center gap-1.5 rounded-md border py-0.5 pl-1 pr-1.5 transition-colors",
+                        on ? "border-ink/40 bg-paper" : "border-line bg-paper/60 hover:bg-paper",
                       )}
                     >
                       <button
@@ -702,7 +702,7 @@ export default function App() {
                           type="button"
                           aria-pressed={structView === "2d"}
                           onClick={() => setStructView("2d")}
-                          className={cx("rounded px-2.5 py-0.5 text-[12px] font-medium transition-colors", FOCUS, structView === "2d" ? "bg-accent text-on-accent" : "text-muted hover:text-ink")}
+                          className={cx("rounded px-2.5 py-0.5 text-[12px] font-medium transition-colors", FOCUS, structView === "2d" ? "bg-ink text-paper" : "text-muted hover:text-ink")}
                         >
                           2D Map
                         </button>
@@ -710,7 +710,7 @@ export default function App() {
                           type="button"
                           aria-pressed={structView === "3d"}
                           onClick={() => setStructView("3d")}
-                          className={cx("rounded px-2.5 py-0.5 text-[12px] font-medium transition-colors", FOCUS, structView === "3d" ? "bg-accent text-on-accent" : "text-muted hover:text-ink")}
+                          className={cx("rounded px-2.5 py-0.5 text-[12px] font-medium transition-colors", FOCUS, structView === "3d" ? "bg-ink text-paper" : "text-muted hover:text-ink")}
                         >
                           3D Beads
                         </button>
@@ -776,7 +776,7 @@ export default function App() {
                         role="tab"
                         aria-selected={panel === tab}
                         onClick={() => setPanel(tab)}
-                        className={cx("flex-1 rounded-md px-2 py-1 text-[13px] font-medium transition-colors", FOCUS, panel === tab ? "bg-accent text-on-accent shadow-sm" : "text-muted hover:bg-raised hover:text-ink")}
+                        className={cx("flex-1 rounded-md px-2 py-1 text-[13px] font-medium transition-colors", FOCUS, panel === tab ? "bg-ink text-paper" : "text-muted hover:bg-raised hover:text-ink")}
                       >
                         {tab === "beads" ? `${molecule.beads.length} ${name.toLowerCase()}` : name}
                       </button>
@@ -810,9 +810,9 @@ export default function App() {
         )}
       </div>
 
-      <footer className="border-t border-line/70 bg-paper/60">
+      <footer className="border-t border-line bg-paper">
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-2 px-5 py-4 text-[12px] text-muted">
-          <span>Runs locally in your browser · Only PubChem lookups leave this machine.</span>
+          <span>Runs locally in your browser. Only PubChem lookups leave this machine.</span>
           <div className="flex items-center gap-4">
             <button type="button" onClick={() => setView("models")} className={cx("hover:text-ink", FOCUS)}>
               Validation

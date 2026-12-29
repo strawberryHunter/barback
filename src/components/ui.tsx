@@ -17,11 +17,11 @@ export function Button({ variant = "plain", size = "md", icon, className, childr
     <button
       type="button"
       className={cx(
-        "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg font-medium transition-all disabled:pointer-events-none disabled:opacity-40",
+        "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-40",
         FOCUS,
         size === "sm" ? "h-8 px-2.5 text-[13px]" : "h-9 px-3.5 text-[13.5px]",
-        variant === "primary" && "bg-accent text-on-accent shadow-sm hover:brightness-95",
-        variant === "plain" && "border border-line bg-paper text-ink shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:bg-raised dark:shadow-none",
+        variant === "primary" && "bg-ink text-paper hover:opacity-90",
+        variant === "plain" && "border border-line bg-paper text-ink hover:bg-raised",
         variant === "quiet" && "text-muted hover:bg-raised hover:text-ink",
         className,
       )}
@@ -35,7 +35,7 @@ export function Button({ variant = "plain", size = "md", icon, className, childr
 
 export function IconButton({ label, className, children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
   return (
-    <button type="button" aria-label={label} title={label} className={cx("inline-grid size-8 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-ink", FOCUS, className)} {...rest}>
+    <button type="button" aria-label={label} title={label} className={cx("inline-grid size-8 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-raised hover:text-ink", FOCUS, className)} {...rest}>
       {children}
     </button>
   );
@@ -44,7 +44,7 @@ export function IconButton({ label, className, children, ...rest }: ButtonHTMLAt
 /** A panel with a heading; the heading is a real heading, not a label in capitals. */
 export function Panel({ title, action, className, children }: { title?: string; action?: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <section className={cx("card rounded-xl border border-line bg-paper", className)}>
+    <section className={cx("rounded-lg border border-line bg-paper", className)}>
       {title && (
         <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
           <h2 className="text-[13.5px] font-semibold text-ink">{title}</h2>

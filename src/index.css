@@ -4,29 +4,29 @@
 
 :root {
   --paper: 255 255 255;
-  --canvas: 250 251 252;
-  --side: 244 246 249;
-  --raised: 238 242 246;
-  --line: 226 232 240;
-  --ink: 9 14 26;
-  --muted: 100 116 139;
-  --accent: 13 148 136;
+  --canvas: 255 255 255;
+  --side: 247 248 250;
+  --raised: 240 242 245;
+  --line: 229 231 235;
+  --ink: 17 24 39;
+  --muted: 107 114 128;
+  --accent: 29 78 216;
   --on-accent: 255 255 255;
-  --warn: 194 94 12;
+  --warn: 180 83 9;
   color-scheme: light;
 }
 
 .dark {
-  --paper: 13 17 26;
-  --canvas: 7 10 17;
-  --side: 15 20 31;
-  --raised: 24 31 46;
-  --line: 36 46 65;
-  --ink: 241 245 249;
-  --muted: 148 163 184;
-  --accent: 45 212 191;
-  --on-accent: 5 30 28;
-  --warn: 245 170 80;
+  --paper: 17 19 24;
+  --canvas: 12 14 18;
+  --side: 22 25 31;
+  --raised: 31 35 43;
+  --line: 43 48 59;
+  --ink: 243 244 246;
+  --muted: 156 163 175;
+  --accent: 96 165 250;
+  --on-accent: 12 14 18;
+  --warn: 245 158 11;
   color-scheme: dark;
 }
 
@@ -39,13 +39,12 @@ body,
 body {
   background: rgb(var(--canvas));
   color: rgb(var(--ink));
-  font-family: "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  font-family: "Helvetica Neue", Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-size: 14px;
   line-height: 1.5;
-  letter-spacing: -0.011em;
+  letter-spacing: 0;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
 }
 
 /* Numbers in a table line up under each other. */
@@ -53,28 +52,12 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle elevation for modern cards. */
+/* Flat hairline cards. */
 .card {
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 0 0 1px rgba(15, 23, 42, 0.01);
+  box-shadow: none;
 }
 .dark .card {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-}
-
-/* Subtle editorial ambient grid for hero header. */
-.hero-surface {
-  background-image:
-    radial-gradient(ellipse 70% 55% at 50% -12%, rgb(var(--accent) / 0.11), transparent 70%),
-    radial-gradient(rgb(var(--ink) / 0.055) 1px, transparent 1px);
-  background-size: 100% 100%, 24px 24px;
-  background-position: top center, center top;
-}
-.dark .hero-surface {
-  background-image:
-    radial-gradient(ellipse 70% 55% at 50% -12%, rgb(var(--accent) / 0.14), transparent 70%),
-    radial-gradient(rgb(var(--ink) / 0.06) 1px, transparent 1px);
-  background-size: 100% 100%, 24px 24px;
-  background-position: top center, center top;
+  box-shadow: none;
 }
 
 /* Crisp thin scrollbars. */
