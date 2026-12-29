@@ -27,6 +27,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # the command line and the MCP server are built from the same sources: they must build and start too
+      - run: npm run build:node
+      - run: node bin/barback.mjs --version
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main'
         with:

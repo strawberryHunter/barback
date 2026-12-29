@@ -46,7 +46,7 @@ function Letters({
           fontWeight={600}
           opacity={opacity?.(l.atom) ?? 1}
           fill={
-            ELEMENT[chem.atoms[l.atom].el] ?? (dark ? "#b8c3b4" : OTHER_ELEMENT)
+            ELEMENT[chem.atoms[l.atom].el] ?? (dark ? "#b6c2d2" : OTHER_ELEMENT)
           }
         >
           {l.text}
@@ -243,7 +243,7 @@ export function Structure({
         <path
           d={path(d.bonds.flat())}
           fill="none"
-          stroke={dark ? "#dfe6da" : "#1b211a"}
+          stroke={dark ? "#e2e8f0" : "#0f172a"}
           strokeWidth={Math.max(1.1, 0.055 * d.fontSize * 2)}
           strokeLinecap="round"
         />
@@ -301,7 +301,7 @@ export function BeadThumb({
       <path
         d={path(t.bonds)}
         fill="none"
-        stroke={dark ? "#dfe6da" : "#1b211a"}
+        stroke={dark ? "#e2e8f0" : "#0f172a"}
         strokeWidth={1.1}
         strokeLinecap="round"
       />
@@ -365,7 +365,7 @@ export function MoleculeThumb({
       <path
         d={path(d.bonds.flat())}
         fill="none"
-        stroke={dark ? "#dfe6da" : "#1b211a"}
+        stroke={dark ? "#e2e8f0" : "#0f172a"}
         strokeWidth={1.1}
         strokeLinecap="round"
       />

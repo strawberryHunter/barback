@@ -53,7 +53,7 @@ export function warmUp(): void {
   });
 }
 
-export async function analyzeFile(text: string, filename: string, options: { alternatives?: number; choices?: Record<number, Choice> } = {}): Promise<Analysis> {
+export async function analyzeFile(text: string, filename: string, options: { alternatives?: number; choices?: Record<number, Choice>; trajectory?: { text: string; filename: string; temperature?: number } } = {}): Promise<Analysis> {
   return expect(await send({ kind: "file", text, filename, ...options }), "analysis").analysis;
 }
 

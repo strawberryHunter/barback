@@ -139,3 +139,55 @@ describe("analyzePublished", () => {
     expect(() => analyzePublished("sm:NOPE", { engine })).toThrow(/no published model "sm:NOPE"/);
   });
 });
+
+describe("analyze with an atomistic trajectory", () => {
+  const ibuprofen = readFileSync("public/example/ibuprofen.pdb", "utf8");
+  const atoms = ibuprofen.split("\n").filter((l) => /^(ATOM|HETATM)/.test(l));
+  /** the same structure three times, each time moved by `shift` along x and wrapped into a box of `box` Angstrom when one is given */
+  const trajectory = (box?: number) => {
+    const frame = (n: number) => {
+      const lines = atoms.map((l) => {
+        let x = Number(l.slice(30, 38)) + 3 * n;
+        if (box) x -= box * Math.floor(x / box);
+        return `${l.slice(0, 30)}${x.toFixed(3).padStart(8)}${l.slice(38)}`;
+      });
+      return [`MODEL ${n + 1}`, ...lines, "ENDMDL"].join("\n");
+    };
+    return [...(box ? [`CRYST1${box.toFixed(3).padStart(9)}${(40).toFixed(3).padStart(9)}${(40).toFixed(3).padStart(9)}  90.00  90.00  90.00 P 1           1`] : []), frame(0), frame(1), frame(2)].join("\n");
+  };
+  const open = (text: string, temperature?: number) => analyze(ibuprofen, "ibuprofen.pdb", { engine, points: 200, trajectory: { text, filename: "md.pdb", temperature } }).molecules[0];
+
+  it("finds the lengths the topology holds and the angles of the structure when every frame is that structure", () => {
+    const m = open(trajectory());
+    const bonded = m.bonded!;
+    expect(bonded.frames).toBe(3);
+    expect(bonded.temperature).toBe(300);
+    const kinds = bonded.terms.map((t) => t.kind);
+    console.log(`ibuprofen: ${m.beads.length} beads, ${kinds.filter((k) => k === "bond").length} bonds, ${kinds.filter((k) => k === "constraint").length} constraints, ${kinds.filter((k) => k === "angle").length} angles over ${bonded.frames} frames`);
+    expect(kinds.filter((k) => k === "angle").length).toBeGreaterThan(0);
+    for (const t of bonded.terms) {
+      // a length is written with three decimals, so the model is within 0.0005 nm of the frames
+      expect(Math.abs(t.mean - t.model)).toBeLessThan(t.kind === "angle" ? 1e-6 : 0.00051);
+      expect(t.sd).toBeLessThan(1e-9);
+    }
+    expect(bonded.itp).toContain("[ angles ]");
+    expect(bonded.notes[0]).toMatch(/3 frames are few/);
+    expect(m.files!.itp).not.toContain("[ angles ]");
+  });
+
+  it("puts a molecule together that the box cut in two", () => {
+    const whole = open(trajectory()).bonded!;
+    const cutUp = open(trajectory(7)).bonded!;
+    expect(cutUp.terms.map((t) => t.mean.toFixed(6))).toEqual(whole.terms.map((t) => t.mean.toFixed(6)));
+  });
+
+  it("takes the temperature it is given and gives nothing without a trajectory", () => {
+    expect(open(trajectory(), 310).bonded!.temperature).toBe(310);
+    expect(analyze(ibuprofen, "ibuprofen.pdb", { engine, points: 200 }).molecules[0].bonded).toBeNull();
+  });
+
+  it("fails loudly on a trajectory of other atoms, or of the same atoms in another order", () => {
+    expect(() => open(["MODEL 1", ...atoms.slice(0, 20), "ENDMDL"].join("\n"))).toThrow(/20 atoms in a frame, ibuprofen.pdb has 33/);
+    expect(() => open(["MODEL 1", ...[...atoms].reverse(), "ENDMDL"].join("\n"))).toThrow(/same order/);
+  });
+});

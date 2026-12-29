@@ -1,0 +1,279 @@
+{
+ "what": "bond lengths and angles of Barback's models in a coarse-grained run against the atomistic run of the same molecule",
+ "how": "Atomistic: one molecule in TIP3P water, OpenFF Sage 2.1.0 with AM1-BCC charges, GROMACS, 300 K and 1 bar, 2 fs, bonds to hydrogen constrained, 4 ns of which the first 0.5 ns are left out, a frame every 2 ps. Coarse-grained: the run folder Barback writes (Martini 3 water, 300 K, 1 bar, 20 fs), 20 ns with a frame every 10 ps, once with the topology as Barback writes it from the structure alone and once with the topology that holds the lengths, angles and force constants of the atomistic trajectory. Every frame of the atomistic run is mapped to beads; lengths in nm, angles in degrees.",
+ "molecules": [
+  {
+   "molecule": "ibuprofen",
+   "beads": 6,
+   "lengths": 7,
+   "angles": 6,
+   "temperature": 300,
+   "frames of the atomistic run": 1751,
+   "the model as Barback writes it": {
+    "length off, nm (mean of the absolute differences of the means)": 0.006,
+    "angle off, degrees (mean of the absolute differences of the means)": 11.9,
+    "spread of the angles off, degrees": 17.3
+   },
+   "with the measured lengths, angles and force constants": {
+    "length off, nm (mean of the absolute differences of the means)": 0,
+    "angle off, degrees (mean of the absolute differences of the means)": 0.7,
+    "spread of the angles off, degrees": 0.6
+   },
+   "terms": [
+    {
+     "kind": "bond",
+     "beads": [
+      "C1",
+      "R2"
+     ],
+     "atoms": {
+      "mean": 0.252,
+      "sd": 0.006
+     },
+     "model": {
+      "mean": 0.251,
+      "sd": 0.013
+     },
+     "measured": {
+      "mean": 0.251,
+      "sd": 0.009
+     }
+    },
+    {
+     "kind": "bond",
+     "beads": [
+      "R4",
+      "O6"
+     ],
+     "atoms": {
+      "mean": 0.297,
+      "sd": 0.008
+     },
+     "model": {
+      "mean": 0.3,
+      "sd": 0.013
+     },
+     "measured": {
+      "mean": 0.296,
+      "sd": 0.01
+     }
+    },
+    {
+     "kind": "constraint",
+     "beads": [
+      "R2",
+      "R3"
+     ],
+     "atoms": {
+      "mean": 0.322,
+      "sd": 0.007
+     },
+     "model": {
+      "mean": 0.322,
+      "sd": 0.004
+     },
+     "measured": {
+      "mean": 0.322,
+      "sd": 0.004
+     }
+    },
+    {
+     "kind": "constraint",
+     "beads": [
+      "R2",
+      "R5"
+     ],
+     "atoms": {
+      "mean": 0.321,
+      "sd": 0.008
+     },
+     "model": {
+      "mean": 0.32,
+      "sd": 0.004
+     },
+     "measured": {
+      "mean": 0.321,
+      "sd": 0.004
+     }
+    },
+    {
+     "kind": "constraint",
+     "beads": [
+      "R3",
+      "R4"
+     ],
+     "atoms": {
+      "mean": 0.375,
+      "sd": 0.016
+     },
+     "model": {
+      "mean": 0.384,
+      "sd": 0.004
+     },
+     "measured": {
+      "mean": 0.375,
+      "sd": 0.004
+     }
+    },
+    {
+     "kind": "constraint",
+     "beads": [
+      "R4",
+      "R5"
+     ],
+     "atoms": {
+      "mean": 0.36,
+      "sd": 0.014
+     },
+     "model": {
+      "mean": 0.343,
+      "sd": 0.004
+     },
+     "measured": {
+      "mean": 0.36,
+      "sd": 0.004
+     }
+    },
+    {
+     "kind": "constraint",
+     "beads": [
+      "R2",
+      "R4"
+     ],
+     "atoms": {
+      "mean": 0.594,
+      "sd": 0.011
+     },
+     "model": {
+      "mean": 0.584,
+      "sd": 0.004
+     },
+     "measured": {
+      "mean": 0.594,
+      "sd": 0.004
+     }
+    },
+    {
+     "kind": "angle",
+     "beads": [
+      "C1",
+      "R2",
+      "R3"
+     ],
+     "atoms": {
+      "mean": 111.4,
+      "sd": 9.3
+     },
+     "model": {
+      "mean": 115.8,
+      "sd": 25.9
+     },
+     "measured": {
+      "mean": 110.1,
+      "sd": 9.6
+     }
+    },
+    {
+     "kind": "angle",
+     "beads": [
+      "C1",
+      "R2",
+      "R4"
+     ],
+     "atoms": {
+      "mean": 117.3,
+      "sd": 9.8
+     },
+     "model": {
+      "mean": 118.4,
+      "sd": 23.3
+     },
+     "measured": {
+      "mean": 117.6,
+      "sd": 8.8
+     }
+    },
+    {
+     "kind": "angle",
+     "beads": [
+      "C1",
+      "R2",
+      "R5"
+     ],
+     "atoms": {
+      "mean": 111.4,
+      "sd": 9.6
+     },
+     "model": {
+      "mean": 115.9,
+      "sd": 25.7
+     },
+     "measured": {
+      "mean": 110.2,
+      "sd": 10
+     }
+    },
+    {
+     "kind": "angle",
+     "beads": [
+      "R2",
+      "R4",
+      "O6"
+     ],
+     "atoms": {
+      "mean": 94.3,
+      "sd": 6.4
+     },
+     "model": {
+      "mean": 111.9,
+      "sd": 26.6
+     },
+     "measured": {
+      "mean": 94.2,
+      "sd": 5.7
+     }
+    },
+    {
+     "kind": "angle",
+     "beads": [
+      "R3",
+      "R4",
+      "O6"
+     ],
+     "atoms": {
+      "mean": 92.8,
+      "sd": 10
+     },
+     "model": {
+      "mean": 109.6,
+      "sd": 29.8
+     },
+     "measured": {
+      "mean": 93.3,
+      "sd": 10.1
+     }
+    },
+    {
+     "kind": "angle",
+     "beads": [
+      "R5",
+      "R4",
+      "O6"
+     ],
+     "atoms": {
+      "mean": 83.9,
+      "sd": 9.3
+     },
+     "model": {
+      "mean": 111,
+      "sd": 27
+     },
+     "measured": {
+      "mean": 83.4,
+      "sd": 8.3
+     }
+    }
+   ]
+  }
+ ]
+}

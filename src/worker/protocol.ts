@@ -20,7 +20,7 @@ export interface Sketch {
 export type Request =
   | { id: number; kind: "warm" }
   /** read a structure file and work the model out; `choices` are what a person picked, by molecule */
-  | { id: number; kind: "file"; text: string; filename: string; alternatives?: number; choices?: Record<number, Choice> }
+  | { id: number; kind: "file"; text: string; filename: string; alternatives?: number; choices?: Record<number, Choice>; trajectory?: { text: string; filename: string; temperature?: number } }
   /** a published model opened by its key, without a file */
   | { id: number; kind: "model"; key: string; choices?: Record<number, Choice> }
   /** the list of published models and how many published beads each type has */

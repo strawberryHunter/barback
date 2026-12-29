@@ -35,4 +35,4 @@ export function familyColour(type: string): FamilyColour {
 /** Elements that are written out in a drawing; carbon is not. */
 export const ELEMENT: Record<string, string> = { N: "#2f6fd0", O: "#d2412f", S: "#a88412", P: "#c4681a", F: "#22885a", Cl: "#2c8a4b", Br: "#9a5b2d", I: "#7b48b5" };
 /** Every element that has no colour of its own. */
-export const OTHER_ELEMENT = "#5f6b60";
+export const OTHER_ELEMENT = "#5b6779";

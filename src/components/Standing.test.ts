@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import account from "../data/provenance.json";
 import { ANSWER, type ComparisonRow, type Provenance } from "../lib/provenance";
-import { flow, ranking, shortlist, shortName, standing, tiles } from "./Standing";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { FEATURES, Features, flow, ranking, shortlist, shortName, standing, tiles, TOOLS } from "./Standing";
 
 const row = (model: string, similar: number, other: number | null): ComparisonRow => ({ model, ships: model === ANSWER, random: 88, similar, other });
 
@@ -59,16 +61,33 @@ describe("flow", () => {
 });
 
 describe("tiles", () => {
+  const checks = {
+    sasa: { molecules: 90, median: 0.239, largest: 0.806 },
+    back: { molecules: 8, centres: 610, flipped: 0, doubles: 300, turned: 0, threaded: 0 },
+    logp: { molecules: 27, estimate: 2.03, simulations: 2.47 },
+    speed: { machine: "a machine", rows: [] },
+    bonded: null,
+  };
+
   it("gives one number for each check, with what it was measured on", () => {
-    const made = tiles({
-      sasa: { molecules: 90, median: 0.239, largest: 0.806 },
-      back: { molecules: 8, centres: 610, flipped: 0, doubles: 300, turned: 0, threaded: 0 },
-      logp: { molecules: 27, estimate: 2.03, simulations: 2.47 },
-      speed: { machine: "a machine", rows: [] },
-    });
+    const made = tiles(checks);
     expect(made.map((t) => t.value)).toEqual(["0.24\u00a0%", "0 of 610", "2.0"]);
     expect(made[0].note).toBe("Median of 90 molecules");
     expect(made[2].note).toBe("27 metabolites; published simulations 2.5");
+  });
+
+  it("adds the bond and angle check once it was run: angles off before and after, the lengths in the note", () => {
+    const made = tiles({
+      ...checks,
+      bonded: {
+        molecules: ["ibuprofen"],
+        plain: { length: 0.0071, angle: 12.44, spread: 17.2 },
+        measured: { length: 0.0004, angle: 2.21, spread: 0.8 },
+      },
+    });
+    expect(made).toHaveLength(4);
+    expect(made[3].value).toBe("12.4\u00b0 to 2.2\u00b0");
+    expect(made[3].note).toBe("ibuprofen; lengths 0.007 to 0.000 nm off");
   });
 });
 
@@ -85,5 +104,30 @@ describe("shortlist", () => {
 
   it("does not list the answer of the page twice when it is among the best", () => {
     expect(shortlist(rows, "other", 4).filter((r) => r.model === ANSWER)).toHaveLength(1);
+  });
+});
+
+describe("the table of features", () => {
+  it("has a yes or a no of every tool in every row, and Barback does them all", () => {
+    expect(TOOLS[0].name).toBe("Barback");
+    for (const f of FEATURES) {
+      expect(f.has).toHaveLength(TOOLS.length);
+      expect(f.has[0]).toBe(true);
+    }
+  });
+
+  it("gives the other tools what they do: each goes one way, both have a command line", () => {
+    const row = (word: string) => FEATURES.find((f) => f.what.includes(word))!.has;
+    expect(row("Atoms to Martini 3")).toEqual([true, true, false]);
+    expect(row("back to atoms")).toEqual([true, false, true]);
+    expect(row("Command line")).toEqual([true, true, true]);
+    expect(TOOLS[1].name).toBe((account as Provenance).against.tool);
+  });
+
+  it("draws a row for each feature and says yes or no in words too", () => {
+    const html = renderToStaticMarkup(createElement(Features));
+    expect(html.match(/<tr/g)).toHaveLength(FEATURES.length + 1);
+    expect(html.match(/>yes</g)).toHaveLength(FEATURES.flatMap((f) => f.has).filter(Boolean).length);
+    expect(html.match(/>no</g)).toHaveLength(FEATURES.flatMap((f) => f.has).filter((yes) => !yes).length);
   });
 });

@@ -29,10 +29,14 @@ export interface Options {
   help: boolean;
   /** --run: the path of martini_v3.0.0.itp, to write a folder that runs in GROMACS; empty when not asked for */
   forcefield: string;
+  /** --trajectory: an atomistic trajectory of the atoms of the structure file; empty when not given */
+  trajectory: string;
+  /** --temperature: the temperature the trajectory ran at, in K */
+  temperature: number;
 }
 
 export function parseArgs(argv: readonly string[]): Options {
-  const options: Options = { files: [], out: "", json: false, predict: false, points: 960, help: false, forcefield: "" };
+  const options: Options = { files: [], out: "", json: false, predict: false, points: 960, help: false, forcefield: "", trajectory: "", temperature: 300 };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--help" || arg === "-h") options.help = true;
@@ -46,6 +50,14 @@ export function parseArgs(argv: readonly string[]): Options {
       const value = argv[++i];
       if (!value) throw new Error("--run needs the path of martini_v3.0.0.itp");
       options.forcefield = value;
+    } else if (arg === "--trajectory") {
+      const value = argv[++i];
+      if (!value) throw new Error("--trajectory needs a PDB file with several models or a .gro file with several frames");
+      options.trajectory = value;
+    } else if (arg === "--temperature") {
+      const value = Number(argv[++i]);
+      if (!(value > 0)) throw new Error("--temperature needs the temperature of the trajectory in K, a number above 0");
+      options.temperature = value;
     } else if (arg === "--points") {
       const value = Number(argv[++i]);
       if (!Number.isFinite(value) || value < 50) throw new Error(`--points needs a number of at least 50, got ${argv[i]}`);
@@ -54,6 +66,7 @@ export function parseArgs(argv: readonly string[]): Options {
     else options.files.push(arg);
   }
   if (options.forcefield && !options.out) throw new Error("--run writes a folder, so it needs --out <dir> as well");
+  if (options.trajectory && options.files.length > 1) throw new Error("--trajectory belongs to one structure file: give one file with it");
   return options;
 }
 
@@ -79,6 +92,7 @@ Exit codes
 `;
 
 export const CG_USAGE = `barback cg <file>... [--out <dir>] [--run <martini_v3.0.0.itp>] [--json]
+                     [--trajectory <file>] [--temperature <K>]
                      [--predict] [--points <n>]
 
 Atoms -> Martini 3 beads. Reads PDB, GRO, XYZ, MOL/SDF, MOL2 or ITP and says
@@ -95,6 +109,15 @@ barback <file>... without the word cg does the same.
                     which only the particle types of the box are copied; it
                     is in github.com/marrink-lab/martini-forcefields under
                     martini_forcefields/regular/v3.0.0/gmx_files
+  --trajectory <file>
+                    an atomistic trajectory of the same atoms in the same order
+                    (a PDB file with several models or a .gro file with several
+                    frames): the bond lengths and angles of the beads over it
+                    are listed beside those of the model. With --out, also
+                    writes <name>_cg_measured.itp: the topology with the mean
+                    lengths and angles and RT / sd^2 as force constants, which
+                    --run then uses
+  --temperature <K> the temperature the trajectory ran at (default 300)
   --json            the whole answer as JSON, and nothing else on stdout
   --predict         work the mapping out even when the molecule has a
                     published model
@@ -107,6 +130,7 @@ Examples
   barback cg public/example/caffeine.pdb public/example/ATP.pdb --out model/
   barback cg public/example/ibuprofen.pdb --out model/ --run martini_v3.0.0.itp
   cd model/ibuprofen_martini3_run && bash run.sh
+  barback cg molecule.pdb --trajectory md.pdb --temperature 310 --out model/
 
 Exit codes
   0   done
@@ -279,7 +303,8 @@ export function run(argv: readonly string[]): { text: string; code: number } {
   if (options.forcefield && !existsSync(options.forcefield)) throw new Error(`--run: ${options.forcefield} was not found. Get the file with: curl -LO ${FORCEFIELD_URL}`);
   const forcefield = options.forcefield ? readFileSync(options.forcefield, "utf8") : "";
   for (const file of options.files) {
-    const analysis = analyze(readFileSync(file, "utf8"), file, { predict: options.predict, points: options.points });
+    const trajectory = options.trajectory ? { text: readFileSync(options.trajectory, "utf8"), filename: options.trajectory, temperature: options.temperature } : undefined;
+    const analysis = analyze(readFileSync(file, "utf8"), file, { predict: options.predict, points: options.points, trajectory });
     if (!analysis.molecules.length) throw new Error(`${file}: no molecule was found in this file`);
     const summary = summarize(analysis);
     parts.push(options.json ? JSON.stringify(summary, null, 1) : asText(summary));
@@ -300,15 +325,19 @@ export function run(argv: readonly string[]): { text: string; code: number } {
         writeFileSync(join(options.out, stem + suffix), text);
       writeFileSync(join(options.out, `${stem}_report.pdf`), report(analysis, i));
       parts.push(`wrote ${stem}_mapping.ndx, ${stem}_mapping.map, ${stem}_cg.itp, ${stem}_cg.gro and ${stem}_report.pdf to ${options.out}`);
+      if (m.bonded) {
+        writeFileSync(join(options.out, `${stem}_cg_measured.itp`), m.bonded.itp);
+        parts.push(`wrote ${stem}_cg_measured.itp to ${options.out}: lengths, angles and force constants from ${m.bonded.frames} frames of ${basename(options.trajectory)} at ${m.bonded.temperature} K`);
+      }
       if (!forcefield) return;
-      const kit = buildKit({ stem, itp: m.files.itp, gro: m.files.gro, forcefield, version: VERSION });
+      const kit = buildKit({ stem, itp: m.bonded?.itp ?? m.files.itp, gro: m.files.gro, forcefield, version: VERSION });
       for (const entry of kit.files) {
         const path = join(options.out, entry.name);
         mkdirSync(join(path, ".."), { recursive: true });
         writeFileSync(path, entry.text ?? "");
       }
       const ions = kit.ions ? `, ${kit.ions.count} ${kit.ions.name}` : "";
-      parts.push(`wrote ${kit.folder}/ to ${options.out}: 1 ${kit.molecule} in ${kit.water} water beads${ions}, a box of ${kit.box.toFixed(1)} nm. Run it: cd ${join(options.out, kit.folder)} && bash run.sh`);
+      parts.push(`wrote ${kit.folder}/ to ${options.out}: 1 ${kit.molecule} in ${kit.water} water beads${ions}, a box of ${kit.box.toFixed(1)} nm${m.bonded ? ", with the measured topology" : ""}. Run it: cd ${join(options.out, kit.folder)} && bash run.sh`);
     });
   }
   return { text: parts.join("\n"), code: 0 };

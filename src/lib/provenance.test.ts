@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checksOf, gather, OTHER_DATA, versus, type Shipped } from "./provenance";
+import { bondedOf, checksOf, gather, OTHER_DATA, versus, type Shipped } from "./provenance";
 
 /** A library of three molecules from two sources, with made-up test results. */
 function small(): Shipped {
@@ -138,7 +138,28 @@ describe("versus", () => {
     });
     expect(against.all.molecules).toBe(284);
     expect(against.all.rows[1]).toEqual({ measure: "Beads with the published atoms and type", theirs: 9.2, random: 70, similar: 49.5 });
+    expect(against.unseen).toBeNull();
     expect(gather(small()).against).toEqual(against);
+  });
+
+  it("adds the molecules Barback never saw when they were run, and refuses half of them", () => {
+    const line = (same: number, right: number) => ({ "same mapping, % of molecules": same, "atoms and type both right, % of beads": right });
+    const unseen = {
+      runs: { model: 154 },
+      "where Auto-MartiniM3 gave a model": { molecules: 154, "Auto-MartiniM3": line(36.4, 17.2), "Barback, data set in none of its models": line(62.3, 46.5) },
+      "all molecules of at most 25 heavy atoms": { molecules: 166, "Auto-MartiniM3": line(33.7, 15.4), "Barback, data set in none of its models": line(60.2, 45) },
+    };
+    const against = versus({ ...small().automartini, unseen });
+    expect(against.unseen!.answered).toEqual({
+      molecules: 154,
+      rows: [
+        { measure: "Molecules with the published mapping", theirs: 36.4, ours: 62.3 },
+        { measure: "Beads with the published atoms and type", theirs: 17.2, ours: 46.5 },
+      ],
+    });
+    expect(against.unseen!.all.molecules).toBe(166);
+    const { "all molecules of at most 25 heavy atoms": _, ...half } = unseen;
+    expect(() => versus({ ...small().automartini, unseen: half })).toThrow(/never saw has no "all molecules of at most 25 heavy atoms"/);
   });
 
   it("refuses a file that lacks a set, a tool or a count, and folds that count different molecules", () => {
@@ -168,7 +189,29 @@ describe("checksOf", () => {
       back: { molecules: 2, centres: 90, flipped: 1, doubles: 20, turned: 2, threaded: 3 },
       logp: { molecules: 27, estimate: 2.03, simulations: 2.47 },
       speed: { machine: "a laptop", rows: [{ molecule: "ibuprofen (15)", ms: 38.4 }] },
+      bonded: null,
     });
+  });
+
+  it("takes the bond and angle check as means over its molecules, with and without the measured terms", () => {
+    const run = (molecule: string, plain: [number, number, number], measured: [number, number, number]) => ({
+      molecule,
+      "the model as Barback writes it": { "length off, nm (mean of the absolute differences of the means)": plain[0], "angle off, degrees (mean of the absolute differences of the means)": plain[1], "spread of the angles off, degrees": plain[2] },
+      "with the measured lengths, angles and force constants": { "length off, nm (mean of the absolute differences of the means)": measured[0], "angle off, degrees (mean of the absolute differences of the means)": measured[1], "spread of the angles off, degrees": measured[2] },
+    });
+    const made = bondedOf([run("ibuprofen", [0.008, 12, 18], [0, 2, 1]), run("hexadecane", [0.004, 8, 10], [0.002, 4, 3])]);
+    expect(made.molecules).toEqual(["ibuprofen", "hexadecane"]);
+    expect(made.plain.length).toBeCloseTo(0.006, 6);
+    expect(made.plain.angle).toBeCloseTo(10, 6);
+    expect(made.plain.spread).toBeCloseTo(14, 6);
+    expect(made.measured).toEqual({ length: 0.001, angle: 3, spread: 2 });
+    const { sasa, backmap, measured, timing } = small();
+    expect(checksOf(sasa, backmap, measured, timing, [run("ibuprofen", [0.008, 12, 18], [0, 2, 1])]).bonded?.plain.angle).toBe(12);
+  });
+
+  it("refuses a bond and angle check without a molecule or without one of its numbers", () => {
+    expect(() => bondedOf([])).toThrow(/holds no molecule/);
+    expect(() => bondedOf([{ molecule: "ibuprofen", "the model as Barback writes it": {}, "with the measured lengths, angles and force constants": {} }])).toThrow(/ibuprofen has no "length off, nm"/);
   });
 
   it("refuses a surface check without the atoms, an empty check of the atoms put back, and uneven sets against experiment", () => {

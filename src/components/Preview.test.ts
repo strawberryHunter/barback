@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { previewLine } from "./Preview";
+import { previewLine, typeLine } from "./Preview";
 import { beadDelay } from "./Structure";
 
 describe("previewLine", () => {
@@ -17,5 +17,17 @@ describe("beadDelay", () => {
     expect(beadDelay(0)).toBeGreaterThan(0);
     expect(beadDelay(3) - beadDelay(2)).toBe(beadDelay(1) - beadDelay(0));
     expect(beadDelay(1)).toBeGreaterThan(beadDelay(0));
+  });
+});
+
+describe("typeLine", () => {
+  it("says the size, the kind and the polarity of a bead type", () => {
+    const line = typeLine("TC5");
+    expect(line).toMatch(/^TC5: tiny bead of about \d/);
+    expect(line).not.toMatch(/\.$/);
+  });
+
+  it("fails on what is not a bead type of a molecule", () => {
+    expect(() => typeLine("XX9")).toThrow();
   });
 });

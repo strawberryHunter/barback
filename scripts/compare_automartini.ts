@@ -3,21 +3,30 @@
  *
  *   python scripts/run_automartini.py <python of an environment with auto_martiniM3> src/data/library.json runs
  *   npx vite-node scripts/compare_automartini.ts -- runs
+ *   npx vite-node scripts/compare_automartini.ts -- runs external molecules.json
  *
  * Auto-MartiniM3 (GPL-2.0, github.com/Martini-Force-Field-Initiative/Automartini_M3) is run as a program from the
  * SMILES of every library molecule of at most 25 heavy atoms, the limit it states; nothing of it is in this
  * repository and only the files it writes are read. Barback's rows are those of validation/benchmark-*.json, where
  * each molecule was left out of everything Barback learned from. Agreement with the published model is what is
  * counted, for both; it is not a measure of how well either model would simulate. Writes validation/automartini.json.
+ *
+ * With `external`, the molecules are those of another data set (the format of scripts/benchmark.ts external), which
+ * Barback has in none of its models: its rows are those of validation/benchmark-external.json, and the result is
+ * written as `unseen` into the same file. The runs are those of run_automartini.py on that list of molecules.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { commonTiles, sameMapping } from "../src/lib/compare";
-import { library } from "../src/lib/library";
+import { library, type LibraryMolecule } from "../src/lib/library";
+import { perceive } from "../src/lib/perceive";
 import { publishedTiles } from "../src/lib/mapping";
 import type { Tile } from "../src/lib/tiles";
 import { isomorphism, neighbours, type Bond } from "../src/lib/graph";
 
-const RUN = process.argv.slice(2).filter((a) => a !== "--")[0];
+const ARGS = process.argv.slice(2).filter((a) => a !== "--");
+const RUN = ARGS[0];
+const EXTERNAL = ARGS[1] === "external" ? ARGS[2] : null;
+if (ARGS[1] && !EXTERNAL) throw new Error("after the folder of the runs comes nothing, or: external <file of the molecules>");
 if (!RUN) throw new Error("say which folder holds the runs: npx vite-node scripts/compare_automartini.ts -- runs");
 // Auto-MartiniM3 numbers the atoms in the order of the SMILES; the library has its own order. RDKit read every SMILES,
 // and the two graphs are laid on each other here.
@@ -25,16 +34,24 @@ const GRAPHS = JSON.parse(readFileSync(`${RUN}/smiles_graphs.json`, "utf8")) as 
 let unmatched = 0;
 
 const lib = library();
+/** The molecules that were run, in the order of the folders: `key` names the row of Barback, `id` is what the run wrote down. */
+const molecules: { key: string; id: string; m: LibraryMolecule }[] = EXTERNAL
+  ? (JSON.parse(readFileSync(EXTERNAL, "utf8")) as { molecules: { id: string; name: string; atoms: [string, number][]; bonds: [number, number][]; beads: [string, number[]][] }[] }).molecules.map((x) => ({
+      key: x.name,
+      id: x.id,
+      m: { ...lib[0], id: x.name, name: x.name, chem: perceive({ atoms: x.atoms.map(([el, nH]) => ({ el, nH })), bonds: x.bonds }), beads: x.beads.map(([type, atoms]) => ({ type, atoms, w0: [], h0: [], centreOf: [] })) } as LibraryMolecule,
+    }))
+  : lib.map((m) => ({ key: `${m.src}:${m.id}`, id: m.id, m }));
 interface Row { id: string; beads: number; found: number; both: number; same: boolean }
 const theirs = new Map<string, Row>();
 const failed = new Map<string, string>();
 let odd = 0;
-lib.forEach((m, i) => {
+molecules.forEach(({ key, id: ran, m }, i) => {
   const dir = `${RUN}/${String(i).padStart(3, "0")}`;
   if (!existsSync(`${dir}/status.json`)) return;
   const status = JSON.parse(readFileSync(`${dir}/status.json`, "utf8")) as { id: string; state: string };
-  if (status.id !== m.id) throw new Error(`folder ${dir} holds ${status.id}, the library has ${m.id} there`);
-  const id = `${m.src}:${m.id}`;
+  if (status.id !== ran) throw new Error(`folder ${dir} holds ${status.id}, the list of molecules has ${ran} there`);
+  const id = key;
   if (status.state !== "ok") return void failed.set(id, status.state);
   const g = GRAPHS[i];
   const libNbr = neighbours(m.chem.atoms.length, m.chem.bonds);
@@ -78,7 +95,7 @@ console.log(`Auto-MartiniM3: a model for ${theirs.size} molecules, none for ${fa
 
 const pct = (n: number, of: number) => (of ? Math.round((1000 * n) / of) / 10 : NaN);
 const out: Record<string, unknown> = {};
-for (const kind of ["random", "similar"]) {
+for (const kind of EXTERNAL ? ["external"] : ["random", "similar"]) {
   const rows = (JSON.parse(readFileSync(new URL(`../validation/benchmark-${kind}.json`, import.meta.url), "utf8")) as { rows: { id: string; beads: number; foundBeads: number; bothRight: number; sameMapping: boolean }[] }).rows;
   const ours = new Map(rows.map((r) => [r.id, { id: r.id, beads: r.beads, found: r.foundBeads, both: r.bothRight, same: r.sameMapping } as Row]));
   const tell = (label: string, ids: string[], auto: (id: string) => Row) => {
@@ -90,7 +107,7 @@ for (const kind of ["random", "similar"]) {
       return r;
     };
     console.log(`${label}: ${ids.length} molecules, ${sum((id) => ours.get(id)!, (r) => r.beads)} published beads`);
-    return { molecules: ids.length, "Auto-MartiniM3": line("Auto-MartiniM3", auto), [`Barback, molecule left out (${kind} folds)`]: line(`Barback, left out (${kind} folds)`, (id) => ours.get(id)!) };
+    return { molecules: ids.length, "Auto-MartiniM3": line("Auto-MartiniM3", auto), [EXTERNAL ? "Barback, data set in none of its models" : `Barback, molecule left out (${kind} folds)`]: line(EXTERNAL ? "Barback, never seen" : `Barback, left out (${kind} folds)`, (id) => ours.get(id)!) };
   };
   const both = [...theirs.keys()].filter((id) => ours.has(id));
   const all = [...theirs.keys(), ...failed.keys()].filter((id) => ours.has(id));
@@ -99,4 +116,9 @@ for (const kind of ["random", "similar"]) {
     "all molecules of at most 25 heavy atoms": tell(`[${kind}] all molecules of at most 25 heavy atoms (no model = nothing found)`, all, (id) => theirs.get(id) ?? { id, beads: ours.get(id)!.beads, found: 0, both: 0, same: false }),
   };
 }
-writeFileSync(new URL("../validation/automartini.json", import.meta.url), `${JSON.stringify({ runs: { model: theirs.size, "no model": failed.size, why: Object.fromEntries([...new Set(failed.values())].map((s) => [s, [...failed.values()].filter((x) => x === s).length])) }, ...out }, null, 1)}\n`);
+const FILE = new URL("../validation/automartini.json", import.meta.url);
+const runs = { model: theirs.size, "no model": failed.size, why: Object.fromEntries([...new Set(failed.values())].map((s) => [s, [...failed.values()].filter((x) => x === s).length])) };
+const before = existsSync(FILE) ? (JSON.parse(readFileSync(FILE, "utf8")) as Record<string, unknown>) : {};
+// the two kinds of run are written by two calls: each keeps what the other one wrote
+const whole = EXTERNAL ? { ...before, unseen: { runs, ...(out.external as object) } } : { runs, ...out, ...(before.unseen ? { unseen: before.unseen } : {}) };
+writeFileSync(FILE, `${JSON.stringify(whole, null, 1)}\n`);

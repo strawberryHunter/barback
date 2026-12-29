@@ -70,5 +70,45 @@
     "right type among the beads found, %": 76
    }
   }
+ },
+ "unseen": {
+  "runs": {
+   "model": 154,
+   "no model": 12,
+   "why": {
+    "timeout": 1,
+    "no model": 11
+   }
+  },
+  "where Auto-MartiniM3 gave a model": {
+   "molecules": 154,
+   "Auto-MartiniM3": {
+    "same mapping, % of molecules": 36.4,
+    "published beads found, %": 34.8,
+    "atoms and type both right, % of beads": 17.2,
+    "right type among the beads found, %": 49.4
+   },
+   "Barback, data set in none of its models": {
+    "same mapping, % of molecules": 62.3,
+    "published beads found, %": 65.7,
+    "atoms and type both right, % of beads": 46.5,
+    "right type among the beads found, %": 70.8
+   }
+  },
+  "all molecules of at most 25 heavy atoms": {
+   "molecules": 166,
+   "Auto-MartiniM3": {
+    "same mapping, % of molecules": 33.7,
+    "published beads found, %": 31.2,
+    "atoms and type both right, % of beads": 15.4,
+    "right type among the beads found, %": 49.4
+   },
+   "Barback, data set in none of its models": {
+    "same mapping, % of molecules": 60.2,
+    "published beads found, %": 64.3,
+    "atoms and type both right, % of beads": 45,
+    "right type among the beads found, %": 70
+   }
+  }
  }
 }

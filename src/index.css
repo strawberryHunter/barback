@@ -4,27 +4,27 @@
 
 :root {
   --paper: 255 255 255;
-  --side: 243 245 241;
-  --raised: 234 238 231;
-  --line: 196 203 192;
-  --ink: 27 33 26;
-  --muted: 78 88 76;
-  --accent: 86 104 28;
+  --side: 246 248 250;
+  --raised: 233 238 244;
+  --line: 203 211 222;
+  --ink: 15 23 42;
+  --muted: 71 85 105;
+  --accent: 13 110 110;
   --on-accent: 255 255 255;
-  --warn: 168 84 0;
+  --warn: 180 83 9;
   color-scheme: light;
 }
 
 .dark {
-  --paper: 22 25 21;
-  --side: 28 32 27;
-  --raised: 41 47 39;
-  --line: 70 78 66;
-  --ink: 236 240 232;
-  --muted: 172 181 168;
-  --accent: 184 204 110;
-  --on-accent: 23 28 16;
-  --warn: 226 150 70;
+  --paper: 13 18 28;
+  --side: 18 24 36;
+  --raised: 30 39 54;
+  --line: 51 65 85;
+  --ink: 232 238 246;
+  --muted: 160 174 192;
+  --accent: 94 211 200;
+  --on-accent: 6 32 32;
+  --warn: 245 170 80;
   color-scheme: dark;
 }
 

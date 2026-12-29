@@ -33,6 +33,7 @@ export function current(): Provenance {
     backmap: read<{ molecules: Shipped["backmap"] }>("validation/backmap.json").molecules,
     measured: read<Shipped["measured"]>("validation/logp.json"),
     timing: read<Shipped["timing"]>("validation/timing.json"),
+    bonded: read<{ molecules: Shipped["bonded"] }>("validation/bonded.json").molecules,
     kB: { library: kB("src/data/library.json"), typenet: kB("src/data/typenet.json"), weights: kB("src/data/weights.json"), logp: kB("src/data/logp.json") },
   });
 }

@@ -30,7 +30,7 @@ function answer(request: Request): Answer {
       ready();
       return { kind: "warm" };
     case "file":
-      return { kind: "analysis", analysis: analyze(request.text, request.filename, { engine: ready(), alternatives: request.alternatives, choices: request.choices, compare: true, flat: true }) };
+      return { kind: "analysis", analysis: analyze(request.text, request.filename, { engine: ready(), alternatives: request.alternatives, choices: request.choices, trajectory: request.trajectory, compare: true, flat: true }) };
     case "model":
       return { kind: "analysis", analysis: analyzePublished(request.key, { engine: ready(), choices: request.choices, compare: true, flat: true }) };
     case "catalogue":

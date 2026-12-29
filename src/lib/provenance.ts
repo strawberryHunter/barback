@@ -63,6 +63,15 @@ export interface Versus {
   /** Where the tool gave a model, and over every molecule it was asked for (no model counted as nothing found). */
   answered: { molecules: number; rows: VersusRow[] };
   all: { molecules: number; rows: VersusRow[] };
+  /** The same on molecules of a data set that Barback has in none of its models; null when that was not run. */
+  unseen: { answered: { molecules: number; rows: UnseenRow[] }; all: { molecules: number; rows: UnseenRow[] } } | null;
+}
+
+export interface UnseenRow {
+  measure: string;
+  theirs: number;
+  /** Barback, trained on its whole library, which holds none of these molecules. */
+  ours: number;
 }
 
 /** What was checked against GROMACS, against the atoms that went in and against experiment. */
@@ -75,6 +84,20 @@ export interface Checks {
   logp: { molecules: number; estimate: number; simulations: number };
   /** How long one molecule takes from atoms to checked model, median in ms, and on which machine. */
   speed: { machine: string; rows: { molecule: string; ms: number }[] };
+  /** Bond lengths (nm) and angles (degrees) of a coarse-grained run against the atomistic run of the same molecule: how far off, with the topology as written and with the measured one. Null until it was run. */
+  bonded: BondedCheck | null;
+}
+
+/** How far a coarse-grained run is from the atomistic one, as means over the molecules: lengths in nm, angles and their spread in degrees. */
+export interface BondedCheck {
+  molecules: string[];
+  plain: Off;
+  measured: Off;
+}
+export interface Off {
+  length: number;
+  angle: number;
+  spread: number;
 }
 
 export interface Provenance {
@@ -116,7 +139,7 @@ export interface Shipped {
   /** validation/model-comparison.json. */
   comparison: { beads: number; molecules: number; types: number; folds: Record<string, Record<string, Record<string, number>>>; "external beads"?: { asked: number } };
   /** validation/automartini.json: per kind of fold, the two sets of molecules. */
-  automartini: Record<"random" | "similar", Record<string, VersusSet>>;
+  automartini: Record<"random" | "similar", Record<string, VersusSet>> & { unseen?: Record<string, VersusSet | Counts> };
   /** The summary of validation/sasa.json. */
   sasa: Record<string, { molecules: number; "median % difference": number; "largest % difference": number }>;
   /** The molecules of validation/backmap.json. */
@@ -125,6 +148,8 @@ export interface Shipped {
   measured: { experiment: { molecules: number; rmse: number }; simulationsAgainstExperiment: { molecules: number; rmse: number } };
   /** validation/timing.json. */
   timing: { machine: string; rows: { molecule: string; medianMs: number }[] };
+  /** The molecules of validation/bonded.json, where it exists. */
+  bonded?: BondedRun[];
   /** The size of each shipped file in kB. */
   kB: Record<"library" | "typenet" | "weights" | "logp", number>;
 }
@@ -221,11 +246,47 @@ export function versus(file: Shipped["automartini"]): Versus {
       })),
     };
   };
-  return { ...AUTOMARTINI, answered: part("answered"), all: part("all") };
+  const never = (where: keyof typeof SETS) => {
+    const found = file.unseen?.[SETS[where]] as VersusSet | undefined;
+    if (!found || typeof found.molecules !== "number") throw new Error(`the comparison with ${AUTOMARTINI.tool} on molecules Barback never saw has no "${SETS[where]}"`);
+    return {
+      molecules: found.molecules,
+      rows: MEASURES.map(([key, measure]) => ({ measure, theirs: value(line(found, AUTOMARTINI.tool, "never seen"), key, AUTOMARTINI.tool), ours: value(line(found, "Barback", "never seen"), key, "Barback on molecules it never saw") })),
+    };
+  };
+  return { ...AUTOMARTINI, answered: part("answered"), all: part("all"), unseen: file.unseen ? { answered: never("answered"), all: never("all") } : null };
 }
 
-/** What was checked outside the published models, from validation/{sasa,backmap,logp}.json. */
-export function checksOf(sasa: Shipped["sasa"], backmap: Shipped["backmap"], measured: Shipped["measured"], timing: Shipped["timing"]): Checks {
+/** One molecule of validation/bonded.json: its name and the two summaries, each a line of numbers by what they say. */
+export type BondedRun = { molecule: string } & Record<typeof PLAIN | typeof MEASURED, Record<string, number>>;
+const PLAIN = "the model as Barback writes it";
+const MEASURED = "with the measured lengths, angles and force constants";
+/** The numbers of a summary of validation/bonded.json: how the file starts each name. */
+const OFF: [keyof Off, string][] = [
+  ["length", "length off, nm"],
+  ["angle", "angle off, degrees"],
+  ["spread", "spread of the angles off, degrees"],
+];
+
+/** The bonded check as means over its molecules, from validation/bonded.json. */
+export function bondedOf(runs: BondedRun[]): BondedCheck {
+  if (runs.length === 0) throw new Error("the check of bond lengths and angles holds no molecule");
+  const mean = (which: typeof PLAIN | typeof MEASURED): Off => {
+    const off = { length: 0, angle: 0, spread: 0 };
+    for (const [key, starts] of OFF) {
+      for (const run of runs) {
+        const name = Object.keys(run[which] ?? {}).find((k) => k.startsWith(starts));
+        if (name === undefined) throw new Error(`the bonded check of ${run.molecule} has no "${starts}" in "${which}"`);
+        off[key] += run[which][name] / runs.length;
+      }
+    }
+    return off;
+  };
+  return { molecules: runs.map((r) => r.molecule), plain: mean(PLAIN), measured: mean(MEASURED) };
+}
+
+/** What was checked outside the published models, from validation/{sasa,backmap,logp,timing,bonded}.json. */
+export function checksOf(sasa: Shipped["sasa"], backmap: Shipped["backmap"], measured: Shipped["measured"], timing: Shipped["timing"], bonded?: Shipped["bonded"]): Checks {
   // the page draws surfaces with 960 points per sphere, on atoms
   const atoms = sasa["aa 960 points"];
   if (!atoms) throw new Error('the surface check has no "aa 960 points"');
@@ -238,6 +299,7 @@ export function checksOf(sasa: Shipped["sasa"], backmap: Shipped["backmap"], mea
     back: { molecules: backmap.length, centres: sum((m) => m.hands.count), flipped: sum((m) => m.hands.wrong), doubles: sum((m) => m.doubles.count), turned: sum((m) => m.doubles.wrong), threaded: sum((m) => m.threaded) },
     logp: { molecules: measured.experiment.molecules, estimate: measured.experiment.rmse, simulations: measured.simulationsAgainstExperiment.rmse },
     speed: { machine: timing.machine, rows: timing.rows.map((r) => ({ molecule: r.molecule, ms: r.medianMs })) },
+    bonded: bonded ? bondedOf(bonded) : null,
   };
 }
 
@@ -348,6 +410,6 @@ export function gather(shipped: Shipped): Provenance {
       other: folds.external ? asked(external, "same mapping, % of molecules", "external") : null,
     },
     against: versus(shipped.automartini),
-    checks: checksOf(shipped.sasa, shipped.backmap, shipped.measured, shipped.timing),
+    checks: checksOf(shipped.sasa, shipped.backmap, shipped.measured, shipped.timing, shipped.bonded),
   };
 }

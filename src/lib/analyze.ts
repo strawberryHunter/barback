@@ -5,7 +5,9 @@
 import { autoMap, createEngine, findPublished, publishedMap, rankedMaps, typeTile, type AutoMap, type BeadChoice, type Engine, type Match } from "./automap";
 import { place } from "./depict";
 import { beadTypes, splitType, type Vote } from "./typing";
-import { beadPositions, massOf, radiusOfGyration } from "./geometry";
+import { measure, readBonded, refine, type BondedTerm } from "./bonded";
+import { beadPositions, distance, massOf, radiusOfGyration } from "./geometry";
+import { makeWhole, readFrames, type Frames } from "./trajectory";
 import { atomRadius, beadRadius, DEFAULT_PROBE, sasa } from "./sasa";
 import { keyOf, library, SOURCES, topologyUrl, type SourceKey } from "./library";
 import { sameMapping } from "./compare";
@@ -122,6 +124,22 @@ export interface MoleculeResult {
     reference: string | null;
   };
   files: Files | null;
+  /** bond lengths and angles of the beads over an atomistic trajectory, when one was given */
+  bonded: Bonded | null;
+  notes: string[];
+}
+
+/** What an atomistic trajectory says about the bonds and angles of the beads. */
+export interface Bonded {
+  /** the file the frames are from, and how many there are */
+  file: string;
+  frames: number;
+  /** K */
+  temperature: number;
+  /** lengths in nm, angles in degrees */
+  terms: BondedTerm[];
+  /** the topology with the measured lengths, angles and force constants */
+  itp: string;
   notes: string[];
 }
 
@@ -205,6 +223,8 @@ export interface AnalyzeOptions {
   flat?: boolean;
   /** the title of the file, used when the molecule has only a residue code for a name */
   title?: string;
+  /** an atomistic trajectory of the same atoms in the same order, as text, and the temperature it ran at (K; 300 when left out) */
+  trajectory?: { text: string; filename: string; temperature?: number };
 }
 
 const REAL_TYPES = new Set(["R", "S", "T"].flatMap(beadTypes));
@@ -226,8 +246,8 @@ function listMappings(chem: Chem, mapped: AutoMap, engine: Engine, wanted: numbe
 }
 
 /** Everything Barback says about one molecule. `published` forces a model of the library instead of looking for one. */
-function resultOf(m: InputMolecule, atoms: readonly RawAtom[], base: string, engine: Engine, options: AnalyzeOptions, choice?: Choice, published?: Match): MoleculeResult {
-  const nothing = { mappings: [], mapping: 0, proposed: {}, sites: [] };
+function resultOf(m: InputMolecule, atoms: readonly RawAtom[], base: string, engine: Engine, options: AnalyzeOptions, choice?: Choice, published?: Match, frames?: Frames | null): MoleculeResult {
+  const nothing = { mappings: [], mapping: 0, proposed: {}, sites: [], bonded: null };
   if (m.kind !== "molecule")
     return {
       name: m.name,
@@ -380,8 +400,31 @@ function resultOf(m: InputMolecule, atoms: readonly RawAtom[], base: string, eng
     rgAA: m.xyz.length ? radiusOfGyration(m.xyz, masses) / 10 : null,
     rgCG: positions.length ? radiusOfGyration(positions.filter((_, k) => beads[k].atoms.length), positions.map((_, k) => (beads[k].atoms.length ? 1 : 0)).filter(Boolean)) / 10 : null,
     files: written?.files ?? null,
+    bonded: frames && written ? bondedOf(m, beads, positions, written.files.itp, frames, options.trajectory?.filename ?? "", options.trajectory?.temperature ?? 300) : null,
     notes: [...notes, ...(written?.notes ?? []), ...(source ? [`published model of ${mapped.match!.molecule.id}: ${source.cite}`] : [])],
   };
+}
+
+/**
+ * The beads of one molecule in every frame of the trajectory, and from them its bond lengths and angles. The
+ * frames hold the atoms of the file in the order of the file; a molecule the box cut in pieces is put together first.
+ */
+function bondedOf(m: InputMolecule, beads: readonly Bead[], positions: readonly (readonly number[])[], itp: string, frames: Frames, file: string, temperature: number): Bonded {
+  const bonds: [number, number][] = [...m.chem.bonds.map(([i, j]): [number, number] => [m.heavy[i], m.heavy[j]]), ...m.hydrogens.flatMap((list, k) => list.map((h): [number, number] => [m.heavy[k], h]))];
+  const mapped = frames.xyz.map((frame, f) => {
+    const box = frames.box[f];
+    const whole = box ? makeWhole(frame, bonds, box) : frame;
+    if (f === 0) {
+      const longest = Math.max(...bonds.map(([i, j]) => distance(whole[i], whole[j])));
+      if (longest > 2.6) throw new Error(`two bonded atoms of ${m.name} are ${(longest / 10).toFixed(2)} nm apart in the first frame of ${file}: the trajectory must hold the atoms of the structure file in the same order${box ? "" : ", and whole molecules when it has no box"}`);
+    }
+    return beadPositions(beads, m.chem.atoms.map((_, k) => whole[m.heavy[k]]), m.hydrogens, whole);
+  });
+  const terms = measure(readBonded(itp), positions, mapped);
+  const refined = refine(itp, terms, temperature, frames.xyz.length);
+  const notes = [...refined.notes];
+  if (frames.xyz.length < 50) notes.unshift(`${frames.xyz.length} frames are few: the spread, and with it the force constants, is rough`);
+  return { file, frames: frames.xyz.length, temperature, terms, itp: refined.text, notes };
 }
 
 export function analyze(text: string, filename = "", options: AnalyzeOptions = {}): Analysis {
@@ -390,7 +433,10 @@ export function analyze(text: string, filename = "", options: AnalyzeOptions = {
   const engine = options.engine ?? createEngine(library());
   const base = (filename.split("/").pop() ?? "").replace(/\.[a-z0-9]+$/i, "") || raw.title || "molecule";
   const named = { ...options, title: options.title ?? (molecules.length === 1 ? raw.title : "") };
-  return { file: { name: filename, format: raw.format, title: raw.title, notes }, molecules: molecules.map((m, i) => resultOf(m, raw.atoms, base, engine, named, named.choices?.[i])) };
+  const frames = options.trajectory ? readFrames(options.trajectory.text, options.trajectory.filename) : null;
+  if (frames && frames.atoms !== raw.atoms.length)
+    throw new Error(`${options.trajectory!.filename} has ${frames.atoms} atoms in a frame, ${filename || "the structure"} has ${raw.atoms.length}: the trajectory must hold the same atoms in the same order (gmx trjconv with the index group of what the structure file holds)`);
+  return { file: { name: filename, format: raw.format, title: raw.title, notes }, molecules: molecules.map((m, i) => resultOf(m, raw.atoms, base, engine, named, named.choices?.[i], undefined, frames)) };
 }
 
 /** A published model by itself, as if its molecule had been handed in: without positions, so without files. */

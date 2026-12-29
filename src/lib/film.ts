@@ -38,11 +38,11 @@ export const WIDTH = 1280;
 export const HEIGHT = 720;
 export const FPS = 30;
 
-const INK = "#1b211a";
-const MUTED = "#606a5e";
+const INK = "#0f172a";
+const MUTED = "#475569";
 const PAPER = "#ffffff";
-const LINE = "#dde2da";
-const ACCENT = "#56681c";
+const LINE = "#cbd3de";
+const ACCENT = "#0d6e6e";
 
 const colourOf = (type: string) => familyColour(type).fill;
 const nameColour = (type: string) => familyColour(type).text;

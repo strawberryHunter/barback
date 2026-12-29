@@ -4,10 +4,10 @@
  * sources. Every number is read from src/data/provenance.json, which scripts/provenance.ts writes from the
  * validation files; a test fails when the two no longer agree. The long account is on the Models and data screen.
  */
-import { ArrowDown, ArrowRight } from "lucide-react";
+import { ArrowDown, ArrowRight, Check } from "lucide-react";
 import type { ReactNode } from "react";
 import account from "../data/provenance.json";
-import { ANSWER, type Checks, type ComparisonRow, type Provenance, type TrainedModel, type VersusRow } from "../lib/provenance";
+import { ANSWER, type Checks, type ComparisonRow, type Provenance, type TrainedModel } from "../lib/provenance";
 import { leaders } from "./Models";
 import { cx, FOCUS } from "./ui";
 
@@ -56,6 +56,15 @@ export function tiles(checks: Checks): Tile[] {
     { value: `${checks.sasa.median.toFixed(2)}\u00a0%`, label: "Surface area, off from gmx sasa", note: `Median of ${checks.sasa.molecules} molecules` },
     { value: `${checks.back.flipped} of ${checks.back.centres}`, label: "Chiral centres flipped on the way back to atoms", note: `${checks.back.molecules} test systems` },
     { value: checks.logp.estimate.toFixed(1), label: "log P units off experiment", note: `${checks.logp.molecules} metabolites; published simulations ${checks.logp.simulations.toFixed(1)}` },
+    ...(checks.bonded
+      ? [
+          {
+            value: `${checks.bonded.plain.angle.toFixed(1)}\u00b0 to ${checks.bonded.measured.angle.toFixed(1)}\u00b0`,
+            label: "Angles off the atomistic run: the model as written, then with the terms measured from that run",
+            note: `${checks.bonded.molecules.join(", ")}; lengths ${checks.bonded.plain.length.toFixed(3)} to ${checks.bonded.measured.length.toFixed(3)} nm off`,
+          },
+        ]
+      : []),
   ];
 }
 
@@ -91,7 +100,6 @@ const pct = (value: number) => `${value.toFixed(1)}\u00a0%`;
 const width = (value: number, of = 100) => `${Math.max(0, Math.min(100, (100 * value) / of))}%`;
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const LINK = cx("text-ink underline decoration-line underline-offset-2 hover:decoration-accent", FOCUS);
-const MORE = cx("text-left text-[17px] text-accent underline underline-offset-2", FOCUS);
 
 function DuelBar({ name, value, mark, mine }: { name: string; value: number; mark?: number; mine: boolean }) {
   return (
@@ -108,25 +116,30 @@ function DuelBar({ name, value, mark, mine }: { name: string; value: number; mar
   );
 }
 
-function Duel({ row, tool }: { row: VersusRow; tool: string }) {
+function Duel({ measure, tool, ours, theirs, mark }: { measure: string; tool: string; ours: number; theirs: number; mark?: number }) {
   return (
     <figure>
-      <figcaption className="text-[17.5px] font-semibold text-ink">{row.measure}</figcaption>
+      <figcaption className="text-[17.5px] font-semibold text-ink">{measure}</figcaption>
       <div className="mt-2 space-y-2.5">
-        <DuelBar name="Barback" value={row.random} mark={row.similar} mine />
-        <DuelBar name={tool} value={row.theirs} mine={false} />
+        <DuelBar name="Barback" value={ours} mark={mark} mine />
+        <DuelBar name={tool} value={theirs} mine={false} />
       </div>
-      <p className="mt-2 text-[16.5px] leading-snug text-muted">
-        Line: similar molecules left out too, <span className="nums">{pct(row.similar)}</span>.
-      </p>
+      {mark !== undefined && (
+        <p className="mt-2 text-[16.5px] leading-snug text-muted">
+          Line: similar molecules left out too, <span className="nums">{pct(mark)}</span>.
+        </p>
+      )}
     </figure>
   );
 }
 
-/** The benchmark against the tool that exists already, as two pairs of bars. */
-export function Benchmark({ onModels }: { onModels: () => void }) {
+/**
+ * The benchmark against the tool that exists already, as two pairs of bars: on the molecules of a library Barback
+ * never saw where that was run, otherwise on its own library with each molecule left out.
+ */
+export function Benchmark() {
   const { against } = ACCOUNT;
-  const { answered } = against;
+  const { answered, unseen } = against;
   return (
     <section aria-label={`Benchmark against ${against.tool}`} className="rounded-xl border border-line bg-side px-5 py-4">
       <div className="grid gap-x-9 gap-y-4 min-[1100px]:grid-cols-[minmax(0,19rem)_minmax(0,1fr)_minmax(0,1fr)]">
@@ -138,17 +151,93 @@ export function Benchmark({ onModels }: { onModels: () => void }) {
             </a>
           </h2>
           <p className="mt-1.5 text-[17px] leading-snug text-ink">
-            <span className="nums">{answered.molecules}</span> published models, each left out of training first.
+            {unseen ? (
+              <>
+                <span className="nums">{unseen.answered.molecules}</span> molecules of a library Barback never saw.
+              </>
+            ) : (
+              <>
+                <span className="nums">{answered.molecules}</span> published models, each left out of training first.
+              </>
+            )}
           </p>
-          <p className="mt-1.5 text-[16.5px] leading-snug text-muted">Scored by agreement with published models, the kind Barback learned from.</p>
-          <button type="button" onClick={onModels} className={cx(MORE, "mt-1.5")}>
-            The whole benchmark
-          </button>
+          <p className="mt-1.5 text-[16.5px] leading-snug text-muted">Counts agreement with the published model, not how a model simulates.</p>
+          <p className="mt-2.5 text-[17px] leading-snug text-ink">
+            Surface areas: <span className="nums font-semibold">{ACCOUNT.checks.sasa.median.toFixed(2)}&nbsp;%</span> from gmx sasa, the median of <span className="nums">{ACCOUNT.checks.sasa.molecules}</span> molecules.
+          </p>
         </div>
-        {answered.rows.map((row) => (
-          <Duel key={row.measure} row={row} tool={against.tool} />
-        ))}
+        {unseen
+          ? unseen.answered.rows.map((row) => <Duel key={row.measure} measure={row.measure} tool={against.tool} ours={row.ours} theirs={row.theirs} />)
+          : answered.rows.map((row) => <Duel key={row.measure} measure={row.measure} tool={against.tool} ours={row.random} theirs={row.theirs} mark={row.similar} />)}
       </div>
+    </section>
+  );
+}
+
+/** The tools of the table of features, Barback first. */
+export const TOOLS = [
+  { name: "Barback", url: null },
+  { name: ACCOUNT.against.tool, url: ACCOUNT.against.url },
+  { name: "backward.py", url: "https://doi.org/10.1021/ct400617g" },
+] as const;
+
+/** What each tool does as its public version stands, in the order of TOOLS. A yes says the tool does it, not how well. */
+export const FEATURES: readonly { what: string; has: readonly [boolean, boolean, boolean] }[] = [
+  { what: "Atoms to Martini 3: mapping and bead types", has: [true, true, false] },
+  { what: "Beads back to atoms", has: [true, false, true] },
+  { what: "Runs in the browser, nothing to install", has: [true, false, false] },
+  { what: "Command line", has: [true, true, true] },
+  { what: "MCP server for AI assistants", has: [true, false, false] },
+  { what: "GROMACS folder that runs as it is", has: [true, false, false] },
+  { what: "Checks each result: geometry, bonds through rings", has: [true, false, false] },
+];
+
+/** What Barback does beside the tools that exist already, as a table of ticks. */
+export function Features() {
+  return (
+    <section aria-label="What each tool does" className="rounded-xl border border-line px-5 py-4">
+      <h2 className="text-[24px] font-semibold leading-snug text-ink">One tool for both ways</h2>
+      {/* relative: the words for screen readers in the cells are placed out of the flow, and must stay inside this scroller */}
+      <div className="relative mt-2 overflow-x-auto">
+        <table className="w-full min-w-[36rem] border-collapse text-[17px]">
+          <thead>
+            <tr className="border-b border-line">
+              <th scope="col" className="py-2 pr-3 text-left font-normal text-muted">
+                <span className="sr-only">What it does</span>
+              </th>
+              {TOOLS.map((tool, k) => (
+                <th key={tool.name} scope="col" className={cx("w-[9.5rem] whitespace-nowrap px-2 py-2 text-center font-semibold", k === 0 ? "bg-accent/10 text-ink" : "text-muted")}>
+                  {tool.url ? (
+                    <a href={tool.url} target="_blank" rel="noreferrer" className={LINK}>
+                      {tool.name}
+                    </a>
+                  ) : (
+                    tool.name
+                  )}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {FEATURES.map((f) => (
+              <tr key={f.what} className="border-b border-line last:border-b-0">
+                <th scope="row" className="py-2 pr-3 text-left font-normal text-ink">
+                  {f.what}
+                </th>
+                {f.has.map((yes, k) => (
+                  <td key={k} className={cx("px-2 py-2 text-center", k === 0 && "bg-accent/10")}>
+                    {yes ? <Check aria-hidden="true" strokeWidth={3} className={cx("mx-auto size-5", k === 0 ? "text-accent" : "text-ink")} /> : <span aria-hidden="true" className="text-muted">–</span>}
+                    <span className="sr-only">{yes ? "yes" : "no"}</span>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-[16.5px] leading-snug text-muted">
+        A tick says the tool does it, not how well. {TOOLS[1].name} 0.0.0 and backward.py (Wassenaar et al., 2014) as published. backward.py comes with mapping files for proteins and lipids; Barback takes the atoms of each molecule from a file you give.
+      </p>
     </section>
   );
 }
@@ -283,7 +372,7 @@ function TestsFigure() {
 }
 
 /** The kinds of model that were tried: the best five of one test. */
-function PickFigure({ onModels }: { onModels: () => void }) {
+function PickFigure() {
   const { comparison } = ACCOUNT;
   const test = comparison.otherBeads === null ? "similar" : "other";
   const rows = shortlist(comparison.rows, test, 5);
@@ -312,15 +401,12 @@ function PickFigure({ onModels }: { onModels: () => void }) {
           With similar molecules left out, {similar.lead.join(" and ")} leads: <span className="nums">{pct(similar.best)}</span> to <span className="nums">{pct(similar.here)}</span>.
         </p>
       )}
-      <button type="button" onClick={onModels} className={cx(MORE, "mt-auto pt-2")}>
-        All {comparison.rows.length} in every test
-      </button>
     </Card>
   );
 }
 
 /** Four figures: the way from atoms to a model, the data, the tests and the kinds of model that were tried. */
-export function Built({ onModels }: { onModels: () => void }) {
+export function Built() {
   return (
     <section aria-label="How Barback was built">
       <h2 className="text-[24px] font-semibold text-ink">How it was built</h2>
@@ -329,7 +415,7 @@ export function Built({ onModels }: { onModels: () => void }) {
         <div className="grid gap-4 min-[1100px]:grid-cols-3">
           <DataFigure />
           <TestsFigure />
-          <PickFigure onModels={onModels} />
+          <PickFigure />
         </div>
       </div>
     </section>
@@ -350,10 +436,12 @@ export function Checked() {
             <p className="mt-0.5 text-[16.5px] leading-snug text-muted">{t.note}</p>
           </li>
         ))}
-        <li className="rounded-xl border border-dashed border-line px-5 py-4">
-          <p className="text-[30px] font-semibold leading-none text-muted">Not yet</p>
-          <p className="mt-2 text-[17px] leading-snug text-ink">Bond lengths and angles against an atomistic run</p>
-        </li>
+        {!checks.bonded && (
+          <li className="rounded-xl border border-dashed border-line px-5 py-4">
+            <p className="text-[30px] font-semibold leading-none text-muted">Not yet</p>
+            <p className="mt-2 text-[17px] leading-snug text-ink">Bond lengths and angles against an atomistic run</p>
+          </li>
+        )}
       </ul>
     </section>
   );

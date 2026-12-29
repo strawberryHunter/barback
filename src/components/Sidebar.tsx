@@ -1,10 +1,10 @@
-/** The left side: what is open, the bead type guide, the account of models and data, and the published models to search. */
-import { Atom, BookOpen, Boxes, Github, Layers, Monitor, Moon, Search, Sun, X } from "lucide-react";
+/** The left side: what is open, the bead type guide, the account of models and data, and the published models to search. The two ways of working are chosen in the bar on top. */
+import { BookOpen, Github, Layers, Monitor, Moon, Search, Sun, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { MoleculeResult } from "../lib/analyze";
 import type { CatalogueEntry, SourceKey } from "../lib/library";
 import type { ThemeMode } from "../theme";
-import { DropZone, NameBox } from "./DropZone";
+import { NameBox } from "./DropZone";
 import { MoleculeThumb } from "./Structure";
 import { cx, FOCUS, IconButton } from "./ui";
 
@@ -17,15 +17,27 @@ export interface OpenFile {
 const GROUP: Record<SourceKey, string> = { sm: "Small molecules", met: "Metabolites", sol: "Solvents", lip: "Ionizable lipids" };
 const ORDER: SourceKey[] = ["sm", "met", "sol", "lip"];
 
-export function Logo({ className }: { className?: string }) {
+/** The glass: a martini glass, after the force field, that holds three beads, largest to smallest, as the R, S and T beads of Martini 3. The glass takes the colour of the text around it, the beads the accent. */
+export function Logo({ className, label = "Barback" }: { className?: string; label?: string | null }) {
   return (
-    <svg viewBox="0 0 32 32" className={className} role="img" aria-label="Barback">
-      {/* a cocktail pick with three olives, largest to smallest: the R, S and T beads */}
-      <path d="M26.5 5.5 9 23" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      <circle cx="21.6" cy="10.4" r="4.3" fill="currentColor" opacity="0.9" />
-      <circle cx="14.6" cy="17.4" r="3.4" fill="currentColor" opacity="0.65" />
-      <circle cx="8.8" cy="23.2" r="2.5" fill="currentColor" opacity="0.45" />
+    <svg viewBox="0 0 20 28" className={className} {...(label === null ? { "aria-hidden": true } : { role: "img", "aria-label": label })}>
+      <circle cx="7.6" cy="6" r="2.2" className="fill-accent" />
+      <circle cx="12.2" cy="6.4" r="1.8" className="fill-accent" opacity="0.75" />
+      <circle cx="10" cy="10" r="1.3" className="fill-accent" opacity="0.55" />
+      <path d="M2.5 3H17.5L10 13.5Z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+      <path d="M10 13.5V25M5.2 25.3H14.8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
+  );
+}
+
+/** The name as it is drawn: Bar, the glass, Back. Read out as one word. */
+export function Wordmark({ className }: { className?: string }) {
+  return (
+    <span role="img" aria-label="Barback" className={cx("inline-flex items-center font-semibold tracking-tight text-ink", className)}>
+      <span aria-hidden="true">Bar</span>
+      <Logo label={null} className="mx-[0.06em] h-[1.3em] w-auto shrink-0" />
+      <span aria-hidden="true">Back</span>
+    </span>
   );
 }
 
@@ -40,7 +52,6 @@ const NEXT: Record<ThemeMode, ThemeMode> = { system: "light", light: "dark", dar
 export function Sidebar({
   files,
   active,
-  onOpenFiles,
   onLookup,
   busy,
   seed,
@@ -54,11 +65,9 @@ export function Sidebar({
   onTheme,
   dark,
   version,
-  isHeld,
 }: {
   files: OpenFile[];
   active: { file: number; molecule: number } | null;
-  onOpenFiles: () => void;
   /** a name or a SMILES string to fetch from PubChem */
   onLookup: (query: string) => void;
   busy: boolean;
@@ -74,8 +83,6 @@ export function Sidebar({
   onTheme: (mode: ThemeMode) => void;
   dark: boolean;
   version: string;
-  /** files are being dragged over the page */
-  isHeld: boolean;
 }) {
   const [query, setQuery] = useState("");
   const found = useMemo(() => {
@@ -88,37 +95,18 @@ export function Sidebar({
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-2 px-4 py-3.5">
-        <Logo className="size-6 text-accent" />
-        <span className="text-[19.5px] font-semibold text-ink">Barback</span>
+        <Wordmark className="text-[21px]" />
         <span className="text-[16.5px] text-muted">v{version}</span>
       </div>
 
       {/* everything between the name and the footer scrolls as one, so nothing is squeezed when more is open */}
       <div className="min-h-0 flex-1 overflow-y-auto pb-3">
-      <nav className="px-3" aria-label="What to do">
-        <button type="button" onClick={() => onView("molecule")} aria-current={view === "molecule"} className={cx(NAV, FOCUS, navTone(view === "molecule"))}>
-          <Boxes className="size-3.5" /> Atoms to beads
-        </button>
-        <button type="button" onClick={() => onView("back")} aria-current={view === "back"} className={cx(NAV, "mt-1", FOCUS, navTone(view === "back"))}>
-          <Atom className="size-3.5" /> Beads to atoms
-        </button>
-      </nav>
-
-      <div className="mt-3 px-3">
-        <DropZone
-          size="side"
-          title={view === "back" ? "Drop beads, atoms and maps" : "Drop a structure file"}
-          hint={view === "back" ? ".gro, .pdb, .map, .itp, or click to choose" : "PDB, GRO, SDF, MOL2, or click to choose"}
-          isHeld={isHeld}
-          onChoose={onOpenFiles}
-        />
-        {/* the way back takes whole systems, which have no name to look up; the empty first screen has a box of its own */}
-        {view !== "back" && files.length > 0 && (
-          <div className="mt-3">
-            <NameBox size="side" busy={busy} onLookup={onLookup} seed={seed} />
-          </div>
-        )}
-      </div>
+      {/* files are dropped and opened in the main part only; a molecule can still be asked for by name while others are open */}
+      {view === "molecule" && files.length > 0 && (
+        <div className="px-3">
+          <NameBox size="side" busy={busy} onLookup={onLookup} seed={seed} />
+        </div>
+      )}
 
       {files.length > 0 && (
         <nav className="mt-4 px-3" aria-label="Open molecules">
@@ -156,7 +144,7 @@ export function Sidebar({
           <BookOpen className="size-3.5" /> Bead types
         </button>
         <button type="button" onClick={() => onView("models")} aria-current={view === "models"} className={cx(NAV, "mt-1", FOCUS, navTone(view === "models"))}>
-          <Layers className="size-3.5" /> Models and data
+          <Layers className="size-3.5" /> Models and validation
         </button>
       </div>
 

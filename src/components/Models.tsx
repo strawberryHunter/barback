@@ -38,41 +38,87 @@ function Section({ title, note, children }: { title: string; note?: string; chil
   );
 }
 
-/** The benchmark against the tool that exists, in full: both sets of molecules, both ways of leaving out. */
+/** The benchmark against the tool that exists, in full: the library Barback never saw, then its own library with each molecule left out. */
 function Against() {
   const { against } = ACCOUNT;
+  const { unseen } = against;
   const sets = [
     { title: `The ${against.answered.molecules} molecules ${against.tool} gave a model for`, set: against.answered },
     { title: `All ${against.all.molecules} molecules of at most 25 heavy atoms`, set: against.all },
   ];
+  const never = unseen
+    ? [
+        { title: `The ${unseen.answered.molecules} molecules ${against.tool} gave a model for`, set: unseen.answered },
+        { title: `All ${unseen.all.molecules} molecules of at most 25 heavy atoms`, set: unseen.all },
+      ]
+    : [];
   const cell = "px-3 py-1.5 text-right tabular-nums";
+  const head = "px-3 py-2 text-right font-normal";
+  const group = (title: string, span: number) => (
+    <tr>
+      <th scope="colgroup" colSpan={span} className="bg-side px-3 py-1.5 text-left text-[16.5px] font-semibold text-ink">
+        {title}
+      </th>
+    </tr>
+  );
   return (
     <Section title={`Benchmark against ${against.tool}`} note="Share that comes out as in the published Martini 3 model.">
+      {unseen && (
+        <div className="overflow-x-auto border-b border-line">
+          <table className="w-full min-w-[30rem] text-[17px]">
+            <caption className="px-3 pt-2.5 text-left text-[17.5px] font-semibold text-ink">On a library Barback never saw (M3-Bible)</caption>
+            <thead>
+              <tr className="border-b border-line text-left text-[16.5px] text-muted">
+                <th scope="col" className="px-3 py-2 font-normal">
+                  What is counted
+                </th>
+                <th scope="col" className={head}>
+                  {against.tool}
+                </th>
+                <th scope="col" className={head}>
+                  Barback
+                </th>
+              </tr>
+            </thead>
+            {never.map(({ title, set }) => (
+              <tbody key={title} className="divide-y divide-line border-b border-line last:border-b-0">
+                {group(title, 3)}
+                {set.rows.map((r) => (
+                  <tr key={r.measure}>
+                    <th scope="row" className="px-3 py-1.5 text-left font-normal text-ink">
+                      {r.measure}
+                    </th>
+                    <td className={`${cell} text-muted`}>{r.theirs.toFixed(1)} %</td>
+                    <td className={`${cell} font-semibold text-ink`}>{r.ours.toFixed(1)} %</td>
+                  </tr>
+                ))}
+              </tbody>
+            ))}
+          </table>
+        </div>
+      )}
       <div className="overflow-x-auto">
         <table className="w-full min-w-[34rem] text-[17px]">
+          <caption className="px-3 pt-2.5 text-left text-[17.5px] font-semibold text-ink">On Barback's own library, each molecule left out first</caption>
           <thead>
             <tr className="border-b border-line text-left text-[16.5px] text-muted">
               <th scope="col" className="px-3 py-2 font-normal">
                 What is counted
               </th>
-              <th scope="col" className="px-3 py-2 text-right font-normal">
+              <th scope="col" className={head}>
                 {against.tool}
               </th>
-              <th scope="col" className="px-3 py-2 text-right font-normal">
+              <th scope="col" className={head}>
                 Barback, random folds
               </th>
-              <th scope="col" className="px-3 py-2 text-right font-normal">
+              <th scope="col" className={head}>
                 Barback, similar left out
               </th>
             </tr>
           </thead>
           {sets.map(({ title, set }) => (
             <tbody key={title} className="divide-y divide-line border-b border-line">
-              <tr>
-                <th scope="colgroup" colSpan={4} className="bg-side px-3 py-1.5 text-left text-[16.5px] font-semibold text-ink">
-                  {title}
-                </th>
-              </tr>
+              {group(title, 4)}
               {set.rows.map((r) => (
                 <tr key={r.measure}>
                   <th scope="row" className="px-3 py-1.5 text-left font-normal text-ink">
@@ -88,10 +134,15 @@ function Against() {
         </table>
       </div>
       <div className="space-y-1.5 px-3 py-2.5 text-[16.5px] leading-relaxed text-muted">
+        {unseen && (
+          <p>
+            The library Barback never saw is M3-Bible: its molecules are in none of Barback's models, and nothing of it is in this page. {against.tool} gave no model for{" "}
+            {unseen.all.molecules - unseen.answered.molecules} of its {unseen.all.molecules} molecules of at most 25 heavy atoms; in the second set those count as nothing found.
+          </p>
+        )}
         <p>
-          Both were asked for the same published molecules. Barback had each molecule taken out of everything it learned from first: a tenth of the library at a time (random folds), or whole groups of
-          similar molecules together (similar left out). {against.tool} gave no model for {against.all.molecules - against.answered.molecules} of the molecules of at most 25 heavy atoms, the size it is made
-          for; in the second set those count as nothing found.
+          On its own library, Barback had each molecule taken out of everything it learned from first: a tenth of the library at a time (random folds), or whole groups of similar molecules together
+          (similar left out). {against.tool} gave no model for {against.all.molecules - against.answered.molecules} of the molecules of at most 25 heavy atoms, the size it is made for.
         </p>
         <p>
           What is counted is agreement with the published models. Barback learned from published models and {against.tool} works from rules, so the numbers show how well each reproduces them, not how well

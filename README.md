@@ -8,7 +8,7 @@ is a PubChem lookup of the measured log P, when you press that button.
 
 → **[Open Barback](https://strawberryhunter.github.io/barback/)**
 
-![ATP: 13 beads, three of them virtual sites, with the checks underneath](docs/screenshot.png)
+![The first screen: a place to drop a file, a box for a name or a SMILES string, and ibuprofen cut into six beads](docs/screenshot.png)
 
 ## What it does
 
@@ -23,8 +23,14 @@ and PubChem sends the 3D structure, or paste the text of a structure file anywhe
   close. Every bead keeps its runners-up and the published beads behind
   each vote, so you can see why and pick another type;
 - **recognise a published molecule** and then use the published model instead of guessing;
-- **write the files**: a GROMACS index of the mapping, a `.map` for martinize2, a `.itp` with bonds, angles,
+- **write the files**: a GROMACS index of the mapping, a `.map` for martinize2, a `.itp` with bonds,
   constraints, improper dihedrals, virtual sites and exclusions, and a coarse-grained `.gro`;
+- **fit the bonded terms to an atomistic run**: give a trajectory of the same atoms (a PDB file with several
+  models or a `.gro` file with several frames) and every frame is mapped to beads. The page draws each bond
+  length (nm) and each angle (degrees) of the atoms beside the model's, and writes a second topology with
+  the mean lengths, the angles the first one does not have, and force constants k = RT/sd² (kJ mol⁻¹ nm⁻²
+  and kJ mol⁻¹ rad⁻², at the temperature of the run in K). From an `.xtc` file:
+  `gmx trjconv -s md.tpr -f md.xtc -o traj.pdb -pbc mol`. Rectangular boxes only;
 - **hand you a folder that runs**: one press, one zip: the molecule in a box of Martini 3 water (sodium or
   chloride if it is charged), `topol.top`, the run settings of the Martini 3 example file, the particle types
   the box needs copied line by line out of `martini_v3.0.0.itp`, and `run.sh`. Unzip, `bash run.sh`. The
@@ -125,21 +131,36 @@ are in [`validation/model-comparison.json`](validation/model-comparison.json) an
 data": a random forest leads when similar molecules are left out (80.5 %), what the page does leads on the
 library it has never seen (70.4 %), and no kind of model leads everywhere.
 
-Against the tool that exists: [Auto-MartiniM3](https://github.com/Martini-Force-Field-Initiative/Automartini_M3)
-was run as a program on the library molecules of at most 25 heavy atoms, the size it is made for, and gave a
+Against the tool that exists, on molecules neither has an advantage on:
+[Auto-MartiniM3](https://github.com/Martini-Force-Field-Initiative/Automartini_M3) was run as a program on
+the 166 molecules of at most 25 heavy atoms of a library Barback never saw (M3-Bible; in none of its models)
+and gave a model for 154. On those 154 it has the published mapping for 36.4 % of molecules and the
+published atoms and type for 17.2 % of beads; Barback 62.3 % and 46.5 %. Over all 166, with no model counted
+as nothing found, 33.7 % and 15.4 % against 60.2 % and 45.0 %.
+
+On Barback's own library the same tool was run on the molecules of at most 25 heavy atoms and gave a
 model for 171 of 284. On those 171 it has the published mapping for 26.3 % of molecules and the published
 atoms and type for 17.4 % of beads; Barback, with each molecule left out of what it learned from, 62.0 % and
 61.9 % (56.1 % and 47.4 % when the similar molecules are left out too). Over all 284, with no model counted
 as nothing found, 15.8 % and 9.2 % against 66.5 % and 70.0 %. What is counted is agreement with the published
 models: Barback learned from published models and Auto-MartiniM3 works from rules, so this shows how well
-each reproduces them, not how well a model simulates. The first screen of the page shows these numbers, the
-kinds of model that were tried and the sources, all read from [`validation/`](validation)
+each reproduces them, not how well a model simulates. The first screen of the page shows the comparison on
+the library Barback never saw; the page "Models and validation" shows both, the kinds of model that were
+tried and the sources, all read from [`validation/`](validation)
 (`scripts/compare_automartini.ts`, `scripts/provenance.ts`).
 
 The written files were checked against the sources they came from: 88 of 90 index files hold exactly the
 groups of atoms the published ones do, 89 of 89 comparable topologies make exactly the virtual sites the
 published ones do, and 130 topologies pass `gmx grompp` with no warning. The surfaces agree with `gmx sasa`
 to 0.12 % (atoms) and 0.08 % (beads) over 154 structures. Numbers and how they were measured: [`validation/`](validation).
+
+Bond lengths and angles were checked in a run, on one molecule so far: ibuprofen for 4 ns with all its atoms
+(OpenFF Sage 2.1.0, TIP3P, 300 K, 1 bar), and twice for 20 ns as beads in the folder Barback writes. With
+the topology written from the structure alone the lengths are 0.006 nm from those of the atoms and the
+angles 11.9 degrees, with a spread 17.3 degrees too wide, because that topology has no angle terms. With
+the topology fitted to the atomistic run (`--trajectory`): 0.000 nm, 0.7 degrees and 0.6 degrees. That
+second number says the fit carries over into a run; it is not a test on a run the fit has not seen. Every
+term is in [`validation/bonded.json`](validation/bonded.json) (`scripts/check_bonded.ts`).
 
 **It is a first draft of a model, not a finished one.** A bead type that is one level off is common, and the
 mapping of a flexible or unusual molecule often needs your judgement. Treat what comes out as the starting
@@ -152,6 +173,7 @@ npm install && npm run build:node          # once; then bin/barback.mjs is the p
 barback cg molecule.pdb                    # atoms -> beads: what the beads are
 barback cg molecule.pdb --out model/       # ... and the files with the PDF report
 barback cg molecule.pdb --out model/ --run martini_v3.0.0.itp   # ... and model/molecule_martini3_run/: cd there, bash run.sh
+barback cg molecule.pdb --trajectory traj.pdb --temperature 300 --out model/   # ... and molecule_cg_measured.itp: lengths, angles, force constants of the atomistic run
 barback check system.gro lipid.pdb lipid.map              # beads -> atoms: can the atoms be placed?
 barback backmap system.gro lipid.pdb lipid.map --out aa/  # place them, check them, write the folder
 ```
@@ -240,7 +262,7 @@ and checks the atoms and writes the folder only when it is given one (`out`).
 
 ```sh
 npm install
-npm test          # 545 tests; six of them call Python (pypdf to read a PDF back, PyTorch and
+npm test          # 588 tests; six of them call Python (pypdf to read a PDF back, PyTorch and
                   # scikit-learn for the kept models) and are skipped by name where it lacks
                   # them: BARBACK_PYTHON=/path/to/python npm test
 npm run build     # the page, into dist/
@@ -260,7 +282,7 @@ published topologies.
 Trained models can be kept as files: `python scripts/train_types.py beads.json --out typenet.json --checkpoint typenet.pt`
 keeps the exact weights of the network (PyTorch), and
 `python scripts/compare_models.py beads.json --save <folder>` keeps the other kinds of model that
-`validation/model-comparison.json` compares (scikit-learn, joblib). The page "Models and data" shows
+`validation/model-comparison.json` compares (scikit-learn, joblib). The page "Models and validation" shows
 `src/data/provenance.json`; `npx vite-node scripts/provenance.ts -- write` writes it again from the shipped
 files, and a test fails when it is behind them.
 

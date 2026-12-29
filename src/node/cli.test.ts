@@ -8,13 +8,35 @@ import { squeezed, withStranger } from "./testing";
 describe("the command line", () => {
   it("reads its options and refuses what it does not know", () => {
     const o = parseArgs(["a.pdb", "--out", "dir", "--json", "--predict", "--points", "240", "b.gro"]);
-    expect(o).toEqual({ files: ["a.pdb", "b.gro"], out: "dir", json: true, predict: true, points: 240, help: false, forcefield: "" });
+    expect(o).toEqual({ files: ["a.pdb", "b.gro"], out: "dir", json: true, predict: true, points: 240, help: false, forcefield: "", trajectory: "", temperature: 300 });
+    expect(parseArgs(["a.pdb", "--trajectory", "md.pdb", "--temperature", "310"])).toMatchObject({ trajectory: "md.pdb", temperature: 310 });
+    expect(() => parseArgs(["a.pdb", "--trajectory"])).toThrow(/--trajectory needs a PDB file/);
+    expect(() => parseArgs(["a.pdb", "--temperature", "cold"])).toThrow(/a number above 0/);
+    expect(() => parseArgs(["a.pdb", "b.pdb", "--trajectory", "md.pdb"])).toThrow(/one structure file/);
     expect(parseArgs(["a.pdb", "--out", "dir", "--run", "ff.itp"]).forcefield).toBe("ff.itp");
     expect(() => parseArgs(["a.pdb", "--run", "ff.itp"])).toThrow(/needs --out <dir> as well/);
     expect(() => parseArgs(["a.pdb", "--out", "dir", "--run"])).toThrow(/--run needs the path/);
     expect(() => parseArgs(["--nope"])).toThrow(/unknown option --nope/);
     expect(() => parseArgs(["--out"])).toThrow(/--out needs a directory/);
     expect(() => parseArgs(["--points", "3"])).toThrow(/at least 50/);
+  });
+
+  it("lists the bonds and angles over a trajectory and writes the topology with the measured values", () => {
+    const dir = mkdtempSync(join(tmpdir(), "barback-traj-"));
+    const atoms = readFileSync("public/example/ibuprofen.pdb", "utf8").split("\n").filter((l) => /^(ATOM|HETATM)/.test(l));
+    // three frames: the structure itself, and the same one stretched by 2 % and by 4 % along x
+    const frames = [1, 1.02, 1.04].map((f, n) => [`MODEL ${n + 1}`, ...atoms.map((l) => `${l.slice(0, 30)}${(f * Number(l.slice(30, 38))).toFixed(3).padStart(8)}${l.slice(38)}`), "ENDMDL"].join("\n"));
+    const trajectory = join(dir, "md.pdb");
+    writeFileSync(trajectory, frames.join("\n"));
+    const { text, code } = run(["cg", "public/example/ibuprofen.pdb", "--trajectory", trajectory, "--temperature", "310", "--out", dir]);
+    expect(code).toBe(0);
+    expect(text).toMatch(/bonds and angles over 3 frames of md\.pdb \(310 K\)/);
+    expect(text).toMatch(/angle .* deg in the structure, no angle term in the model/);
+    expect(text).toMatch(/wrote ibuprofen_cg_measured\.itp/);
+    const measured = readFileSync(join(dir, "ibuprofen_cg_measured.itp"), "utf8");
+    expect(measured).toContain("[ angles ]");
+    expect(measured).toMatch(/3 frames of an atomistic trajectory at 310 K/);
+    expect(readFileSync(join(dir, "ibuprofen_cg.itp"), "utf8")).not.toContain("[ angles ]");
   });
 
   it("prints the usage when it is given nothing", () => {

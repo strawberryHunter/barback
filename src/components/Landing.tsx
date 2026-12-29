@@ -1,8 +1,8 @@
-/** The first screen: a place to drop a file beside the picture of one molecule worked out here, then how Barback does and how it was built. */
+/** The first screen: a place to drop a file beside the picture of one molecule worked out here, and one line of numbers on how Barback does. */
 import { DropZone, NameBox } from "./DropZone";
-import { Logo } from "./Sidebar";
+import { Wordmark } from "./Sidebar";
 import { Preview } from "./Preview";
-import { Benchmark, Built, Checked, Sources } from "./Standing";
+import { Benchmark, Features } from "./Standing";
 import { cx, FOCUS } from "./ui";
 
 export interface ExampleFile {
@@ -23,11 +23,9 @@ export const EXAMPLES: ExampleFile[] = [
 export function Landing({ onOpenFiles, onExample, onLookup, seed, onBack, onModels, busy, isHeld, error, dark }: { onOpenFiles: () => void; onExample: (file: string) => void; onLookup: (query: string) => void; seed: { text: string; n: number } | null; onBack: () => void; onModels: () => void; busy: boolean; isHeld: boolean; error: string | null; dark: boolean }) {
   const [shown, ...others] = EXAMPLES;
   return (
-    <div className="mx-auto w-full max-w-[1240px] px-5 py-7 sm:py-8">
-      <div className="flex items-start gap-3">
-        <Logo className="mt-1 size-9 shrink-0 text-accent" />
-        <h1 className="text-[30px] font-semibold leading-tight text-ink sm:text-[40px]">Drop a molecule, get its Martini 3 beads</h1>
-      </div>
+    <div className="mx-auto w-full max-w-[1240px] px-5 py-5 sm:py-6">
+      <Wordmark className="text-[30px] sm:text-[36px]" />
+      <h1 className="mt-1.5 text-[26px] font-semibold leading-tight text-ink sm:text-[30px]">Drop a molecule, get its Martini 3 beads</h1>
       <p className="mt-2 text-[18px] leading-snug text-muted">The mapping, the bead types and a GROMACS folder that runs as it is.</p>
 
       <div className="mt-5 grid gap-x-6 gap-y-5 min-[1100px]:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
@@ -63,28 +61,27 @@ export function Landing({ onOpenFiles, onExample, onLookup, seed, onBack, onMode
         </p>
       )}
 
-      <div className="mt-6">
-        <Benchmark onModels={onModels} />
-      </div>
-
-      <div className="mt-9">
-        <Built onModels={onModels} />
-      </div>
-
-      <div className="mt-9">
-        <Checked />
-      </div>
-
-      <div className="mt-9">
-        <Sources />
-      </div>
-
-      <p className="mt-9 text-[17px] text-muted">
+      <p className="mt-3 text-[17px] text-muted">
         Beads already, and the atoms are what you need?{" "}
         <button type="button" onClick={onBack} className={cx("text-accent underline underline-offset-2", FOCUS)}>
           Put the atoms back on a Martini system
         </button>
       </p>
+
+      <section aria-labelledby="compares" className="mt-9">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 id="compares" className="text-[21px] font-semibold text-ink">
+            How it compares
+          </h2>
+          <button type="button" onClick={onModels} className={cx("text-[17px] text-accent underline underline-offset-2", FOCUS)}>
+            Full validation →
+          </button>
+        </div>
+        <div className="mt-3 space-y-4">
+          <Benchmark />
+          <Features />
+        </div>
+      </section>
     </div>
   );
 }

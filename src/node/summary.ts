@@ -34,6 +34,17 @@ export interface MoleculeSummary {
   rgAtoms: number | null;
   rgBeads: number | null;
   logP: MoleculeResult["logP"];
+  /** bond lengths (nm) and angles (degrees) of the beads over an atomistic trajectory, when one was given */
+  bonded: BondedSummary | null;
+  notes: string[];
+}
+
+export interface BondedSummary {
+  file: string;
+  frames: number;
+  /** K */
+  temperature: number;
+  terms: { kind: "bond" | "constraint" | "angle"; beads: string[]; model: number; mean: number; sd: number }[];
   notes: string[];
 }
 
@@ -70,9 +81,31 @@ export function summarize(analysis: Analysis): Summary {
       rgAtoms: round(m.rgAA, 3),
       rgBeads: round(m.rgCG, 3),
       logP: m.logP,
+      bonded: m.bonded
+        ? {
+            file: m.bonded.file.split(/[\\/]/).pop() ?? "",
+            frames: m.bonded.frames,
+            temperature: m.bonded.temperature,
+            terms: m.bonded.terms.map((t) => ({ kind: t.kind, beads: t.beads.map((k) => beadName(m.beads[k], k, m.chem)), model: round(t.model, 3)!, mean: round(t.mean, t.kind === "angle" ? 1 : 3)!, sd: round(t.sd, t.kind === "angle" ? 1 : 3)! })),
+            notes: m.bonded.notes,
+          }
+        : null,
       notes: m.notes,
     })),
   };
+}
+
+/** The bonds and angles over a trajectory as lines: what the atoms do, then what the model has. */
+export function bondedLines(b: BondedSummary): string[] {
+  const out = [`  bonds and angles over ${b.frames} frames of ${b.file} (${b.temperature} K): the atoms, mapped to beads, then the model`];
+  const width = Math.max(...b.terms.map((t) => t.beads.join("-").length));
+  for (const t of b.terms) {
+    const [unit, n] = t.kind === "angle" ? ["deg", 1] : ["nm", 3];
+    const model = t.kind === "angle" ? `${t.model.toFixed(1)} deg in the structure, no angle term in the model` : `${t.model.toFixed(3)} nm in the model`;
+    out.push(`    ${t.kind.padEnd(10)} ${t.beads.join("-").padEnd(width)}  ${t.mean.toFixed(n)} +/- ${t.sd.toFixed(n)} ${unit};  ${model}`);
+  }
+  for (const note of b.notes) out.push(`    note: ${note}`);
+  return out;
 }
 
 /** The summary as lines a person can read in a terminal. */
@@ -94,6 +127,7 @@ export function asText(summary: Summary): string {
       p.trusted ? `from the beads ${p.value.toFixed(2)} +/- ${p.sd.toFixed(2)}` : `from the beads: not given (the fit covers ${p.covers.min.toFixed(1)} to ${p.covers.max.toFixed(1)} log P)`,
     ].filter(Boolean);
     out.push(`  log P: ${parts.join(";  ")}`);
+    if (m.bonded) out.push(...bondedLines(m.bonded));
     for (const note of [...summary.file.notes, ...m.notes]) out.push(`  note: ${note}`);
   }
   return out.join("\n");

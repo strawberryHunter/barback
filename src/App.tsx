@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, Download, ExternalLink, FileText, Film, Menu, Play, Undo2, X } from "lucide-react";
+import { AlertTriangle, Check, Download, ExternalLink, FileText, Film, FolderOpen, Menu, Play, Undo2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Back } from "./components/Back";
 import { Beads } from "./components/Beads";
@@ -6,8 +6,10 @@ import { Checks } from "./components/Checks";
 import { FileViewer } from "./components/Files";
 import { Guide } from "./components/Guide";
 import { Models } from "./components/Models";
+import { Bonded } from "./components/Bonded";
 import { Landing } from "./components/Landing";
-import { Sidebar, type OpenFile, type View } from "./components/Sidebar";
+import { Benchmark, Built, Checked, Sources } from "./components/Standing";
+import { Sidebar, Wordmark, type OpenFile, type View } from "./components/Sidebar";
 import { MoleculeThumb, Structure } from "./components/Structure";
 import { Button, cx, FOCUS, Formula, IconButton, manyWays, Panel, Pill } from "./components/ui";
 import { useBack } from "./components/useBack";
@@ -58,7 +60,27 @@ interface Opened {
   source: { kind: "file"; text: string; filename: string } | { kind: "model"; key: string };
   analysis: Analysis;
   choices: Record<number, Choice>;
+  /** an atomistic trajectory of the file's atoms, given for the bond lengths and angles */
+  trajectory?: { text: string; filename: string; temperature: number };
 }
+
+/** What the side of a molecule's page shows, one at a time. */
+type Tab = "beads" | "checks" | "bonded" | "files";
+const TABS: { tab: Tab; name: string }[] = [
+  { tab: "beads", name: "Beads" },
+  { tab: "checks", name: "Checks" },
+  { tab: "bonded", name: "Bonds" },
+  { tab: "files", name: "Files" },
+];
+
+/** The two ways of working, as the switch on top names them. */
+export const WAYS: { view: View; name: string; short: string }[] = [
+  { view: "molecule", name: "Atoms \u2192 Martini 3", short: "Atoms \u2192 beads" },
+  { view: "back", name: "Beads \u2192 atoms", short: "Beads \u2192 atoms" },
+];
+
+/** A screen wide enough for the side list to stand beside the work. */
+const wide = () => typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches;
 
 const stemOf = (name: string) => name.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 24) || "molecule";
 
@@ -83,8 +105,11 @@ export default function App() {
   const [selected, setSelected] = useState<number | null>(null);
   const [catalogue, setCatalogue] = useState<{ models: CatalogueEntry[]; counts: Record<string, number> }>({ models: [], counts: {} });
   const [drawer, setDrawer] = useState(false);
-  const [panel, setPanel] = useState<"beads" | "files">("beads");
+  /** the side is folded away on a wide screen */
+  const [folded, setFolded] = useState(false);
+  const [panel, setPanel] = useState<Tab>("beads");
   const picker = useRef<HTMLInputElement>(null);
+  const work = useRef<HTMLDivElement>(null);
   const nextId = useRef(1);
   /** the run folder: being written, and what the last one held */
   const [kit, setKit] = useState<{ busy: boolean; done: Kit | null }>({ busy: false, done: null });
@@ -261,7 +286,7 @@ export default function App() {
       setError(null);
       try {
         const analysis =
-          current.source.kind === "file" ? await analyzeFile(current.source.text, current.source.filename, { alternatives: ALTERNATIVES, choices }) : await analyzeModel(current.source.key, choices);
+          current.source.kind === "file" ? await analyzeFile(current.source.text, current.source.filename, { alternatives: ALTERNATIVES, choices, trajectory: current.trajectory }) : await analyzeModel(current.source.key, choices);
         setOpened((list) => list.map((o) => (o.id === current.id ? { ...o, analysis, choices } : o)));
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
@@ -270,6 +295,25 @@ export default function App() {
       }
     },
     [current, which],
+  );
+
+  /** Reads an atomistic trajectory and asks the worker for the bond lengths and angles over it. */
+  const measure = useCallback(
+    async (file: File, temperature: number) => {
+      if (!current || current.source.kind !== "file") return;
+      setBusy(true);
+      setError(null);
+      try {
+        const trajectory = { text: await file.text(), filename: file.name, temperature };
+        const analysis = await analyzeFile(current.source.text, current.source.filename, { alternatives: ALTERNATIVES, choices: current.choices, trajectory });
+        setOpened((list) => list.map((o) => (o.id === current.id ? { ...o, analysis, trajectory } : o)));
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [current],
   );
 
   const setType = useCallback((bead: number, type: string) => void choose((before) => ({ ...before, types: { ...before.types, [bead]: type } })), [choose]);
@@ -334,6 +378,11 @@ export default function App() {
   }, [molecule, stem]);
   // what was said about the last run folder belongs to the molecule it was made of
   useEffect(() => setKit((before) => (before.done ? { busy: false, done: null } : before)), [molecule]);
+  // another molecule or another screen starts at its top, not where the last one was left
+  // (braces: newer browsers hand a promise back from scrollTo, and an effect may only return a function)
+  useEffect(() => {
+    work.current?.scrollTo(0, 0);
+  }, [view, active?.file, active?.molecule]);
 
   /** The beads and the map Barback just wrote, with the file they came from, go to the way back: the round trip. */
   const { replace: replaceBack } = back;
@@ -358,7 +407,6 @@ export default function App() {
     <Sidebar
       files={sidebarFiles}
       active={active}
-      onOpenFiles={() => picker.current?.click()}
       onLookup={(query) => void lookup(query)}
       busy={busy}
       seed={seed}
@@ -383,7 +431,6 @@ export default function App() {
       onTheme={setMode}
       dark={dark}
       version={__APP_VERSION__}
-      isHeld={isHeld}
     />
   );
 
@@ -408,7 +455,7 @@ export default function App() {
         Skip the list of models
       </a>
 
-      <aside className="hidden w-[312px] shrink-0 border-r border-line bg-side lg:block">{sidebar}</aside>
+      <aside className={cx("hidden w-[312px] shrink-0 border-r border-line bg-side", !folded && "lg:block")}>{sidebar}</aside>
       {drawer && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <button type="button" aria-label="Close the menu" onClick={() => setDrawer(false)} className="absolute inset-0 bg-black/40" />
@@ -421,14 +468,48 @@ export default function App() {
         </div>
       )}
 
-      <div id="work" tabIndex={-1} className="flex min-w-0 flex-1 flex-col overflow-y-auto focus:outline-none">
-        <div className="flex items-center gap-2 border-b border-line px-3 py-2 lg:hidden">
-          <IconButton label="Open the menu" onClick={() => setDrawer(true)}>
-            <Menu className="size-4" />
-          </IconButton>
-          <span className="text-[18.5px] font-semibold text-ink">Barback</span>
-          {busy && <span className="text-[16.5px] text-muted">working…</span>}
-        </div>
+      <div id="work" ref={work} tabIndex={-1} className="flex min-w-0 flex-1 flex-col overflow-y-auto focus:outline-none">
+        <header className="sticky top-0 z-20 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-line bg-paper/95 px-3 py-2 backdrop-blur sm:grid-cols-[1fr_auto_1fr]">
+          <div className="flex min-w-0 items-center gap-2">
+            <IconButton label={wide() && !folded ? "Hide the side list" : "Show the side list"} onClick={() => (wide() ? setFolded((f) => !f) : setDrawer(true))}>
+              <Menu className="size-4" />
+            </IconButton>
+            <Wordmark className={cx("hidden text-[20px] sm:inline-flex", !folded && "lg:hidden")} />
+          </div>
+          <div role="group" aria-label="What to do" className="flex justify-self-center rounded-xl border border-line bg-side p-1">
+            {WAYS.map((way) => (
+              <button
+                key={way.view}
+                type="button"
+                aria-pressed={view === way.view}
+                onClick={() => {
+                  setView(way.view);
+                  setDrawer(false);
+                }}
+                className={cx("whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[17px] font-medium sm:px-4", FOCUS, view === way.view ? "bg-accent text-on-accent" : "text-muted hover:text-ink")}
+              >
+                <span className="sm:hidden">{way.short}</span>
+                <span className="hidden sm:inline">{way.name}</span>
+              </button>
+            ))}
+          </div>
+          <div className="flex min-w-0 items-center justify-end gap-2">
+            <span className="hidden truncate text-[16.5px] text-muted sm:inline" aria-live="polite">
+              {busy ? "working\u2026" : ""}
+            </span>
+            {/* the first screen and the way back have places to drop files of their own; with a molecule open this is the one way to open the next */}
+            {view === "molecule" && current && (
+              <>
+                <Button size="sm" className="hidden sm:inline-flex" icon={<FolderOpen className="size-3.5" />} onClick={() => picker.current?.click()} title="Open another structure file. Dropping it anywhere on the page does the same.">
+                  Open a file
+                </Button>
+                <IconButton label="Open a file" className="border border-line sm:hidden" onClick={() => picker.current?.click()}>
+                  <FolderOpen className="size-4" />
+                </IconButton>
+              </>
+            )}
+          </div>
+        </header>
 
         {view === "guide" ? (
           <main className="mx-auto w-full max-w-[1240px] px-5 py-6">
@@ -437,9 +518,16 @@ export default function App() {
             <Guide counts={catalogue.counts} dark={dark} beads={molecule ? molecule.beads.map((b, k) => ({ type: b.type, name: beadName(b, k, molecule.chem) })) : []} />
           </main>
         ) : view === "models" ? (
-          <main className="mx-auto w-full max-w-[1040px] px-5 py-6">
-            <h1 className="text-[26px] font-semibold text-ink">Models and data</h1>
-            <p className="mb-4 mt-1 text-[17.5px] text-muted">What Barback learned from, which trained models run in this page, and how each one tests.</p>
+          <main className="mx-auto w-full min-w-0 max-w-[1240px] px-5 py-6">
+            <h1 className="text-[26px] font-semibold text-ink">Models and validation</h1>
+            <p className="mb-5 mt-1 text-[17.5px] text-muted">How Barback does beside the tool that exists, what it learned from, and what it was checked against.</p>
+            <div className="space-y-9">
+              <Benchmark />
+              <Built />
+              <Checked />
+              <Sources />
+            </div>
+            <h2 className="mb-3 mt-10 text-[24px] font-semibold text-ink">In full</h2>
             <Models />
           </main>
         ) : view === "back" ? (
@@ -477,28 +565,37 @@ export default function App() {
                 </label>
               )}
               <span className="flex-1" />
-              {roundTrip && (
-                <Button size="sm" icon={<Undo2 className="size-3.5" />} onClick={roundTrip} title="Takes these beads and this mapping to the other way, and puts the atoms back on them.">
-                  Back to atoms
+              <div className="ml-auto flex flex-wrap items-center gap-2">
+                <span title={molecule.files ? "The molecule in a box of Martini 3 water, with the topology, the run settings and a script: unzip it and run." : "The run folder needs atom positions. Open a structure file of this molecule to get one."}>
+                  <Button size="sm" variant="primary" icon={<Play className="size-3.5" />} onClick={() => void runFolder()} disabled={!molecule.files || kit.busy}>
+                    {kit.busy ? "Getting the force field\u2026" : "GROMACS run folder"}
+                  </Button>
+                </span>
+                {/* the span carries the reason: a disabled button takes no pointer events, so it cannot hold the title itself */}
+                <span title={molecule.files ? undefined : "The files need atom positions. Open a structure file of this molecule to write them."}>
+                  <Button size="sm" icon={<Download className="size-3.5" />} onClick={everything} disabled={!molecule.files}>
+                    Model files
+                  </Button>
+                </span>
+                {roundTrip && (
+                  <Button size="sm" icon={<Undo2 className="size-3.5" />} onClick={roundTrip} title="Takes these beads and this mapping to the other way, and puts the atoms back on them.">
+                    Back to atoms
+                  </Button>
+                )}
+                <Button size="sm" icon={<FileText className="size-3.5" />} onClick={paper} title="This molecule on paper: the mapping, the bead types and the checks, as a PDF file.">
+                  <span className="xl:hidden">Report</span>
+                  <span className="hidden xl:inline">PDF report</span>
                 </Button>
-              )}
-              <Button size="sm" icon={<Film className="size-3.5" />} onClick={() => void movie()} disabled={filming !== null || !molecule.beads.length}>
-                {filming === null ? "Film" : `Filming ${Math.round(filming * 100)}%`}
-              </Button>
-              <Button size="sm" icon={<FileText className="size-3.5" />} onClick={paper}>
-                Report
-              </Button>
-              <span title={molecule.files ? "The molecule in a box of Martini 3 water, with the topology, the run settings and a script: unzip it and run." : "The run folder needs atom positions. Open a structure file of this molecule to write it."}>
-                <Button size="sm" icon={<Play className="size-3.5" />} onClick={() => void runFolder()} disabled={!molecule.files || kit.busy}>
-                  {kit.busy ? "Getting the force field\u2026" : "GROMACS run folder"}
-                </Button>
-              </span>
-              {/* the span carries the reason: a disabled button takes no pointer events, so it cannot hold the title itself */}
-              <span title={molecule.files ? undefined : "The files need atom positions. Open a structure file of this molecule to write them."}>
-                <Button size="sm" variant="primary" icon={<Download className="size-3.5" />} onClick={everything} disabled={!molecule.files}>
-                  Download the model
-                </Button>
-              </span>
+                {filming === null ? (
+                  <IconButton label="Film: the mapping as a short video file" className="size-9 border border-line" onClick={() => void movie()} disabled={!molecule.beads.length}>
+                    <Film className="size-4" />
+                  </IconButton>
+                ) : (
+                  <span className="nums text-[16.5px] text-muted" aria-live="polite">
+                    Filming {Math.round(filming * 100)}%
+                  </span>
+                )}
+              </div>
             </div>
 
             <p className="mt-1 text-[17px] text-muted">
@@ -538,9 +635,9 @@ export default function App() {
               </p>
             )}
 
-            <div className="mt-4 grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_370px] 2xl:grid-cols-[minmax(0,1fr)_400px]">
-              <div className="min-w-0 space-y-4">
-                <Panel className="overflow-hidden">
+            <div className={cx("mt-4 grid min-w-0 gap-4", folded ? "lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]" : "xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]")}>
+              <div className={cx("contents", folded ? "lg:sticky lg:top-[68px] lg:block lg:min-w-0 lg:space-y-4 lg:self-start" : "xl:sticky xl:top-[68px] xl:block xl:min-w-0 xl:space-y-4 xl:self-start")}>
+                <Panel className="order-1 min-w-0 overflow-hidden">
                   <div className="px-2 py-2">
                     <Structure molecule={molecule} dark={dark} selected={selected} onSelect={setSelected} sites={molecule.sites} />
                   </div>
@@ -551,7 +648,7 @@ export default function App() {
                 </Panel>
 
                 {worth.length > 1 && (
-                  <Panel title="Ways to cut it">
+                  <Panel title="Ways to cut it" className="order-3 min-w-0">
                     <ul className="flex gap-2 overflow-x-auto px-3 py-3">
                       {worth.map(({ option, i }) => (
                         <li key={i}>
@@ -573,12 +670,8 @@ export default function App() {
                   </Panel>
                 )}
 
-                <Panel title="Does it still behave like the atoms?">
-                  <Checks molecule={molecule} />
-                </Panel>
-
                 {notes.length > 0 && (
-                  <Panel title="Worth knowing">
+                  <Panel title="Worth knowing" className="order-4 min-w-0">
                     <ul className="space-y-1.5 px-4 py-3 text-[16.5px] text-muted">
                       {notes.map((note) => (
                         <li key={note}>{note}</li>
@@ -588,37 +681,43 @@ export default function App() {
                 )}
               </div>
 
-              <div className="min-w-0 space-y-4">
-                <Panel
-                  title={panel === "beads" ? `${molecule.beads.length} beads` : "Files"}
-                  action={
-                    <div className="flex gap-1">
-                      {(["beads", "files"] as const).map((p) => (
-                        <button key={p} type="button" onClick={() => setPanel(p)} className={cx("rounded-md px-2 py-0.5 text-[16.5px]", FOCUS, panel === p ? "bg-raised text-ink" : "text-muted hover:text-ink")}>
-                          {p === "beads" ? "Beads" : "Files"}
-                        </button>
-                      ))}
-                    </div>
-                  }
-                >
+              <div className="order-2 min-w-0">
+                <Panel>
+                  <div role="tablist" aria-label="About this molecule" className="flex gap-1 border-b border-line px-2 py-1.5">
+                    {TABS.map(({ tab, name }) => (
+                      <button
+                        key={tab}
+                        type="button"
+                        role="tab"
+                        aria-selected={panel === tab}
+                        onClick={() => setPanel(tab)}
+                        className={cx("flex-1 rounded-lg px-2 py-1.5 text-[17px] font-medium", FOCUS, panel === tab ? "bg-accent text-on-accent" : "text-muted hover:bg-raised hover:text-ink")}
+                      >
+                        {tab === "beads" ? `${molecule.beads.length} ${name.toLowerCase()}` : name}
+                      </button>
+                    ))}
+                  </div>
                   {panel === "beads" ? (
-                    <Beads molecule={molecule} dark={dark} selected={selected} onSelect={setSelected} onType={setType} onReset={resetType} />
+                    <>
+                      <Beads molecule={molecule} dark={dark} selected={selected} onSelect={setSelected} onType={setType} onReset={resetType} />
+                      <div className="border-t border-line px-4 py-3">
+                        <p className="text-[17px] leading-relaxed text-muted">
+                          {selected !== null && molecule.beads[selected] ? meaning(molecule.beads[selected].type) : "Pick a bead to read what its type stands for, or open the whole guide."}
+                        </p>
+                        <button type="button" onClick={() => setView("guide")} className={cx("mt-2 text-[17px] text-accent underline underline-offset-2", FOCUS)}>
+                          All bead types
+                        </button>
+                      </div>
+                    </>
+                  ) : panel === "checks" ? (
+                    <Checks molecule={molecule} />
+                  ) : panel === "bonded" ? (
+                    <Bonded molecule={molecule} canAsk={current?.source.kind === "file" && molecule.files !== null} busy={busy} onTrajectory={(file, temperature) => void measure(file, temperature)} onDownload={(itp) => download(`${stemOf(molecule.name)}_cg_measured.itp`, itp)} />
                   ) : molecule.files ? (
                     <FileViewer files={molecule.files} stem={stem.toLowerCase()} onDownload={download} />
                   ) : (
-                    <p className="px-4 py-3 text-[17px] text-muted">There are no files: this model came from the library, without positions. Open a structure file of the molecule to get a topology.</p>
+                    <p className="px-4 py-3 text-[17px] text-muted">There are no files: this model came from the library, without positions. Open a structure file of the molecule to get them.</p>
                   )}
-                </Panel>
-
-                <Panel title="What the types mean">
-                  <div className="px-4 py-3">
-                    <p className="text-[17px] leading-relaxed text-muted">
-                      {selected !== null && molecule.beads[selected] ? meaning(molecule.beads[selected].type) : "Pick a bead to read what its type stands for, or open the whole guide."}
-                    </p>
-                    <button type="button" onClick={() => setView("guide")} className={cx("mt-2 text-[17px] text-accent underline underline-offset-2", FOCUS)}>
-                      All bead types
-                    </button>
-                  </div>
                 </Panel>
               </div>
             </div>
