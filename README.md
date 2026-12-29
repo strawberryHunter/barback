@@ -6,9 +6,9 @@ and a short film. Drop a coarse-grained system and get its atoms back, checked a
 browser, on the command line and behind an MCP server, with nothing uploaded. The one request it ever makes
 is a PubChem lookup of the measured log P, when you press that button.
 
-→ **[Open Barback](https://strawberryhunter.github.io/barback/)**
+→ **[Open Barback](https://strawberryhunter.github.io/barback/)** · [ATP demo](https://strawberryhunter.github.io/barback/?example=ATP) · [Cholesterol demo](https://strawberryhunter.github.io/barback/?example=cholesterol) · [Bead Types guide](https://strawberryhunter.github.io/barback/?view=guide)
 
-![The first screen: a place to drop a file, a box for a name or a SMILES string, and ibuprofen cut into six beads](docs/screenshot.png)
+![Barback 10-second demo: drop a PDB, get Martini 3 beads, 3D view, GROMACS files, and checked backmapping](docs/demo.gif)
 
 ## What it does
 
