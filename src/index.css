@@ -60,6 +60,59 @@ body {
   box-shadow: none;
 }
 
+/* Custom hairline range slider for studio 3D viewer. */
+.studio-range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  height: 20px;
+  cursor: pointer;
+}
+.studio-range:focus-visible {
+  outline: none;
+}
+.studio-range::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 9999px;
+  background: rgb(var(--line));
+}
+.studio-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: rgb(var(--ink));
+  border: 2px solid rgb(var(--paper));
+  box-shadow: 0 0 0 1px rgb(var(--ink) / 0.22);
+  margin-top: -4.5px;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.studio-range:hover::-webkit-slider-thumb {
+  transform: scale(1.08);
+}
+.studio-range:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px rgb(var(--paper)), 0 0 0 4px rgb(var(--accent));
+}
+.studio-range::-moz-range-track {
+  height: 3px;
+  border-radius: 9999px;
+  background: rgb(var(--line));
+}
+.studio-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: rgb(var(--ink));
+  border: 2px solid rgb(var(--paper));
+  box-shadow: 0 0 0 1px rgb(var(--ink) / 0.22);
+  cursor: pointer;
+}
+.studio-range:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 2px rgb(var(--paper)), 0 0 0 4px rgb(var(--accent));
+}
+
 /* Crisp thin scrollbars. */
 ::-webkit-scrollbar {
   width: 8px;

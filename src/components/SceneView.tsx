@@ -654,8 +654,13 @@ export function SceneView({
     <div className={cx(compact && "flex h-full flex-col")}>
       <div
         ref={frame}
-        className={cx("relative w-full overflow-hidden", dark ? "bg-[#0f1217]" : "bg-paper", compact && "min-h-[290px] flex-1")}
-        style={compact ? undefined : { height: size.height }}
+        className={cx("relative w-full overflow-hidden", compact && "min-h-[290px] flex-1")}
+        style={{
+          ...(compact ? undefined : { height: size.height }),
+          background: dark
+            ? "radial-gradient(circle at 50% 44%, #151922 0%, #0d1016 100%)"
+            : "radial-gradient(circle at 50% 44%, #ffffff 0%, #f6f7f9 100%)",
+        }}
       >
         <canvas
           key={engine}
@@ -696,7 +701,7 @@ export function SceneView({
             step[e.key]();
           }}
         />
-        <div className="absolute right-2 top-2 flex gap-0.5 rounded-md border border-line bg-paper/90 p-0.5">
+        <div className="absolute right-2.5 top-2.5 flex gap-0.5 rounded-md border border-line/80 bg-paper/85 p-0.5 backdrop-blur-sm">
           <IconButton label="Closer" onClick={() => zoom(1.25)} className="size-7">
             <Plus className="size-3.5" />
           </IconButton>
@@ -717,7 +722,7 @@ export function SceneView({
       </div>
 
       <div className={cx("flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line", compact ? "bg-side/50 px-4 py-2" : "px-4 py-2.5")}>
-        <label className={cx("flex min-w-[180px] flex-1 items-center gap-2.5 text-[12.5px]", hasAtoms ? "text-ink" : "text-muted")}>
+        <label className={cx("flex min-w-[180px] flex-1 items-center gap-2.5 text-[12px] font-medium", hasAtoms ? "text-muted" : "text-muted/60")}>
           <span className="shrink-0">Beads</span>
           <input
             type="range"
@@ -728,7 +733,7 @@ export function SceneView({
             disabled={!hasAtoms}
             onChange={(e) => setMix(Number(e.target.value))}
             aria-label="From the beads to the atoms"
-            className="h-1.5 min-w-0 flex-1 cursor-pointer accent-[rgb(var(--ink))] disabled:cursor-not-allowed disabled:opacity-40"
+            className="studio-range min-w-0 flex-1 disabled:cursor-not-allowed disabled:opacity-40"
           />
           <span className="shrink-0">Atoms</span>
         </label>

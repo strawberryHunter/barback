@@ -441,7 +441,7 @@ export default function App() {
       <ModelPicker open={pickerOpen} models={catalogue.models} onClose={() => setPickerOpen(false)} onPick={(key) => void openModel(key)} />
 
       <header className="sticky top-0 z-30 h-14 shrink-0 border-b border-line bg-paper">
-        <div className="mx-auto flex h-full max-w-[1240px] items-center justify-between gap-3 px-4 sm:px-5">
+        <div className="mx-auto flex h-full max-w-[1160px] items-center justify-between gap-3 px-5">
           <div className="flex min-w-0 items-center gap-2.5">
             <button
               type="button"
@@ -454,6 +454,7 @@ export default function App() {
             >
               <Wordmark className="text-[18px]" />
             </button>
+            <span className="hidden h-3.5 w-px bg-line sm:inline" aria-hidden="true" />
             <span className="hidden font-mono text-[11px] text-muted sm:inline">v{__APP_VERSION__}</span>
           </div>
 
@@ -465,9 +466,9 @@ export default function App() {
                 aria-current={item.active ? "page" : undefined}
                 onClick={item.onClick}
                 className={cx(
-                  "whitespace-nowrap rounded-md px-2.5 py-1.5 text-[13px] transition-colors md:px-3",
+                  "whitespace-nowrap rounded-md px-2.5 py-1.5 text-[13px] transition-colors",
                   FOCUS,
-                  item.active ? "bg-raised font-semibold text-ink" : "font-medium text-muted hover:bg-side hover:text-ink",
+                  item.active ? "bg-side font-medium text-ink" : "font-normal text-muted hover:bg-side/70 hover:text-ink",
                 )}
               >
                 <span className="md:hidden">{item.short}</span>
@@ -501,7 +502,7 @@ export default function App() {
       <div className="flex-1">
         {view === "molecule" && opened.length > 0 && current && (
           <div className="border-b border-line bg-side/60">
-            <div className="mx-auto flex max-w-[1240px] items-center gap-2 overflow-x-auto px-4 py-2 sm:px-5">
+            <div className="mx-auto flex max-w-[1160px] items-center gap-2 overflow-x-auto px-5 py-2">
               {opened.map((file) =>
                 file.analysis.molecules.map((m, i) => {
                   const on = active?.file === file.id && active.molecule === i;
@@ -555,14 +556,14 @@ export default function App() {
         )}
 
         {view === "guide" ? (
-          <main className="mx-auto w-full max-w-[1180px] px-5 py-8">
-            <h1 className="text-[26px] font-bold tracking-[-0.025em] text-ink">Bead types</h1>
+          <main className="mx-auto w-full max-w-[1160px] px-5 py-9">
+            <h1 className="text-[26px] font-semibold tracking-[-0.02em] text-ink">Bead types</h1>
             <p className="mb-6 mt-1 text-[14px] text-muted">How to read every Martini 3 bead type and its chemical groups.</p>
             <Guide counts={catalogue.counts} dark={dark} beads={molecule ? molecule.beads.map((b, k) => ({ type: b.type, name: beadName(b, k, molecule.chem) })) : []} />
           </main>
         ) : view === "models" ? (
-          <main className="mx-auto w-full min-w-0 max-w-[1180px] px-5 py-8">
-            <h1 className="text-[26px] font-bold tracking-[-0.025em] text-ink">Models &amp; validation</h1>
+          <main className="mx-auto w-full min-w-0 max-w-[1160px] px-5 py-9">
+            <h1 className="text-[26px] font-semibold tracking-[-0.02em] text-ink">Models &amp; validation</h1>
             <p className="mb-6 mt-1 text-[14px] text-muted">Benchmarks, training sets, model comparisons, and GROMACS checks.</p>
             <div className="space-y-8">
               <Benchmark />
@@ -570,7 +571,7 @@ export default function App() {
               <Checked />
               <Sources />
             </div>
-            <h2 className="mb-3 mt-10 text-[18px] font-bold tracking-[-0.015em] text-ink">In full</h2>
+            <h2 className="mb-3 mt-10 text-[18px] font-semibold tracking-[-0.015em] text-ink">In full</h2>
             <Models />
           </main>
         ) : view === "back" ? (
@@ -595,7 +596,7 @@ export default function App() {
             />
           </main>
         ) : (
-          <main className="mx-auto w-full min-w-0 max-w-[1240px] px-4 py-6 sm:px-5">
+          <main className="mx-auto w-full min-w-0 max-w-[1160px] px-5 py-7">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
               <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-ink">{molecule.name}</h1>
               <Formula text={molecule.formula} />
@@ -811,7 +812,7 @@ export default function App() {
       </div>
 
       <footer className="border-t border-line bg-paper">
-        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-2 px-5 py-4 text-[12px] text-muted">
+        <div className="mx-auto flex max-w-[1160px] flex-wrap items-center justify-between gap-2 px-5 py-4 text-[12px] text-muted">
           <span>Runs locally in your browser. Only PubChem lookups leave this machine.</span>
           <div className="flex items-center gap-4">
             <button type="button" onClick={() => setView("models")} className={cx("hover:text-ink", FOCUS)}>

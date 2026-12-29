@@ -332,14 +332,14 @@ void main() {
 
   float ndotv = max(dot(N, V), 0.0);
   float fresnel = pow(1.0 - ndotv, 1.9);
-  float rimLine = pow(1.0 - ndotv, 4.8);
+  float rimLine = pow(1.0 - ndotv, 5.4);
   float spec = pow(max(dot(N, H1), 0.0), 88.0);
   float specSoft = pow(max(dot(N, H1), 0.0), 18.0);
 
   // Sheer center tinted with Martini family hue, stronger colored edge for clear silhouette
-  float centerAlpha = mix(0.11, 0.09, uDark);
-  float rimAlpha = mix(0.54, 0.48, uDark) * fresnel;
-  float edgeAlpha = mix(0.42, 0.34, uDark) * rimLine;
+  float centerAlpha = mix(0.075, 0.065, uDark);
+  float rimAlpha = mix(0.50, 0.44, uDark) * fresnel;
+  float edgeAlpha = mix(0.46, 0.36, uDark) * rimLine;
   float specAlpha = (spec * 0.52 + specSoft * 0.09);
 
   float outAlpha = clamp((centerAlpha + rimAlpha + edgeAlpha + specAlpha) * vParam, 0.0, 0.88);

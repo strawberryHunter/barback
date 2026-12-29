@@ -27,7 +27,7 @@ export function DropZone({
       className={cx(
         "group block w-full rounded-lg border border-dashed text-center transition-colors",
         FOCUS,
-        isHeld ? "border-accent bg-accent/5" : "border-line bg-side/50 hover:border-ink/40 hover:bg-side",
+        isHeld ? "border-accent bg-accent/5" : "border-ink/20 bg-side/45 hover:border-ink/40 hover:bg-side/80",
         size === "large" && "flex flex-1 flex-col items-center justify-center px-6 py-9",
         size === "strip" && "px-4 py-3 text-left",
         size === "side" && "px-3 py-2.5",
@@ -35,7 +35,9 @@ export function DropZone({
     >
       {size === "large" ? (
         <>
-          <Upload className="size-5 text-muted" aria-hidden="true" />
+          <span className="inline-grid size-9 place-items-center rounded-md border border-line bg-paper text-muted transition-colors group-hover:text-ink">
+            <Upload className="size-4" aria-hidden="true" />
+          </span>
           <span className="mt-3 block text-[15px] font-semibold text-ink">{says}</span>
           <span className="mt-1 block font-mono text-[11.5px] text-muted">{hint}</span>
           <span className="mt-4 inline-flex h-8 items-center rounded-md bg-ink px-3.5 text-[13px] font-medium text-paper transition-opacity group-hover:opacity-90">
@@ -97,7 +99,10 @@ export function NameBox({ size, busy, onLookup, seed }: { size: "large" | "side"
         <button
           type="submit"
           disabled={busy || !typed.trim()}
-          className={cx("inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-ink px-3 text-[12.5px] font-medium text-paper transition-opacity hover:opacity-90 disabled:opacity-35", FOCUS)}
+          className={cx(
+            "inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-ink px-3 text-[12.5px] font-medium text-paper transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:bg-raised disabled:text-muted disabled:opacity-100",
+            FOCUS,
+          )}
         >
           {busy ? "…" : (
             <>

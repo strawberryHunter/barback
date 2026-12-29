@@ -244,14 +244,14 @@ export function Features() {
         <table className="w-full min-w-[34rem] border-collapse text-[13px]">
           <thead>
             <tr className="border-b border-line bg-side">
-              <th scope="col" className="px-4 py-2 text-left text-[12px] font-semibold text-muted">
+              <th scope="col" className="px-4 py-2 text-left text-[12px] font-medium text-muted">
                 <span className="sr-only">What it does</span>
                 Feature
               </th>
               {TOOLS.map((tool, k) => (
-                <th key={tool.name} scope="col" className={cx("w-[9.5rem] whitespace-nowrap px-3 py-2 text-center text-[12.5px] font-semibold", k === 0 ? "text-ink" : "text-muted")}>
+                <th key={tool.name} scope="col" className={cx("w-[9.5rem] whitespace-nowrap px-3 py-2 text-center text-[12px]", k === 0 ? "bg-side/80 font-semibold text-ink" : "font-medium text-muted")}>
                   {tool.url ? (
-                    <a href={tool.url} target="_blank" rel="noreferrer" className={LINK}>
+                    <a href={tool.url} target="_blank" rel="noreferrer" className={cx("text-muted hover:text-ink hover:underline hover:underline-offset-2", FOCUS)}>
                       {tool.name}
                     </a>
                   ) : (
@@ -263,12 +263,12 @@ export function Features() {
           </thead>
           <tbody className="divide-y divide-line">
             {FEATURES.map((f) => (
-              <tr key={f.what} className="hover:bg-side/50">
+              <tr key={f.what} className="hover:bg-side/40">
                 <th scope="row" className="px-4 py-2.5 text-left font-normal text-ink">
                   {f.what}
                 </th>
                 {f.has.map((yes, k) => (
-                  <td key={k} className="px-3 py-2.5 text-center">
+                  <td key={k} className={cx("px-3 py-2.5 text-center", k === 0 && "bg-side/45")}>
                     {yes ? (
                       <Check aria-hidden="true" strokeWidth={k === 0 ? 2.4 : 2} className={cx("mx-auto size-4", k === 0 ? "text-ink" : "text-muted")} />
                     ) : (
@@ -326,8 +326,8 @@ function DataFigure() {
               </a>
               <span className="nums font-mono text-[12.5px] text-ink">{d.count.molecules}</span>
             </div>
-            <div className="mt-1 h-2 overflow-hidden rounded-full bg-raised">
-              <div className="h-full rounded-full bg-accent" style={{ width: width(d.count.molecules, most) }} />
+            <div className="mt-1 h-2 overflow-hidden rounded-sm bg-raised">
+              <div className="h-full rounded-sm bg-ink" style={{ width: width(d.count.molecules, most) }} />
             </div>
           </li>
         ))}
@@ -345,7 +345,7 @@ function DataFigure() {
 function FlowFigure() {
   const { checks, models } = ACCOUNT;
   const steps = flow(models);
-  const node = "inline-block whitespace-nowrap rounded-lg border border-accent/40 bg-accent/10 px-3 py-1.5 text-[13.5px] font-semibold text-ink";
+  const node = "inline-block whitespace-nowrap rounded-md border border-line bg-side px-3 py-1.5 text-[13.5px] font-semibold text-ink";
   return (
     <Card title="From your atoms to a model" note="The arrows are the algorithms, each with what it learned from.">
       <ol className="mt-4 flex flex-col min-[1100px]:flex-row min-[1100px]:items-center">
@@ -354,14 +354,14 @@ function FlowFigure() {
             {k === 0 && <span className={cx(node, "self-start min-[1100px]:self-auto")}>{s.from}</span>}
             <span className="flex min-w-0 flex-1 items-stretch gap-2 py-1 min-[1100px]:block min-[1100px]:px-3 min-[1100px]:py-0 min-[1100px]:text-center">
               <span className="flex w-6 shrink-0 flex-col items-center min-[1100px]:hidden" aria-hidden="true">
-                <span className="w-0.5 flex-1 bg-accent/45" />
-                <ArrowDown className="-mt-1 size-4 text-accent" />
+                <span className="w-0.5 flex-1 bg-line" />
+                <ArrowDown className="-mt-1 size-4 text-muted" />
               </span>
               <span className="block py-1 min-[1100px]:py-0">
                 <span className="block text-[13px] font-medium leading-snug text-ink min-[1100px]:flex min-[1100px]:min-h-[2.4rem] min-[1100px]:items-end min-[1100px]:justify-center">{s.how}</span>
                 <span className="my-1 hidden items-center min-[1100px]:flex" aria-hidden="true">
-                  <span className="h-0.5 flex-1 bg-accent/45" />
-                  <ArrowRight className="-ml-1.5 size-4 shrink-0 text-accent" />
+                  <span className="h-px flex-1 bg-line" />
+                  <ArrowRight className="-ml-1.5 size-4 shrink-0 text-muted" />
                 </span>
                 <span className="block text-[12px] leading-snug text-muted min-[1100px]:min-h-[2.2rem]">Learned from {s.learned}</span>
               </span>
@@ -387,8 +387,8 @@ function TestBar({ name, value }: { name: string; value: number }) {
   return (
     <div className="grid grid-cols-[5.5rem_1fr_3.5rem] items-center gap-x-2">
       <span className="text-[12.5px] text-muted">{name}</span>
-      <span className="h-2 overflow-hidden rounded-full bg-raised">
-        <span className="block h-full rounded-full bg-accent" style={{ width: width(value) }} />
+      <span className="h-2 overflow-hidden rounded-sm bg-raised">
+        <span className="block h-full rounded-sm bg-ink" style={{ width: width(value) }} />
       </span>
       <span className="nums text-right font-mono text-[12.5px] font-semibold text-ink">{pct(value)}</span>
     </div>
@@ -430,12 +430,12 @@ function PickFigure() {
         {rows.map((r) => {
           const here = r.model === ANSWER;
           return (
-            <li key={r.model} className={cx("relative overflow-hidden rounded-md", here ? "bg-accent/15 ring-1 ring-inset ring-accent/70" : "bg-raised/60")}>
-              <div aria-hidden="true" className={cx("absolute inset-y-0 left-0", here ? "bg-accent/35" : "bg-muted/15")} style={{ width: width(r.value) }} />
+            <li key={r.model} className={cx("relative overflow-hidden rounded-md", here ? "bg-ink/[0.06] ring-1 ring-inset ring-ink/30" : "bg-raised/60")}>
+              <div aria-hidden="true" className={cx("absolute inset-y-0 left-0", here ? "bg-ink/15" : "bg-muted/15")} style={{ width: width(r.value) }} />
               <div className={cx("relative flex items-baseline justify-between gap-2 px-2.5 py-1.5 text-[12.5px] text-ink", here && "font-semibold")}>
                 <span>
                   {capital(r.model)}
-                  {here && <span className="ml-1.5 text-[11px] font-medium text-accent">(in use)</span>}
+                  {here && <span className="ml-1.5 text-[11px] font-medium text-muted">(in use)</span>}
                 </span>
                 <span className="nums shrink-0 whitespace-nowrap font-mono">{pct(r.value)}</span>
               </div>

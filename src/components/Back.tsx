@@ -63,9 +63,9 @@ function Slots({ job, isHeld, onChoose, size, put, onPut }: { job: BackJob; isHe
               setOver(null);
             }}
             className={cx(
-              "card flex flex-col rounded-xl border border-dashed bg-paper transition-colors",
+              "flex flex-col rounded-lg border border-dashed bg-paper transition-colors",
               size === "large" ? "p-5" : "p-3.5",
-              over === slot ? "border-accent bg-accent/10 ring-2 ring-accent/25" : isHeld ? "border-accent/60 bg-paper" : "border-line bg-paper hover:border-accent/50",
+              over === slot ? "border-accent bg-accent/5" : isHeld ? "border-accent/60 bg-paper" : "border-ink/20 bg-side/40 hover:border-ink/40 hover:bg-side/70",
             )}
           >
             <h2 className={cx("font-semibold text-ink", size === "large" ? "text-[18px]" : "text-[14.5px]")}>{SLOTS[slot].name}</h2>
@@ -102,7 +102,7 @@ function Slots({ job, isHeld, onChoose, size, put, onPut }: { job: BackJob; isHe
                   onPut(slot);
                   onChoose();
                 }}
-                className={cx("inline-flex h-10 items-center gap-2 rounded-lg px-3.5 text-[13.5px] font-medium", FOCUS, here.length ? "border border-line bg-paper text-ink hover:bg-raised" : "bg-accent text-on-accent hover:brightness-95")}
+                className={cx("inline-flex h-9 items-center gap-2 rounded-md px-3.5 text-[13px] font-medium transition-colors", FOCUS, here.length ? "border border-line bg-paper text-ink hover:bg-raised" : "bg-ink text-paper hover:opacity-90")}
               >
                 <Upload className="size-4" /> {here.length ? (slot === "cg" ? "Choose another" : "Add more") : SLOTS[slot].choose}
               </button>
@@ -479,12 +479,12 @@ export function Back({
 
   if (!job.files.length)
     return (
-      <div className="mx-auto w-full max-w-[860px] px-5 py-10 sm:py-14">
-        <h1 className="text-[26px] font-semibold leading-tight text-ink sm:text-[32px]">Drop your beads, get the atoms back</h1>
-        <p className="mt-3 max-w-[600px] text-[15px] leading-relaxed text-muted">
+      <div className="mx-auto w-full max-w-[1160px] px-5 py-9 sm:py-11">
+        <h1 className="text-[28px] font-semibold leading-[1.2] tracking-[-0.02em] text-ink sm:text-[32px]">Drop your beads, get the atoms back</h1>
+        <p className="mt-2 max-w-[640px] text-[15px] leading-relaxed text-muted">
           Barback puts the atoms back on every bead of a Martini system, checks what it made for flipped centres, bonds through rings and atoms on top of each other, and writes the folder GROMACS needs.
         </p>
-        <div className="mt-8">
+        <div className="mt-7">
           <Slots job={job} isHeld={isHeld} onChoose={onChoose} size="large" put={put} onPut={onPut} />
         </div>
         <p className="mt-2.5 text-[13px] text-muted">Dropped in the wrong place, or all at once anywhere on the page? Barback reads each file and puts it where it belongs.</p>
@@ -494,7 +494,7 @@ export function Back({
           </p>
         )}
 
-        <h2 className="mt-8 text-[13px] font-semibold uppercase tracking-wider text-muted">Or watch it work on one of these</h2>
+        <h2 className="mt-9 text-[14px] font-semibold text-ink">Examples</h2>
         <ul className="mt-2.5 grid gap-3 sm:grid-cols-3">
           {BACK_EXAMPLES.map((example) => (
             <li key={example.key}>
@@ -502,7 +502,7 @@ export function Back({
                 type="button"
                 disabled={job.fetching !== null}
                 onClick={() => void job.open(example)}
-                className={cx("card h-full w-full rounded-xl border border-line bg-paper px-3.5 py-3 text-left transition-colors hover:border-accent/50 hover:bg-accent/[0.03] disabled:opacity-40", FOCUS)}
+                className={cx("h-full w-full rounded-lg border border-line bg-paper px-3.5 py-3 text-left transition-colors hover:border-ink/30 hover:bg-side/60 disabled:opacity-40", FOCUS)}
               >
                 <span className="block text-[13.5px] font-semibold text-ink">{job.fetching === example.key ? "Opening\u2026" : example.name}</span>
                 <span className="mt-0.5 block text-[12px] leading-snug text-muted">{example.what}</span>
@@ -511,8 +511,8 @@ export function Back({
           ))}
         </ul>
 
-        <h2 className="mt-10 text-[13.5px] font-semibold text-ink">What to bring</h2>
-        <dl className="mt-2 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+        <h2 className="mt-10 border-t border-line pt-7 text-[14px] font-semibold text-ink">What to bring</h2>
+        <dl className="mt-3 grid gap-x-8 gap-y-4 sm:grid-cols-2">
           {BRING.map(([what, says]) => (
             <div key={what}>
               <dt className="text-[13.5px] font-medium text-ink">{what}</dt>
@@ -524,7 +524,7 @@ export function Back({
     );
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-[1560px] px-4 py-4 xl:px-5">
+    <div className="mx-auto w-full min-w-0 max-w-[1240px] px-5 py-7">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h1 className="text-[18px] font-semibold text-ink">Beads to atoms</h1>
         {overview?.beads && <span className="text-[13.5px] text-muted">{overview.beads.file}</span>}
@@ -641,7 +641,7 @@ export function Back({
                     <span className="nums">{Math.round(100 * (job.progress ?? 0))}%</span>
                   </div>
                   <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-raised">
-                    <div className="h-full rounded-full bg-accent transition-[width] duration-150" style={{ width: `${Math.round(100 * (job.progress ?? 0))}%` }} />
+                    <div className="h-full rounded-full bg-ink transition-[width] duration-150" style={{ width: `${Math.round(100 * (job.progress ?? 0))}%` }} />
                   </div>
                 </div>
               ) : (

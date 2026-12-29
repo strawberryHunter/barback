@@ -46,16 +46,27 @@ function CliCard() {
             type="button"
             onClick={() => void copy()}
             aria-label="Copy commands"
-            className={cx("absolute right-2 top-2 inline-grid size-7 place-items-center rounded border border-line bg-side text-muted transition-colors hover:text-ink", FOCUS)}
+            className={cx(
+              "absolute right-2 top-2 inline-flex h-7 items-center gap-1 rounded border border-line bg-side px-2 text-[11px] font-medium text-muted transition-colors hover:text-ink",
+              FOCUS,
+            )}
           >
-            {copied ? <Check className="size-3.5 text-ink" /> : <Copy className="size-3.5" />}
+            {copied ? (
+              <>
+                <Check className="size-3 text-ink" />
+                <span className="text-ink">Copied</span>
+              </>
+            ) : (
+              <Copy className="size-3.5" />
+            )}
           </button>
-          <pre className="overflow-x-auto pr-9 font-mono text-[12px] leading-[1.7] text-ink">
-            <code>{`# Atoms to Martini 3
-barback cg ibuprofen.pdb --out model/
-
-# Beads to checked atoms
-barback backmap sys.gro lip.pdb lip.map`}</code>
+          <pre className="overflow-x-auto pr-16 font-mono text-[12px] leading-[1.75]">
+            <code>
+              <span className="text-muted">{"# Atoms to Martini 3\n"}</span>
+              <span className="font-medium text-ink">{"barback cg ibuprofen.pdb --out model/\n\n"}</span>
+              <span className="text-muted">{"# Beads to checked atoms\n"}</span>
+              <span className="font-medium text-ink">{"barback backmap sys.gro lip.pdb lip.map"}</span>
+            </code>
           </pre>
         </div>
       </div>
@@ -96,20 +107,37 @@ export function Landing({
 }) {
   const [shown, ...others] = EXAMPLES;
   return (
-    <div className="mx-auto w-full max-w-[1140px] px-5 pb-12 pt-9 sm:pt-11">
-      <div className="max-w-[680px]">
-        <h1 className="text-[28px] font-semibold leading-[1.2] tracking-[-0.02em] text-ink sm:text-[34px]">
-          Atoms to Martini 3, and back
-        </h1>
-        <p className="mt-2 text-[15px] leading-relaxed text-muted">
-          Map atomistic structures to Martini 3 beads or backmap coarse-grained systems to atoms. Runs locally in your browser.
-        </p>
+    <div className="mx-auto w-full max-w-[1160px] px-5 pb-12 pt-9 sm:pt-11">
+      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+        <div className="max-w-[620px]">
+          <h1 className="text-[28px] font-semibold leading-[1.2] tracking-[-0.02em] text-ink sm:text-[34px]">
+            Atoms to Martini 3, and back
+          </h1>
+          <p className="mt-2 text-[15px] leading-relaxed text-muted">
+            Map atomistic structures to Martini 3 beads or backmap coarse-grained systems to atoms. Runs locally in your browser.
+          </p>
+        </div>
+
+        <dl className="hidden shrink-0 items-center pb-0.5 text-[12px] lg:flex">
+          <div className="pr-4">
+            <dd className="nums font-mono text-[13px] font-semibold text-ink">{modelCount ? modelCount.toLocaleString("en-US") : "345"}</dd>
+            <dt className="text-muted">published models</dt>
+          </div>
+          <div className="border-l border-line px-4">
+            <dd className="nums font-mono text-[13px] font-semibold text-ink">0.24%</dd>
+            <dt className="text-muted">SASA diff</dt>
+          </div>
+          <div className="border-l border-line pl-4">
+            <dd className="font-mono text-[13px] font-semibold text-ink">Local</dd>
+            <dt className="text-muted">Browser · CLI · MCP</dt>
+          </div>
+        </dl>
       </div>
 
       <div className="mt-7 grid min-w-0 gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div className="flex min-w-0 flex-col gap-3">
           <div className="flex flex-1 flex-col">
-            <DropZone size="large" title="Drop a structure file" hint="PDB · GRO · ITP · SDF · MOL2 · XYZ" isHeld={isHeld} busy={busy} onChoose={onOpenFiles} />
+            <DropZone size="large" title="Drop a structure file" hint="PDB, GRO, ITP, SDF, MOL2, XYZ" isHeld={isHeld} busy={busy} onChoose={onOpenFiles} />
           </div>
           <NameBox size="large" busy={busy} onLookup={onLookup} seed={seed} />
         </div>
@@ -119,7 +147,7 @@ export function Landing({
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <span className="mr-0.5 text-[12.5px] text-muted">Examples:</span>
+        <span className="mr-0.5 text-[12.5px] text-muted">Try:</span>
         {others.slice(0, 4).map((e) => (
           <button
             key={e.file}
@@ -143,7 +171,7 @@ export function Landing({
         <button
           type="button"
           onClick={onBack}
-          className={cx("inline-flex h-8 items-center gap-1 rounded-md border border-line bg-side px-3 text-[12.5px] font-medium text-ink transition-colors hover:bg-raised", FOCUS)}
+          className={cx("inline-flex h-8 items-center gap-1 rounded-md border border-line bg-side px-3 text-[12.5px] font-medium text-ink transition-colors hover:bg-raised sm:ml-auto", FOCUS)}
         >
           Beads → Atoms <ArrowRight className="size-3.5" />
         </button>
