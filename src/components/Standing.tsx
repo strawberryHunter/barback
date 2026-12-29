@@ -184,11 +184,11 @@ export function Benchmark({ compact = false }: { compact?: boolean } = {}) {
     ? unseen.answered.rows.map((row) => <Duel key={row.measure} measure={row.measure} tool={against.tool} ours={row.ours} theirs={row.theirs} />)
     : answered.rows.map((row) => <Duel key={row.measure} measure={row.measure} tool={against.tool} ours={row.random} theirs={row.theirs} mark={row.similar} />);
   return (
-    <section aria-label={`Benchmark against ${against.tool}`} className="card flex h-full flex-col justify-between rounded-xl border border-line bg-paper p-5">
-      <div className={cx("grid gap-4", compact ? "grid-cols-1" : "lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_minmax(0,1fr)] lg:items-stretch")}>
+    <section aria-label={`Benchmark against ${against.tool}`} className="card flex h-full flex-col justify-between rounded-2xl border border-line bg-paper p-6">
+      <div className={cx("grid gap-5", compact ? "grid-cols-1" : "lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_minmax(0,1fr)] lg:items-stretch")}>
         <div className="flex flex-col justify-between">
           <div>
-            <h3 className="text-[16px] font-semibold text-ink">
+            <h3 className="font-display text-[26px] font-normal leading-tight text-ink">
               Barback vs{" "}
               <a href={against.url} target="_blank" rel="noreferrer" className={cx(LINK, "whitespace-nowrap")}>
                 {against.tool}
@@ -237,19 +237,24 @@ export const FEATURES: readonly { what: string; has: readonly [boolean, boolean,
 /** What Barback does beside the tools that exist already, as a table of ticks. */
 export function Features() {
   return (
-    <section aria-label="What each tool does" className="card rounded-xl border border-line bg-paper p-5">
-      <h3 className="text-[16px] font-semibold text-ink">Comparison</h3>
+    <section aria-label="What each tool does">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="font-display text-[32px] font-normal leading-tight tracking-[-0.015em] text-ink">Comparison</h3>
+        <p className="text-[12px] text-muted">
+          Presence of feature only. {TOOLS[1].name} 0.0.0 and backward.py (Wassenaar et al., 2014).
+        </p>
+      </div>
       {/* relative: the words for screen readers in the cells are placed out of the flow, and must stay inside this scroller */}
-      <div className="relative mt-3 overflow-x-auto rounded-md border border-line">
-        <table className="w-full min-w-[34rem] border-collapse text-[13px]">
+      <div className="relative overflow-x-auto border-y border-line">
+        <table className="w-full min-w-[34rem] border-collapse text-[13.5px]">
           <thead>
-            <tr className="border-b border-line bg-side">
-              <th scope="col" className="px-4 py-2 text-left text-[12px] font-medium text-muted">
+            <tr className="border-b border-line">
+              <th scope="col" className="py-3 pr-4 text-left text-[12px] font-medium uppercase tracking-[0.08em] text-muted">
                 <span className="sr-only">What it does</span>
-                Feature
+                Capability
               </th>
               {TOOLS.map((tool, k) => (
-                <th key={tool.name} scope="col" className={cx("w-[9.5rem] whitespace-nowrap px-3 py-2 text-center text-[12px]", k === 0 ? "bg-side/80 font-semibold text-ink" : "font-medium text-muted")}>
+                <th key={tool.name} scope="col" className={cx("w-[9.5rem] whitespace-nowrap px-3 py-3 text-center text-[12.5px]", k === 0 ? "bg-side/60 font-semibold text-ink" : "font-medium text-muted")}>
                   {tool.url ? (
                     <a href={tool.url} target="_blank" rel="noreferrer" className={cx("text-muted hover:text-ink hover:underline hover:underline-offset-2", FOCUS)}>
                       {tool.name}
@@ -263,12 +268,12 @@ export function Features() {
           </thead>
           <tbody className="divide-y divide-line">
             {FEATURES.map((f) => (
-              <tr key={f.what} className="hover:bg-side/40">
-                <th scope="row" className="px-4 py-2.5 text-left font-normal text-ink">
+              <tr key={f.what} className="hover:bg-side/35">
+                <th scope="row" className="py-3 pr-4 text-left font-normal text-ink">
                   {f.what}
                 </th>
                 {f.has.map((yes, k) => (
-                  <td key={k} className={cx("px-3 py-2.5 text-center", k === 0 && "bg-side/45")}>
+                  <td key={k} className={cx("px-3 py-3 text-center", k === 0 && "bg-side/45")}>
                     {yes ? (
                       <Check aria-hidden="true" strokeWidth={k === 0 ? 2.4 : 2} className={cx("mx-auto size-4", k === 0 ? "text-ink" : "text-muted")} />
                     ) : (
@@ -282,9 +287,6 @@ export function Features() {
           </tbody>
         </table>
       </div>
-      <p className="mt-2.5 text-[11.5px] text-muted">
-        Presence of feature only. {TOOLS[1].name} 0.0.0 and backward.py (Wassenaar et al., 2014) as published.
-      </p>
     </section>
   );
 }

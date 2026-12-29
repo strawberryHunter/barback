@@ -471,6 +471,7 @@ export function SceneView({
   compact = false,
   autoRotate = false,
   initialMix,
+  stage = "auto",
 }: {
   scene: Scene;
   dark: boolean;
@@ -478,13 +479,16 @@ export function SceneView({
   compact?: boolean;
   autoRotate?: boolean;
   initialMix?: number;
+  stage?: "auto" | "dark";
 }) {
+  const isDarkStage = stage === "dark" || dark;
+  const isDarkTheater = stage === "dark";
   const frame = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<WebGL2MolecularRenderer | null>(null);
   const userMovedRef = useRef(false);
   const [engine, setEngine] = useState<"webgl" | "2d">("webgl");
-  const [size, setSize] = useState({ width: compact ? 640 : 720, height: compact ? 340 : 420 });
+  const [size, setSize] = useState({ width: compact ? 680 : 720, height: isDarkTheater ? 400 : compact ? 340 : 420 });
   const [mix, setMix] = useState(() => (scene.atoms !== null && initialMix !== undefined ? initialMix : 0));
   const [water, setWater] = useState(false);
   const [alone, setAlone] = useState<number | null>(null);
@@ -577,14 +581,16 @@ export function SceneView({
     if (!element || typeof ResizeObserver === "undefined") return;
     const watch = new ResizeObserver(([entry]) => {
       const width = Math.max(240, Math.round(entry.contentRect.width));
-      const height = compact
-        ? Math.max(330, Math.min(380, Math.round(width * 0.58)))
-        : Math.round(Math.max(260, Math.min(0.64 * window.innerHeight, width * (width < 520 ? 0.82 : 0.58))));
+      const height = isDarkTheater
+        ? Math.max(380, Math.min(440, Math.round(width * 0.64)))
+        : compact
+          ? Math.max(330, Math.min(380, Math.round(width * 0.58)))
+          : Math.round(Math.max(260, Math.min(0.64 * window.innerHeight, width * (width < 520 ? 0.82 : 0.58))));
       setSize({ width, height });
     });
     watch.observe(element);
     return () => watch.disconnect();
-  }, [compact]);
+  }, [compact, isDarkTheater]);
 
   // Initialize WebGL2 renderer once when engine === "webgl"
   useEffect(() => {
@@ -615,16 +621,16 @@ export function SceneView({
     if (engine === "webgl") {
       const renderer = rendererRef.current;
       if (!renderer) return;
-      const frameData = buildFrameData(width, height, pixel, scene, view, mix, picked, dark, isSingle);
+      const frameData = buildFrameData(width, height, pixel, scene, view, mix, picked, isDarkStage, isSingle);
       renderer.render(frameData, view.zoom);
       return;
     }
 
     const ctx = element.getContext("2d");
     if (!ctx) return;
-    const handle = requestAnimationFrame(() => paint2D(ctx, width, height, pixel, scene, view, mix, picked, dark, isSingle));
+    const handle = requestAnimationFrame(() => paint2D(ctx, width, height, pixel, scene, view, mix, picked, isDarkStage, isSingle));
     return () => cancelAnimationFrame(handle);
-  }, [engine, scene, view, mix, picked, dark, size, isSingle]);
+  }, [engine, scene, view, mix, picked, isDarkStage, size, isSingle]);
 
   // pinching on a trackpad zooms; a plain wheel still scrolls the page
   useEffect(() => {
@@ -671,13 +677,20 @@ export function SceneView({
     <div className={cx(compact && "flex h-full flex-col")}>
       <div
         ref={frame}
-        className={cx("relative w-full overflow-hidden", compact && "min-h-[330px] flex-1")}
-        style={{
-          ...(compact ? undefined : { height: size.height }),
-          background: dark
-            ? "radial-gradient(circle at 50% 44%, #151922 0%, #0d1016 100%)"
-            : "radial-gradient(circle at 50% 44%, #ffffff 0%, #f6f7f9 100%)",
-        }}
+        className={cx(
+          "relative w-full overflow-hidden",
+          isDarkTheater ? "studio-stage min-h-[380px] flex-1 sm:min-h-[420px]" : compact && "min-h-[330px] flex-1",
+        )}
+        style={
+          isDarkTheater
+            ? undefined
+            : {
+                ...(compact ? undefined : { height: size.height }),
+                background: isDarkStage
+                  ? "radial-gradient(circle at 50% 44%, #151922 0%, #0d1016 100%)"
+                  : "radial-gradient(circle at 50% 44%, #ffffff 0%, #f6f7f9 100%)",
+              }
+        }
       >
         <canvas
           key={engine}
@@ -718,11 +731,16 @@ export function SceneView({
             step[e.key]();
           }}
         />
-        <div className="absolute right-2.5 top-2.5 flex gap-0.5 rounded-md border border-line/80 bg-paper/85 p-0.5 backdrop-blur-sm">
-          <IconButton label="Closer" onClick={() => zoom(1.25)} className="size-7">
+        <div
+          className={cx(
+            "absolute right-2.5 top-2.5 flex gap-0.5 rounded-md border p-0.5 backdrop-blur-sm",
+            isDarkTheater ? "border-white/10 bg-white/[0.06]" : "border-line/80 bg-paper/85",
+          )}
+        >
+          <IconButton label="Closer" onClick={() => zoom(1.25)} className={cx("size-7", isDarkTheater && "text-white/70 hover:bg-white/15 hover:text-white")}>
             <Plus className="size-3.5" />
           </IconButton>
-          <IconButton label="Further away" onClick={() => zoom(1 / 1.25)} className="size-7">
+          <IconButton label="Further away" onClick={() => zoom(1 / 1.25)} className={cx("size-7", isDarkTheater && "text-white/70 hover:bg-white/15 hover:text-white")}>
             <Minus className="size-3.5" />
           </IconButton>
           <IconButton
@@ -731,35 +749,54 @@ export function SceneView({
               userMovedRef.current = true;
               setView(defaultView);
             }}
-            className="size-7"
+            className={cx("size-7", isDarkTheater && "text-white/70 hover:bg-white/15 hover:text-white")}
           >
             <RotateCcw className="size-3.5" />
           </IconButton>
         </div>
 
         {presentFamilies.length > 0 && (
-          <div className="pointer-events-none absolute bottom-2.5 left-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-md border border-line/70 bg-paper/80 px-2.5 py-1 text-[11px] text-muted backdrop-blur-sm">
+          <div
+            className={cx(
+              "pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-md border px-2.5 py-1 text-[11px] backdrop-blur-sm",
+              isDarkTheater ? "border-white/10 bg-black/40 text-white/80" : "border-line/70 bg-paper/80 text-muted",
+            )}
+          >
             {presentFamilies.map((fam) => (
               <span key={fam} className="inline-flex items-center gap-1.5">
                 <span
                   className="size-2 rounded-full"
-                  style={{ background: dark ? FAMILY[fam].fillDark : FAMILY[fam].fill }}
+                  style={{ background: isDarkStage ? FAMILY[fam].fillDark : FAMILY[fam].fill }}
                   aria-hidden="true"
                 />
-                <span className="capitalize text-ink/85">{FAMILY[fam].name}</span>
+                <span className={cx("capitalize", isDarkTheater ? "text-white/85" : "text-ink/85")}>{FAMILY[fam].name}</span>
               </span>
             ))}
           </div>
         )}
       </div>
 
-      <div className={cx("flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line", compact ? "bg-side/50 px-4 py-2" : "px-4 py-2.5")}>
-        <div className={cx("flex min-w-[180px] flex-1 items-center gap-2.5 text-[12px] font-medium", hasAtoms ? "text-muted" : "text-muted/60")}>
+      <div
+        className={cx(
+          "flex flex-wrap items-center gap-x-4 gap-y-2 border-t",
+          isDarkTheater
+            ? "border-white/10 bg-[#0c1018] px-4 py-2.5 text-white/70"
+            : compact
+              ? "border-line bg-side/50 px-4 py-2"
+              : "border-line px-4 py-2.5",
+        )}
+      >
+        <div className={cx("flex min-w-[180px] flex-1 items-center gap-2.5 text-[12px] font-medium", isDarkTheater ? "text-white/60" : hasAtoms ? "text-muted" : "text-muted/60")}>
           <button
             type="button"
             disabled={!hasAtoms}
             onClick={() => setMix(0)}
-            className={cx("shrink-0 rounded px-1 py-0.5 transition-colors hover:text-ink disabled:cursor-not-allowed", FOCUS, hasAtoms && mix <= 0.05 && "text-ink")}
+            className={cx(
+              "shrink-0 rounded px-1 py-0.5 transition-colors disabled:cursor-not-allowed",
+              FOCUS,
+              isDarkTheater ? "hover:text-white" : "hover:text-ink",
+              hasAtoms && mix <= 0.05 && (isDarkTheater ? "text-white" : "text-ink"),
+            )}
           >
             Beads
           </button>
@@ -772,19 +809,24 @@ export function SceneView({
             disabled={!hasAtoms}
             onChange={(e) => setMix(Number(e.target.value))}
             aria-label="From the beads to the atoms"
-            className="studio-range min-w-0 flex-1 disabled:cursor-not-allowed disabled:opacity-40"
+            className={cx(isDarkTheater ? "studio-range-dark" : "studio-range", "min-w-0 flex-1 disabled:cursor-not-allowed disabled:opacity-40")}
           />
           <button
             type="button"
             disabled={!hasAtoms}
             onClick={() => setMix(1)}
-            className={cx("shrink-0 rounded px-1 py-0.5 transition-colors hover:text-ink disabled:cursor-not-allowed", FOCUS, hasAtoms && mix >= 0.95 && "text-ink")}
+            className={cx(
+              "shrink-0 rounded px-1 py-0.5 transition-colors disabled:cursor-not-allowed",
+              FOCUS,
+              isDarkTheater ? "hover:text-white" : "hover:text-ink",
+              hasAtoms && mix >= 0.95 && (isDarkTheater ? "text-white" : "text-ink"),
+            )}
           >
             Atoms
           </button>
         </div>
 
-        {compact && <span className="hidden text-[11.5px] text-muted sm:inline">Drag to rotate</span>}
+        {compact && <span className={cx("hidden text-[11.5px] sm:inline", isDarkTheater ? "text-white/45" : "text-muted")}>Drag to orbit</span>}
 
         {!compact &&
           (alone === null ? (

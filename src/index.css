@@ -4,12 +4,12 @@
 
 :root {
   --paper: 255 255 255;
-  --canvas: 250 251 252;
-  --side: 245 247 250;
-  --raised: 238 241 245;
-  --line: 226 230 236;
-  --ink: 17 24 39;
-  --muted: 100 110 125;
+  --canvas: 252 252 251;
+  --side: 245 245 243;
+  --raised: 237 237 234;
+  --line: 226 226 222;
+  --ink: 17 19 23;
+  --muted: 102 105 112;
   --accent: 29 78 216;
   --on-accent: 255 255 255;
   --warn: 180 83 9;
@@ -17,15 +17,15 @@
 }
 
 .dark {
-  --paper: 16 19 25;
-  --canvas: 10 12 16;
-  --side: 21 25 33;
-  --raised: 30 35 45;
-  --line: 40 46 58;
-  --ink: 243 244 246;
-  --muted: 156 163 175;
+  --paper: 15 17 22;
+  --canvas: 9 11 15;
+  --side: 20 23 30;
+  --raised: 28 32 42;
+  --line: 38 43 55;
+  --ink: 244 244 246;
+  --muted: 148 154 166;
   --accent: 96 165 250;
-  --on-accent: 10 12 16;
+  --on-accent: 9 11 15;
   --warn: 245 158 11;
   color-scheme: dark;
 }
@@ -111,6 +111,61 @@ body {
 }
 .studio-range:focus-visible::-moz-range-thumb {
   box-shadow: 0 0 0 2px rgb(var(--paper)), 0 0 0 4px rgb(var(--accent));
+}
+
+/* Deep obsidian theater backdrop for 3D hero showcase. */
+.studio-stage {
+  background: radial-gradient(ellipse 80% 70% at 50% 42%, #182030 0%, #090c12 72%);
+}
+
+/* Range slider variant for the always-dark obsidian 3D theater. */
+.studio-range-dark {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  height: 20px;
+  cursor: pointer;
+}
+.studio-range-dark:focus-visible {
+  outline: none;
+}
+.studio-range-dark::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.18);
+}
+.studio-range-dark::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2px solid #090c12;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
+  margin-top: -4.5px;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+.studio-range-dark:hover::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+.studio-range-dark:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px #090c12, 0 0 0 4px #60a5fa;
+}
+.studio-range-dark::-moz-range-track {
+  height: 3px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.18);
+}
+.studio-range-dark::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2px solid #090c12;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
+  cursor: pointer;
 }
 
 /* Crisp thin scrollbars. */

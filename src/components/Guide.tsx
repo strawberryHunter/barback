@@ -313,7 +313,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
       <section aria-labelledby="decoder-heading" className="card rounded-xl border border-line bg-paper p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 id="decoder-heading" className="text-[17px] font-semibold tracking-[-0.015em] text-ink">
+            <h2 id="decoder-heading" className="font-display text-[28px] font-normal leading-tight text-ink">
               Type decoder
             </h2>
             <p className="mt-0.5 text-[13px] text-muted">Enter any Martini 3 bead type to inspect its size, family, polarity level, and modifiers.</p>
@@ -419,7 +419,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
       {/* 2. Bead Sizes to Scale (3D Studio Spheres) */}
       <section aria-labelledby="sizes-heading" className="card rounded-xl border border-line bg-paper p-5 sm:p-6">
         <div className="mb-5">
-          <h2 id="sizes-heading" className="text-[17px] font-semibold tracking-[-0.015em] text-ink">
+          <h2 id="sizes-heading" className="font-display text-[28px] font-normal leading-tight text-ink">
             Bead sizes
           </h2>
           <p className="mt-0.5 text-[13px] text-muted">Drawn to Lennard-Jones σ scale: 0.47, 0.41, and 0.34 nm.</p>
@@ -469,7 +469,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
             {whole ? <Structure molecule={drawn(whole)} dark={dark} fontSize={17} /> : <Waiting className="h-[200px]" />}
           </div>
           <div>
-            <h2 id="worked-heading" className="text-[17px] font-semibold tracking-[-0.015em] text-ink">
+            <h2 id="worked-heading" className="font-display text-[28px] font-normal leading-tight text-ink">
               From atoms to beads
             </h2>
             <p className="mt-1 text-[13.5px] leading-relaxed text-muted">
@@ -499,7 +499,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
 
       <section aria-labelledby="spectrum-heading" className="card rounded-xl border border-line bg-paper p-5 sm:p-6">
         <div className="mb-4">
-          <h2 id="spectrum-heading" className="text-[17px] font-semibold tracking-[-0.015em] text-ink">
+          <h2 id="spectrum-heading" className="font-display text-[28px] font-normal leading-tight text-ink">
             Polarity spectrum
           </h2>
           <p className="mt-0.5 text-[13px] text-muted">Interaction depth with water minus oil (C1), read from martini_v3.0.0.itp across all 28 levels.</p>
@@ -514,7 +514,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
         <div className="border-b border-line bg-side/50 px-5 py-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div>
-              <h2 id="levels-heading" className="text-[17px] font-semibold tracking-[-0.015em] text-ink">
+              <h2 id="levels-heading" className="font-display text-[28px] font-normal leading-tight text-ink">
                 Level explorer
               </h2>
               <p className="mt-0.5 text-[13px] text-muted">
@@ -654,7 +654,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
       {/* 5. Modifier Labels 3-Column Grid */}
       <section aria-labelledby="labels-heading">
         <div className="mb-3">
-          <h2 id="labels-heading" className="text-[17px] font-semibold tracking-[-0.015em] text-ink">
+          <h2 id="labels-heading" className="font-display text-[28px] font-normal leading-tight text-ink">
             Modifier labels
           </h2>
           <p className="mt-0.5 text-[13px] text-muted">Suffix letters refine specific interactions without changing the base polarity level.</p>

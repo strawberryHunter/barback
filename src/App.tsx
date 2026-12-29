@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, Download, ExternalLink, FileText, Film, FolderOpen, Github, Monitor, Moon, Play, Search, Sun, Undo2, X } from "lucide-react";
+import { AlertTriangle, Check, Copy, Download, ExternalLink, FileText, Film, FolderOpen, Github, Monitor, Moon, Play, Search, Share2, Sun, Undo2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Back } from "./components/Back";
 import { Beads } from "./components/Beads";
@@ -7,7 +7,7 @@ import { FileViewer } from "./components/Files";
 import { Guide } from "./components/Guide";
 import { Models } from "./components/Models";
 import { Bonded } from "./components/Bonded";
-import { Landing } from "./components/Landing";
+import { EXAMPLES, Landing } from "./components/Landing";
 import { ModelPicker } from "./components/ModelPicker";
 import { SceneView } from "./components/SceneView";
 import { Benchmark, Built, Checked, Sources } from "./components/Standing";
@@ -114,6 +114,9 @@ export default function App() {
   const nextId = useRef(1);
   /** the run folder: being written, and what the last one held */
   const [kit, setKit] = useState<{ busy: boolean; done: Kit | null }>({ busy: false, done: null });
+  const [sharedLink, setSharedLink] = useState(false);
+  const [copiedBibtex, setCopiedBibtex] = useState(false);
+  const deepLinked = useRef(false);
   /** one pasted line, handed to the name box: it is shown there and sent only when the person says so */
   const [seed, setSeed] = useState<{ text: string; n: number } | null>(null);
 
@@ -280,6 +283,29 @@ export default function App() {
     },
     [openText],
   );
+
+  // URL deep-linking: ?example=ATP, ?q=ibuprofen, or ?view=back|guide|models
+  useEffect(() => {
+    if (deepLinked.current) return;
+    deepLinked.current = true;
+    const params = new URLSearchParams(window.location.search);
+    const v = params.get("view");
+    if (v === "back" || v === "guide" || v === "models") {
+      setView(v);
+      return;
+    }
+    const ex = params.get("example");
+    if (ex) {
+      const target = ex.toLowerCase();
+      const match = EXAMPLES.find((e) => e.name.toLowerCase() === target || e.file.toLowerCase() === target || e.file.replace(/\.[^.]+$/, "").toLowerCase() === target);
+      if (match) {
+        void example(match.file);
+        return;
+      }
+    }
+    const q = params.get("q");
+    if (q) void lookup(q);
+  }, [example, lookup]);
 
   const current = opened.find((o) => o.id === active?.file) ?? null;
   const which = active?.molecule ?? 0;
@@ -556,22 +582,22 @@ export default function App() {
         )}
 
         {view === "guide" ? (
-          <main className="mx-auto w-full max-w-[1160px] px-5 py-9">
-            <h1 className="text-[28px] font-semibold leading-[1.2] tracking-[-0.02em] text-ink">Bead types</h1>
-            <p className="mb-7 mt-1.5 text-[15px] text-muted">Interactive Martini 3 type decoder, bead sizes, polarity spectrum, and chemical group reference.</p>
+          <main className="mx-auto w-full max-w-[1160px] px-5 py-10">
+            <h1 className="font-display text-[40px] font-normal leading-[1.06] tracking-[-0.015em] text-ink sm:text-[48px]">Bead types</h1>
+            <p className="mb-7 mt-2 text-[15px] text-muted">Interactive Martini 3 type decoder, bead sizes, polarity spectrum, and chemical group reference.</p>
             <Guide counts={catalogue.counts} dark={dark} beads={molecule ? molecule.beads.map((b, k) => ({ type: b.type, name: beadName(b, k, molecule.chem) })) : []} />
           </main>
         ) : view === "models" ? (
-          <main className="mx-auto w-full min-w-0 max-w-[1160px] px-5 py-9">
-            <h1 className="text-[26px] font-semibold tracking-[-0.02em] text-ink">Models &amp; validation</h1>
-            <p className="mb-6 mt-1 text-[14px] text-muted">Benchmarks, training sets, model comparisons, and GROMACS checks.</p>
+          <main className="mx-auto w-full min-w-0 max-w-[1160px] px-5 py-10">
+            <h1 className="font-display text-[40px] font-normal leading-[1.06] tracking-[-0.015em] text-ink sm:text-[48px]">Models &amp; validation</h1>
+            <p className="mb-7 mt-2 text-[15px] text-muted">Benchmarks, training sets, model comparisons, and GROMACS checks.</p>
             <div className="space-y-8">
               <Benchmark />
               <Built />
               <Checked />
               <Sources />
             </div>
-            <h2 className="mb-3 mt-10 text-[18px] font-semibold tracking-[-0.015em] text-ink">In full</h2>
+            <h2 className="mb-3 mt-10 font-display text-[28px] font-normal tracking-[-0.01em] text-ink">In full</h2>
             <Models />
           </main>
         ) : view === "back" ? (
@@ -587,6 +613,7 @@ export default function App() {
               seed={seed}
               onBack={() => setView("back")}
               onModels={() => setView("models")}
+              onGuide={() => setView("guide")}
               onBrowse={() => setPickerOpen(true)}
               modelCount={catalogue.models.length}
               busy={busy}
@@ -639,6 +666,23 @@ export default function App() {
                     Back to atoms
                   </Button>
                 )}
+                <Button
+                  size="sm"
+                  icon={sharedLink ? <Check className="size-3.5" /> : <Share2 className="size-3.5" />}
+                  onClick={() => {
+                    const url = new URL(window.location.href);
+                    url.search = "";
+                    const exMatch = current.source.kind === "file" ? EXAMPLES.find((e) => e.file.toLowerCase() === (current.source.kind === "file" ? current.source.filename.toLowerCase() : "")) : undefined;
+                    if (exMatch) url.searchParams.set("example", exMatch.name);
+                    else if (molecule.name) url.searchParams.set("q", molecule.name);
+                    void navigator.clipboard?.writeText(url.toString()).catch(() => {});
+                    setSharedLink(true);
+                    setTimeout(() => setSharedLink(false), 1600);
+                  }}
+                  title="Copy a direct link to this molecule"
+                >
+                  {sharedLink ? "Copied" : "Share"}
+                </Button>
                 <Button size="sm" icon={<FileText className="size-3.5" />} onClick={paper} title="This molecule on paper: the mapping, the bead types and the checks, as a PDF file.">
                   <span className="xl:hidden">Report</span>
                   <span className="hidden xl:inline">PDF report</span>
@@ -812,14 +856,27 @@ export default function App() {
       </div>
 
       <footer className="border-t border-line bg-paper">
-        <div className="mx-auto flex max-w-[1160px] flex-wrap items-center justify-between gap-2 px-5 py-4 text-[12px] text-muted">
+        <div className="mx-auto flex max-w-[1160px] flex-wrap items-center justify-between gap-3 px-5 py-5 text-[12px] text-muted">
           <span>Runs locally in your browser. Only PubChem lookups leave this machine.</span>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <button
+              type="button"
+              onClick={() => {
+                const bibtex = `@software{barback,\n  title = {Barback: Atomistic to Martini 3 mapping and backmapping},\n  author = {strawberryHunter},\n  year = {2026},\n  url = {https://github.com/strawberryHunter/barback},\n  note = {Live app: https://strawberryhunter.github.io/barback/}\n}`;
+                void navigator.clipboard?.writeText(bibtex).catch(() => {});
+                setCopiedBibtex(true);
+                setTimeout(() => setCopiedBibtex(false), 1800);
+              }}
+              className={cx("inline-flex items-center gap-1 hover:text-ink", FOCUS)}
+            >
+              {copiedBibtex ? <Check className="size-3 text-ink" /> : <Copy className="size-3" />}
+              <span>{copiedBibtex ? "BibTeX copied" : "Copy BibTeX"}</span>
+            </button>
             <button type="button" onClick={() => setView("models")} className={cx("hover:text-ink", FOCUS)}>
               Validation
             </button>
             <a href="https://github.com/strawberryHunter/barback" target="_blank" rel="noreferrer" className={cx("hover:text-ink", FOCUS)}>
-              GitHub
+              Star on GitHub
             </a>
             <span className="font-mono text-[11px]">MIT</span>
           </div>
