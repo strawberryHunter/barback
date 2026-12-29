@@ -44,6 +44,8 @@ export interface Scene {
     water: Uint8Array;
     /** two beads for every pair that is joined */
     bonds: Uint32Array;
+    /** optional Martini 3 bead types for family colouring in single-molecule views */
+    types?: readonly string[];
   };
   /** null until they are placed */
   atoms: {

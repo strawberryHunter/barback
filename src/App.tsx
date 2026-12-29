@@ -718,7 +718,7 @@ export default function App() {
                     </div>
                   )}
                   {structView === "3d" && scene3d ? (
-                    <SceneView scene={scene3d} dark={dark} />
+                    <SceneView scene={scene3d} dark={dark} initialMix={0.72} />
                   ) : (
                     <>
                       <div className="px-2 py-2">

@@ -150,6 +150,7 @@ export function moleculeToScene(
       molecule: beadMolecule,
       water: beadWater,
       bonds: beadBondArr,
+      types: beads.map((b) => b.type),
     },
     atoms: {
       positions: atomPositions,

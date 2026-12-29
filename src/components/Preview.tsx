@@ -26,7 +26,7 @@ export function Preview({ file, name, dark, busy, onOpen }: { file: string; name
   const [molecule, setMolecule] = useState<MoleculeResult | null>(null);
   const [trouble, setTrouble] = useState<string | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
-  const [mode, setMode] = useState<"2d" | "3d">("2d");
+  const [mode, setMode] = useState<"2d" | "3d">("3d");
 
   useEffect(() => {
     let gone = false;
@@ -62,19 +62,19 @@ export function Preview({ file, name, dark, busy, onOpen }: { file: string; name
             <div role="group" aria-label="Preview mode" className="inline-flex rounded-md border border-line bg-side p-0.5">
               <button
                 type="button"
-                aria-pressed={mode === "2d"}
-                onClick={() => setMode("2d")}
-                className={cx("rounded px-2 py-0.5 text-[11.5px] font-medium transition-colors", FOCUS, mode === "2d" ? "bg-paper text-ink" : "text-muted hover:text-ink")}
-              >
-                2D
-              </button>
-              <button
-                type="button"
                 aria-pressed={mode === "3d"}
                 onClick={() => setMode("3d")}
                 className={cx("rounded px-2 py-0.5 text-[11.5px] font-medium transition-colors", FOCUS, mode === "3d" ? "bg-paper text-ink" : "text-muted hover:text-ink")}
               >
                 3D
+              </button>
+              <button
+                type="button"
+                aria-pressed={mode === "2d"}
+                onClick={() => setMode("2d")}
+                className={cx("rounded px-2 py-0.5 text-[11.5px] font-medium transition-colors", FOCUS, mode === "2d" ? "bg-paper text-ink" : "text-muted hover:text-ink")}
+              >
+                2D
               </button>
             </div>
           )}
@@ -90,8 +90,14 @@ export function Preview({ file, name, dark, busy, onOpen }: { file: string; name
       </div>
 
       {mode === "3d" && scene3d ? (
-        <div className="flex-1 overflow-hidden">
-          <SceneView scene={scene3d} dark={dark} />
+        <div className="flex flex-1 flex-col overflow-hidden">
+          <SceneView scene={scene3d} dark={dark} compact autoRotate initialMix={0.72} />
+        </div>
+      ) : mode === "3d" && !molecule ? (
+        <div className="flex min-h-[290px] flex-1 items-center justify-center px-4 py-3">
+          <p role={trouble ? "alert" : "status"} className={cx("text-center text-[13px]", trouble ? "text-warn" : "text-muted")}>
+            {trouble ? `Preview unavailable: ${trouble}` : `Loading ${name}\u2026`}
+          </p>
         </div>
       ) : (
         <>

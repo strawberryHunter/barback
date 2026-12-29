@@ -13,9 +13,9 @@ export interface ExampleFile {
 }
 
 export const EXAMPLES: ExampleFile[] = [
+  { file: "ATP.pdb", name: "ATP", what: "charges and virtual sites" },
   { file: "ibuprofen.pdb", name: "Ibuprofen", what: "worked out here, 6 beads" },
   { file: "caffeine.pdb", name: "Caffeine", what: "a published model" },
-  { file: "ATP.pdb", name: "ATP", what: "charges and virtual sites" },
   { file: "ENAPH.pdb", name: "1-ethylnaphthalene", what: "two fused rings" },
   { file: "cholesterol.sdf", name: "Cholesterol", what: "four fused rings and a tail, 9 beads" },
   { file: "aspirin.sdf", name: "Aspirin", what: "an SDF file from PubChem, 5 beads" },
