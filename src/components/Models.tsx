@@ -30,11 +30,75 @@ function Section({ title, note, children }: { title: string; note?: string; chil
   return (
     <section className="overflow-hidden rounded-xl border border-line">
       <header className="flex flex-wrap items-baseline gap-x-3 border-b border-line bg-side px-3 py-2">
-        <h2 className="text-[16.5px] font-semibold text-ink">{title}</h2>
-        {note && <p className="text-[15.5px] text-muted">{note}</p>}
+        <h2 className="text-[17.5px] font-semibold text-ink">{title}</h2>
+        {note && <p className="text-[16.5px] text-muted">{note}</p>}
       </header>
       {children}
     </section>
+  );
+}
+
+/** The benchmark against the tool that exists, in full: both sets of molecules, both ways of leaving out. */
+function Against() {
+  const { against } = ACCOUNT;
+  const sets = [
+    { title: `The ${against.answered.molecules} molecules ${against.tool} gave a model for`, set: against.answered },
+    { title: `All ${against.all.molecules} molecules of at most 25 heavy atoms`, set: against.all },
+  ];
+  const cell = "px-3 py-1.5 text-right tabular-nums";
+  return (
+    <Section title={`Benchmark against ${against.tool}`} note="Share that comes out as in the published Martini 3 model.">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[34rem] text-[17px]">
+          <thead>
+            <tr className="border-b border-line text-left text-[16.5px] text-muted">
+              <th scope="col" className="px-3 py-2 font-normal">
+                What is counted
+              </th>
+              <th scope="col" className="px-3 py-2 text-right font-normal">
+                {against.tool}
+              </th>
+              <th scope="col" className="px-3 py-2 text-right font-normal">
+                Barback, random folds
+              </th>
+              <th scope="col" className="px-3 py-2 text-right font-normal">
+                Barback, similar left out
+              </th>
+            </tr>
+          </thead>
+          {sets.map(({ title, set }) => (
+            <tbody key={title} className="divide-y divide-line border-b border-line">
+              <tr>
+                <th scope="colgroup" colSpan={4} className="bg-side px-3 py-1.5 text-left text-[16.5px] font-semibold text-ink">
+                  {title}
+                </th>
+              </tr>
+              {set.rows.map((r) => (
+                <tr key={r.measure}>
+                  <th scope="row" className="px-3 py-1.5 text-left font-normal text-ink">
+                    {r.measure}
+                  </th>
+                  <td className={`${cell} text-muted`}>{r.theirs.toFixed(1)} %</td>
+                  <td className={`${cell} font-semibold text-ink`}>{r.random.toFixed(1)} %</td>
+                  <td className={`${cell} text-ink`}>{r.similar.toFixed(1)} %</td>
+                </tr>
+              ))}
+            </tbody>
+          ))}
+        </table>
+      </div>
+      <div className="space-y-1.5 px-3 py-2.5 text-[16.5px] leading-relaxed text-muted">
+        <p>
+          Both were asked for the same published molecules. Barback had each molecule taken out of everything it learned from first: a tenth of the library at a time (random folds), or whole groups of
+          similar molecules together (similar left out). {against.tool} gave no model for {against.all.molecules - against.answered.molecules} of the molecules of at most 25 heavy atoms, the size it is made
+          for; in the second set those count as nothing found.
+        </p>
+        <p>
+          What is counted is agreement with the published models. Barback learned from published models and {against.tool} works from rules, so the numbers show how well each reproduces them, not how well
+          a model simulates.
+        </p>
+      </div>
+    </Section>
   );
 }
 
@@ -45,18 +109,20 @@ export function Models() {
 
   return (
     <div className="space-y-4">
+      <Against />
+
       <Section title="Trained models that run in this page" note="They are files of the page itself and run in your browser; no server takes part.">
         <ul className="divide-y divide-line">
           {models.map((m) => (
             <li key={m.file} className="px-3 py-3">
               <div className="flex flex-wrap items-baseline gap-x-3">
-                <h3 className="text-[16.5px] font-semibold text-ink">{m.name}</h3>
-                <p className="min-w-0 flex-1 text-[16px] text-ink">{m.decides}</p>
-                <span className="whitespace-nowrap text-[15px] tabular-nums text-muted">
+                <h3 className="text-[17.5px] font-semibold text-ink">{m.name}</h3>
+                <p className="min-w-0 flex-1 text-[17px] text-ink">{m.decides}</p>
+                <span className="whitespace-nowrap text-[16px] tabular-nums text-muted">
                   {m.file.replace("src/data/", "")}, {m.kB} kB
                 </span>
               </div>
-              <dl className="mt-1.5 grid grid-cols-[5.5rem_1fr] gap-x-3 gap-y-0.5 text-[15.5px]">
+              <dl className="mt-1.5 grid grid-cols-[5.5rem_1fr] gap-x-3 gap-y-0.5 text-[16.5px]">
                 <dt className="text-muted">What it is</dt>
                 <dd className="text-ink">{m.kind}</dd>
                 <dt className="text-muted">Trained on</dt>
@@ -76,17 +142,17 @@ export function Models() {
           {data.map((d) => (
             <li key={d.name} className="px-3 py-2.5">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <a href={d.url} target="_blank" rel="noreferrer" className="text-[16.5px] font-semibold text-ink underline decoration-line underline-offset-2 hover:decoration-accent">
+                <a href={d.url} target="_blank" rel="noreferrer" className="text-[17.5px] font-semibold text-ink underline decoration-line underline-offset-2 hover:decoration-accent">
                   {d.name}
                 </a>
                 <Pill tone={TONE[d.state]}>{STATE[d.state]}</Pill>
-                <span className="text-[15px] text-muted">
+                <span className="text-[16px] text-muted">
                   Licence: {d.licence}
                   {d.commit ? `, commit ${d.commit}` : ""}
                 </span>
               </div>
-              <p className="mt-1 text-[15.5px] text-ink">{d.holds}</p>
-              <p className="mt-0.5 text-[15.5px] leading-relaxed text-muted">
+              <p className="mt-1 text-[16.5px] text-ink">{d.holds}</p>
+              <p className="mt-0.5 text-[16.5px] leading-relaxed text-muted">
                 {d.use}
                 {d.cite ? ` ${d.cite}.` : ""}
               </p>
@@ -97,9 +163,9 @@ export function Models() {
 
       <Section title="Which kind of model names bead types best" note="Share of published beads that get their published type, when the atoms of the bead are given.">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[30rem] text-[16px]">
+          <table className="w-full min-w-[30rem] text-[17px]">
             <thead>
-              <tr className="border-b border-line text-left text-[15.5px] text-muted">
+              <tr className="border-b border-line text-left text-[16.5px] text-muted">
                 <th scope="col" className="px-3 py-2 font-normal">
                   Kind of model
                 </th>
@@ -131,7 +197,7 @@ export function Models() {
             </tbody>
           </table>
         </div>
-        <div className="space-y-1.5 border-t border-line px-3 py-2.5 text-[15.5px] leading-relaxed text-muted">
+        <div className="space-y-1.5 border-t border-line px-3 py-2.5 text-[16.5px] leading-relaxed text-muted">
           <p>
             {tests.map((t) => `${t.title}: ${(best.get(t.key) ?? []).join(" and ")} lead${(best.get(t.key) ?? []).length === 1 ? "s" : ""}`).join(". ")}. The highest number of each test is in bold.
           </p>

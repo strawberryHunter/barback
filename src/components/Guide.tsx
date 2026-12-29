@@ -39,7 +39,7 @@ function Figure({ number, title, caption, children }: { number: number; title: s
   return (
     <figure className="overflow-hidden rounded-xl border border-line">
       <div className="p-4 sm:p-5">{children}</div>
-      <figcaption className="border-t border-line bg-side px-4 py-3 text-[16.5px] leading-relaxed text-ink sm:px-5">
+      <figcaption className="border-t border-line bg-side px-4 py-3 text-[17.5px] leading-relaxed text-ink sm:px-5">
         <span className="font-semibold">
           Figure {number}. {title}
         </span>{" "}
@@ -57,7 +57,7 @@ function Figure({ number, title, caption, children }: { number: number; title: s
 function Meter({ pull, reach, fill, scale = false }: { pull: number; reach: number; fill: string; scale?: boolean }) {
   const { from, width, end } = barOn(pull, reach);
   return (
-    <span className={cx("flex items-center gap-2.5 text-[16px] text-ink", scale && "pb-7")} aria-hidden="true">
+    <span className={cx("flex items-center gap-2.5 text-[17px] text-ink", scale && "pb-7")} aria-hidden="true">
       <span className="shrink-0">oil</span>
       <span className="relative block h-6 min-w-0 flex-1">
         <span className="absolute inset-x-0 top-1/2 h-2.5 -translate-y-1/2 rounded-full border border-line bg-raised" />
@@ -230,19 +230,19 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
           {/* what the level is called, its number in words, and the bar that draws the number */}
           <span className="block min-w-0">
             <span className="mb-1.5 flex flex-wrap items-baseline gap-x-2.5">
-              <span className="min-w-[2.75rem] text-[20px] font-semibold" style={{ color: colour.text }}>
+              <span className="min-w-[2.75rem] text-[21px] font-semibold" style={{ color: colour.text }}>
                 {l.id}
               </span>
-              <span className="nums text-[17px] font-semibold text-ink">{signed(pull)} kJ/mol</span>
+              <span className="nums text-[18px] font-semibold text-ink">{signed(pull)} kJ/mol</span>
               {/* on a phone the words go on a line of their own, so that the arrow stays beside the number */}
-              <span className="order-last basis-full text-[16px] text-ink sm:order-none sm:basis-auto">{heldMore(pull)}</span>
+              <span className="order-last basis-full text-[17px] text-ink sm:order-none sm:basis-auto">{heldMore(pull)}</span>
               <ChevronDown className={cx("ml-auto size-5 shrink-0 self-center text-muted sm:hidden", isOpen && "rotate-180")} aria-hidden="true" />
             </span>
             <Meter pull={pull} reach={barReach(l.family)} fill={colour.fill} />
           </span>
           <span className="block min-w-0">
-            <span className="block text-[17px] leading-snug text-ink">{l.words}</span>
-            <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[16px] text-muted">
+            <span className="block text-[18px] leading-snug text-ink">{l.words}</span>
+            <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[17px] text-muted">
               {count ? `${count.toLocaleString("en-US")} ${count === 1 ? "bead" : "beads"} in the published models` : "No bead in the published models"}
               {here.length > 0 && <Pill tone="accent">in yours</Pill>}
             </span>
@@ -253,7 +253,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
               {(found ?? []).slice(0, 2).map((e, k) => (
                 <span key={`${e.type}-${e.key}-${e.atoms.join()}`} className={cx("w-[166px] overflow-hidden rounded-md border border-line bg-paper", k === 0 ? "block" : "hidden min-[1640px]:block")}>
                   {thumbOf(e, 164, 96, 26)}
-                  <span className="block truncate border-t border-line px-1.5 py-0.5 text-[15px] text-ink">
+                  <span className="block truncate border-t border-line px-1.5 py-0.5 text-[16px] text-ink">
                     <span className="font-semibold" style={{ color: tint(e.type).text }}>
                       {e.type}
                     </span>{" "}
@@ -267,7 +267,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
           </span>
         </button>
         {isOpen && (
-          <div className="space-y-3 px-4 pb-4 text-[17px] leading-relaxed text-ink">
+          <div className="space-y-3 px-4 pb-4 text-[18px] leading-relaxed text-ink">
             {here.length > 0 && <p className="text-accent">In your molecule: {here.join(", ")}</p>}
             <p>
               The attraction between a regular {l.id} bead and water is {l.water.toFixed(2)} kJ/mol deep, between it and oil (a carbon chain, the C1 bead) {l.oil.toFixed(2)} kJ/mol.{" "}
@@ -284,7 +284,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
                     {found.slice(0, 10).map((e) => (
                       <figure key={`${e.type}-${e.key}-${e.atoms.join()}`} className="w-[186px] overflow-hidden rounded-lg border border-line bg-paper">
                         {thumbOf(e, 184, 116, 26)}
-                        <figcaption className="border-t border-line px-2 py-1.5 text-[15px] leading-snug text-ink">
+                        <figcaption className="border-t border-line px-2 py-1.5 text-[16px] leading-snug text-ink">
                           <span className="block">
                             <span className="font-semibold" style={{ color: tint(e.type).text }}>
                               {e.type}
@@ -311,7 +311,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
   return (
     <div className="space-y-6">
       {failed && (
-        <p role="alert" className="rounded-lg border border-warn/40 bg-warn/10 px-4 py-2.5 text-[17px] text-warn">
+        <p role="alert" className="rounded-lg border border-warn/40 bg-warn/10 px-4 py-2.5 text-[18px] text-warn">
           The drawings could not be made: {failed}
         </p>
       )}
@@ -332,7 +332,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
       >
         <div className="grid items-center gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
           <div>{whole ? <Structure molecule={drawn(whole)} dark={dark} fontSize={17} /> : <Waiting className="h-[220px]" />}</div>
-          <div className="space-y-3 text-[17px] leading-relaxed text-ink">
+          <div className="space-y-3 text-[18px] leading-relaxed text-ink">
             <p>
               Martini 3 does not follow every atom. Two to four heavy atoms, with their hydrogens, become one particle: a <strong className="font-semibold">bead</strong>. Each coloured stroke lies over the atoms
               of one bead.
@@ -365,7 +365,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
         caption="A type is a size, a family, a level and sometimes labels, written in that order. A regular bead writes no letter for its size: N4, not RN4. Type any Martini 3 type above to take it apart."
       >
         <div className="flex flex-wrap items-center gap-2">
-          <label htmlFor="read-type" className="text-[17px] text-ink">
+          <label htmlFor="read-type" className="text-[18px] text-ink">
             Type
           </label>
           <input
@@ -376,16 +376,16 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
             autoCapitalize="off"
             autoCorrect="off"
             autoComplete="off"
-            className={cx("h-10 w-32 rounded-lg border border-line bg-paper px-3 text-[20px] font-semibold text-ink", FOCUS)}
+            className={cx("h-10 w-32 rounded-lg border border-line bg-paper px-3 text-[21px] font-semibold text-ink", FOCUS)}
           />
-          <span className="ml-1 text-[16.5px] text-muted">{beads.length ? "in your molecule:" : "or try"}</span>
+          <span className="ml-1 text-[17.5px] text-muted">{beads.length ? "in your molecule:" : "or try"}</span>
           {tries.map((type) => (
             <button
               key={type}
               type="button"
               onClick={() => setTyped(type)}
               aria-pressed={read.type === type}
-              className={cx("h-9 rounded-full border px-3 text-[17px] font-semibold", FOCUS, read.type === type ? "border-accent/60 bg-accent/10" : "border-line hover:bg-raised")}
+              className={cx("h-9 rounded-full border px-3 text-[18px] font-semibold", FOCUS, read.type === type ? "border-accent/60 bg-accent/10" : "border-line hover:bg-raised")}
               style={{ color: tint(type).text }}
             >
               {type}
@@ -393,32 +393,32 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
           ))}
         </div>
         {read.wrong && (
-          <p role="alert" className="mt-4 text-[17px] text-warn">
+          <p role="alert" className="mt-4 text-[18px] text-warn">
             {read.wrong}. A type looks like SN4a: an S or a T for a small or a tiny bead, a family (P, N, C, X, Q or D), a level, then labels.
           </p>
         )}
-        {!read.type && <p className="mt-4 text-[17px] text-muted">Write a type, such as SN4a.</p>}
+        {!read.type && <p className="mt-4 text-[18px] text-muted">Write a type, such as SN4a.</p>}
         {read.parts && read.level && (
           <>
             <ol className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {read.parts.map((part, k) => (
                 <li key={`${part.role}-${k}`} className="rounded-lg border border-line p-3.5">
-                  <p className="text-[16px] text-muted">{ROLE[part.role]}</p>
+                  <p className="text-[17px] text-muted">{ROLE[part.role]}</p>
                   <p className="mt-1 flex h-[48px] items-end">
                     {part.text ? (
                       <span className="text-[46px] font-semibold leading-none" style={{ color: part.role === "family" || part.role === "level" ? tint(read.level.id).text : undefined }}>
                         {part.text}
                       </span>
                     ) : (
-                      <span className="rounded-md border border-dashed border-line px-2 py-1 text-[16.5px] text-muted">no letter</span>
+                      <span className="rounded-md border border-dashed border-line px-2 py-1 text-[17.5px] text-muted">no letter</span>
                     )}
                   </p>
-                  <p className="mt-2.5 text-[18px] font-semibold text-ink">{part.name}</p>
-                  <p className="mt-1 text-[16.5px] leading-relaxed text-ink">{part.words}</p>
+                  <p className="mt-2.5 text-[19px] font-semibold text-ink">{part.name}</p>
+                  <p className="mt-1 text-[17.5px] leading-relaxed text-ink">{part.words}</p>
                 </li>
               ))}
             </ol>
-            <p className="mt-4 text-[17px] leading-relaxed text-ink">
+            <p className="mt-4 text-[18px] leading-relaxed text-ink">
               A regular {read.level.id} bead and water attract each other with {read.level.water.toFixed(2)} kJ/mol, the bead and oil (a carbon chain, the C1 bead) with {read.level.oil.toFixed(2)} kJ/mol:{" "}
               {pullOf(read.level) >= 0 ? "water holds it" : "oil holds it"} <span className="nums font-semibold">{Math.abs(pullOf(read.level)).toFixed(2)} kJ/mol</span> more strongly than{" "}
               {pullOf(read.level) >= 0 ? "oil" : "water"} does.
@@ -443,16 +443,16 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
                     {s.letter}
                   </span>
                 </div>
-                <p className="mt-2 text-[20px] font-semibold text-ink">{s.name}</p>
-                <p className="nums text-[17px] text-ink">
+                <p className="mt-2 text-[21px] font-semibold text-ink">{s.name}</p>
+                <p className="nums text-[18px] text-ink">
                   {s.sigma.toFixed(2)} nm, {s.mass} u
                 </p>
-                <p className="mt-1 text-[16.5px] leading-relaxed text-ink">{s.words}</p>
+                <p className="mt-1 text-[17.5px] leading-relaxed text-ink">{s.words}</p>
                 <div className="mt-3 w-full border-t border-line pt-3">
                   {sketch ? (
                     <>
                       <Structure molecule={drawn(sketch)} dark={dark} fontSize={16} />
-                      <p className="mt-1 text-[16px] text-muted">
+                      <p className="mt-1 text-[17px] text-muted">
                         {sketch.name}: {sketch.chem.atoms.length} heavy atoms, {sketch.beads.length} beads
                       </p>
                     </>
@@ -476,16 +476,16 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
 
       <div>
         <h2 className="text-[24px] font-semibold text-ink">Level by level</h2>
-        <p className="mt-1.5 max-w-[78ch] text-[17px] leading-relaxed text-ink">
+        <p className="mt-1.5 max-w-[78ch] text-[18px] leading-relaxed text-ink">
           One row for each level, with the chemical groups the published models give it. Open a row to see up to ten of those groups drawn.
         </p>
       </div>
 
       <section className="rounded-xl border border-line p-4 sm:p-5" aria-labelledby="read-a-row">
-        <h3 id="read-a-row" className="text-[20px] font-semibold text-ink">
+        <h3 id="read-a-row" className="text-[21px] font-semibold text-ink">
           How to read the bar of a row
         </h3>
-        <p className="mt-1.5 max-w-[78ch] text-[17px] leading-relaxed text-ink">
+        <p className="mt-1.5 max-w-[78ch] text-[18px] leading-relaxed text-ink">
           Every level has one number: how much more strongly water holds a regular bead of the level than oil does, in kJ/mol. Oil is a straight carbon chain, which Martini 3 builds from C1 beads. The bar
           draws that number. It starts at the tick in the middle, where water and oil hold the bead alike, and runs to the right when water holds the bead more and to the left when oil does.
         </p>
@@ -499,14 +499,14 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
             return (
               <div key={id} className="rounded-lg border border-line p-3.5">
                 <p className="mb-2 flex flex-wrap items-baseline gap-x-2.5">
-                  <span className="text-[20px] font-semibold" style={{ color: tint(id).text }}>
+                  <span className="text-[21px] font-semibold" style={{ color: tint(id).text }}>
                     {id}
                   </span>
-                  <span className="nums text-[17px] font-semibold text-ink">{signed(pull)} kJ/mol</span>
-                  <span className="text-[16px] text-ink">{heldMore(pull)}</span>
+                  <span className="nums text-[18px] font-semibold text-ink">{signed(pull)} kJ/mol</span>
+                  <span className="text-[17px] text-ink">{heldMore(pull)}</span>
                 </p>
                 <Meter pull={pull} reach={reach} fill={tint(id).fill} scale />
-                <p className="mt-1 text-[17px] leading-relaxed text-ink">
+                <p className="mt-1 text-[18px] leading-relaxed text-ink">
                   {more} attracts a regular {id} bead with {(pull >= 0 ? l.water : l.oil).toFixed(2)} kJ/mol, {less} with {(pull >= 0 ? l.oil : l.water).toFixed(2)} kJ/mol. {more} holds it{" "}
                   <span className="nums font-semibold">{Math.abs(pull).toFixed(2)} kJ/mol</span> more, so the bar runs to the {pull >= 0 ? "right" : "left"}: {Math.abs(pull).toFixed(2)} of the {reach} kJ/mol
                   that half of the track stands for.
@@ -515,7 +515,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
             );
           })}
         </div>
-        <p className="mt-4 max-w-[78ch] text-[17px] leading-relaxed text-ink">
+        <p className="mt-4 max-w-[78ch] text-[18px] leading-relaxed text-ink">
           A bar that reaches the end of its track stands for 3 kJ/mol, in the rows of the ions (Q and D) for 6 kJ/mol. The number compares two attractions of the force field; it is not a measured free energy
           of transfer.
         </p>
@@ -524,11 +524,11 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
       {(Object.keys(FAMILIES) as Family[]).map((family) => (
         <section key={family} className="overflow-hidden rounded-xl border border-line">
           <header className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 border-b border-line bg-side px-4 py-2.5">
-            <span className="text-[20px] font-semibold" style={{ color: tint(`${family}1`).text }}>
+            <span className="text-[21px] font-semibold" style={{ color: tint(`${family}1`).text }}>
               {family}
             </span>
-            <h3 className="text-[20px] font-semibold text-ink">{FAMILIES[family].name}</h3>
-            <p className="min-w-0 basis-full text-[17px] text-ink sm:flex-1 sm:basis-0">{FAMILIES[family].words}</p>
+            <h3 className="text-[21px] font-semibold text-ink">{FAMILIES[family].name}</h3>
+            <p className="min-w-0 basis-full text-[18px] text-ink sm:flex-1 sm:basis-0">{FAMILIES[family].words}</p>
           </header>
           {LEVELS.filter((l) => l.family === family).map(row)}
         </section>
@@ -536,14 +536,14 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
 
       <section className="overflow-hidden rounded-xl border border-line">
         <header className="border-b border-line bg-side px-4 py-2.5">
-          <h3 className="text-[20px] font-semibold text-ink">Labels</h3>
-          <p className="text-[17px] text-ink">Small letters after the level. They change how the bead is held by a few kinds of neighbour, not its level.</p>
+          <h3 className="text-[21px] font-semibold text-ink">Labels</h3>
+          <p className="text-[18px] text-ink">Small letters after the level. They change how the bead is held by a few kinds of neighbour, not its level.</p>
         </header>
         <dl className="divide-y divide-line">
           {LABELS.map((l) => (
             <div key={l.letter} className="flex gap-3 px-4 py-2.5">
-              <dt className="w-8 shrink-0 text-[20px] font-semibold text-ink">{l.letter}</dt>
-              <dd className="text-[17px] leading-relaxed text-ink">
+              <dt className="w-8 shrink-0 text-[21px] font-semibold text-ink">{l.letter}</dt>
+              <dd className="text-[18px] leading-relaxed text-ink">
                 <span className="font-semibold">{l.name}.</span> {l.words}
               </dd>
             </div>
@@ -551,7 +551,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
         </dl>
       </section>
 
-      <p className="max-w-[78ch] text-[16.5px] leading-relaxed text-muted">
+      <p className="max-w-[78ch] text-[17.5px] leading-relaxed text-muted">
         The numbers are read off the interaction table of martini_v3.0.0.itp; the groups named for a level are the ones its published beads are made of. The count of beads in a row is taken over the 345
         published models in Barback.
       </p>

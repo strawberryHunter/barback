@@ -176,7 +176,7 @@ the atoms). The exit code is what a job script needs:
 
 ```text
 $ barback backmap public/example/back/* --out atoms/
-Barback 0.6.0, beads to atoms. Temperature 300 K, seed 1
+Barback 0.6.1, beads to atoms. Temperature 300 K, seed 1
 ...
 Molecules
   name  count  atoms each  from
@@ -240,7 +240,7 @@ and checks the atoms and writes the folder only when it is given one (`out`).
 
 ```sh
 npm install
-npm test          # 537 tests; six of them call Python (pypdf to read a PDF back, PyTorch and
+npm test          # 545 tests; six of them call Python (pypdf to read a PDF back, PyTorch and
                   # scikit-learn for the kept models) and are skipped by name where it lacks
                   # them: BARBACK_PYTHON=/path/to/python npm test
 npm run build     # the page, into dist/

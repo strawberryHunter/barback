@@ -30,7 +30,7 @@ export function DropZone({
         "group block w-full rounded-xl border-2 border-dashed text-center transition-colors",
         FOCUS,
         isHeld ? "border-accent bg-accent/10" : "border-line bg-side hover:border-accent hover:bg-raised",
-        size === "large" && "flex flex-col items-center justify-center px-6 py-8",
+        size === "large" && "flex flex-1 flex-col items-center justify-center px-6 py-6",
         size === "strip" && "px-4 py-3 text-left",
         size === "side" && "rounded-lg px-3 py-3",
       )}
@@ -38,23 +38,23 @@ export function DropZone({
       {size === "large" ? (
         <>
           <Upload className="mx-auto size-7 text-accent" />
-          <span className="mt-3 block text-[22px] font-semibold leading-snug text-ink">{says}</span>
-          <span className="mx-auto mt-1.5 block max-w-[520px] text-[16.5px] leading-relaxed text-muted">{hint}</span>
-          <span className="mt-5 inline-flex h-9 items-center rounded-lg bg-accent px-4 text-[17px] font-medium text-on-accent group-hover:brightness-95">Choose files</span>
+          <span className="mt-3 block text-[24px] font-semibold leading-snug text-ink">{says}</span>
+          <span className="mx-auto mt-1.5 block max-w-[520px] text-[17.5px] leading-relaxed text-muted">{hint}</span>
+          <span className="mt-5 inline-flex h-9 items-center rounded-lg bg-accent px-4 text-[18px] font-medium text-on-accent group-hover:brightness-95">Choose files</span>
         </>
       ) : size === "strip" ? (
         <span className="flex items-center gap-3">
           <Upload className="size-5 shrink-0 text-accent" />
           <span className="min-w-0">
-            <span className="block text-[17px] font-semibold text-ink">{says}</span>
-            <span className="block text-[15.5px] leading-snug text-muted">{hint}</span>
+            <span className="block text-[18px] font-semibold text-ink">{says}</span>
+            <span className="block text-[16.5px] leading-snug text-muted">{hint}</span>
           </span>
         </span>
       ) : (
         <>
           <Upload className="mx-auto size-4 text-accent" />
-          <span className="mt-1.5 block text-[16px] font-semibold leading-snug text-ink">{says}</span>
-          <span className="mt-0.5 block text-[15.5px] leading-snug text-muted">{hint}</span>
+          <span className="mt-1.5 block text-[17px] font-semibold leading-snug text-ink">{says}</span>
+          <span className="mt-0.5 block text-[16.5px] leading-snug text-muted">{hint}</span>
         </>
       )}
     </button>
@@ -77,7 +77,7 @@ export function NameBox({ size, busy, onLookup, seed }: { size: "large" | "side"
   const id = `name-box-${size}`;
   return (
     <form onSubmit={send}>
-      <label htmlFor={id} className={cx("block font-semibold text-ink", size === "large" ? "text-[17px]" : "text-[16px]")}>
+      <label htmlFor={id} className={cx("block font-semibold text-ink", size === "large" ? "text-[18px]" : "text-[17px]")}>
         {size === "large" ? "No file? Type a name or paste a SMILES" : "Or a name or a SMILES"}
       </label>
       <div className={cx("mt-1.5 flex gap-2", size === "side" && "flex-col")}>
@@ -93,19 +93,19 @@ export function NameBox({ size, busy, onLookup, seed }: { size: "large" | "side"
             autoCapitalize="off"
             autoCorrect="off"
             autoComplete="off"
-            className={cx("w-full rounded-lg border border-line bg-paper pl-9 pr-3 text-ink placeholder:text-muted", FOCUS, size === "large" ? "h-11 text-[17px]" : "h-10 text-[16px]")}
+            className={cx("w-full rounded-lg border border-line bg-paper pl-9 pr-3 text-ink placeholder:text-muted", FOCUS, size === "large" ? "h-11 text-[18px]" : "h-10 text-[17px]")}
           />
         </span>
         <button
           type="submit"
           disabled={busy || !typed.trim()}
-          className={cx("shrink-0 rounded-lg bg-accent px-4 font-medium text-on-accent hover:brightness-95 disabled:opacity-40", FOCUS, size === "large" ? "h-11 text-[17px]" : "h-10 text-[16px]")}
+          className={cx("shrink-0 rounded-lg bg-accent px-4 font-medium text-on-accent hover:brightness-95 disabled:opacity-40", FOCUS, size === "large" ? "h-11 text-[18px]" : "h-10 text-[17px]")}
         >
           {busy ? "Looking it up\u2026" : "Build its beads"}
         </button>
       </div>
-      <p className={cx("mt-1.5 leading-snug text-muted", size === "large" ? "text-[16px]" : "text-[15.5px]")}>
-        {size === "large" ? "What you type goes to PubChem, which sends back the molecule with its atoms in 3D. A structure file's text can be pasted anywhere on this page." : "It goes to PubChem, which sends the 3D structure back."}
+      <p className={cx("mt-1.5 leading-snug text-muted", size === "large" ? "text-[17px]" : "text-[16.5px]")}>
+        {size === "large" ? "Sent to PubChem, which returns the 3D structure." : "It goes to PubChem, which sends the 3D structure back."}
       </p>
     </form>
   );

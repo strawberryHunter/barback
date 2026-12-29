@@ -65,6 +65,7 @@ function Bead({
   dark,
   state,
   onClick,
+  delay,
 }: {
   d: Pick<Depiction, "atoms" | "reach" | "fontSize">;
   type: string;
@@ -73,12 +74,18 @@ function Bead({
   dark: boolean;
   state: "on" | "off" | "plain";
   onClick?: () => void;
+  /** comes in after this many milliseconds, where the beads appear one after another */
+  delay?: number;
 }) {
   const colour = familyColour(type);
   const lines = shape.map(([a, b]) => [d.atoms[a], d.atoms[b]] as const);
   const dim = state === "off" ? 0.3 : 1;
   return (
-    <g className={onClick ? "cursor-pointer" : undefined} onClick={onClick}>
+    <g
+      className={cx(onClick && "cursor-pointer", delay !== undefined && "bead-in")}
+      style={delay === undefined ? undefined : { animationDelay: `${delay}ms` }}
+      onClick={onClick}
+    >
       {lines.length > 0 && (
         <path
           d={path(lines)}
@@ -107,6 +114,11 @@ function Bead({
   );
 }
 
+/** When bead `k` comes in, in milliseconds after the drawing is there. */
+export function beadDelay(k: number): number {
+  return 350 + 220 * k;
+}
+
 /** How wide the drawing really is on the screen, so the letters come out the same size whatever the window. */
 function useWidth(fallback: number): [React.RefObject<HTMLDivElement>, number] {
   const box = useRef<HTMLDivElement>(null);
@@ -131,6 +143,7 @@ export function Structure({
   width: given,
   sites = [],
   fontSize,
+  appear = false,
 }: {
   molecule: Pick<MoleculeResult, "chem" | "beads" | "xyz" | "name" | "flat">;
   dark: boolean;
@@ -140,6 +153,8 @@ export function Structure({
   sites?: readonly VirtualSite[];
   /** the size of the letters, in the unit of the picture; left out, it follows the width */
   fontSize?: number;
+  /** the beads come in one after another: the picture of the first screen */
+  appear?: boolean;
 }) {
   const [box, measured] = useWidth(given ?? 860);
   const width = given ?? measured;
@@ -147,7 +162,7 @@ export function Structure({
   const d = useMemo(
     () =>
       depict(molecule, width, {
-        fontSize: fontSize ?? Math.min(23, Math.max(13, width / 48)),
+        fontSize: fontSize ?? Math.min(24, Math.max(15, width / 44)),
       }),
     [molecule, width, fontSize],
   );
@@ -168,6 +183,7 @@ export function Structure({
             shape={d.shapes[k]}
             label={d.labels[k]}
             dark={dark}
+            delay={appear ? beadDelay(k) : undefined}
             state={
               selected === null || selected === undefined
                 ? "plain"

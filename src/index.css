@@ -46,7 +46,23 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* The beads of the first screen's drawing come in one after another, over atoms that are there from the start. */
+@keyframes bead-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.bead-in {
+  animation: bead-in 0.45s ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .bead-in {
+    animation: none;
+  }
   *,
   *::before,
   *::after {
