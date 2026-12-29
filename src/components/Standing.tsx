@@ -157,15 +157,15 @@ function DuelBar({ name, value, mark, mine }: { name: string; value: number; mar
 
 function Duel({ measure, tool, ours, theirs, mark }: { measure: string; tool: string; ours: number; theirs: number; mark?: number }) {
   return (
-    <figure className="flex flex-col justify-between rounded-lg border border-line/70 bg-canvas/70 p-3.5">
-      <figcaption className="text-[13px] font-semibold text-ink">{measure}</figcaption>
-      <div className="mt-3 space-y-3">
+    <figure className="flex flex-col justify-between rounded-xl border border-line/70 bg-canvas/80 p-3.5">
+      <figcaption className="text-[12.5px] font-semibold text-ink">{measure}</figcaption>
+      <div className="mt-3 space-y-2.5">
         <DuelBar name="Barback" value={ours} mark={mark} mine />
         <DuelBar name={tool} value={theirs} mine={false} />
       </div>
       {mark !== undefined && (
         <p className="mt-2.5 text-[11.5px] leading-snug text-muted">
-          Line: similar molecules left out too, <span className="nums font-mono">{pct(mark)}</span>.
+          Line: similar molecules left out, <span className="nums font-mono">{pct(mark)}</span>.
         </p>
       )}
     </figure>
@@ -176,47 +176,49 @@ function Duel({ measure, tool, ours, theirs, mark }: { measure: string; tool: st
  * The benchmark against the tool that exists already, as two pairs of bars: on the molecules of a library Barback
  * never saw where that was run, otherwise on its own library with each molecule left out.
  */
-export function Benchmark() {
+export function Benchmark({ compact = false }: { compact?: boolean } = {}) {
   const { against } = ACCOUNT;
   const { answered, unseen } = against;
   const modelTotal = ACCOUNT.data.reduce((t, d) => t + (d.count?.molecules ?? 0), 0);
+  const bars = unseen
+    ? unseen.answered.rows.map((row) => <Duel key={row.measure} measure={row.measure} tool={against.tool} ours={row.ours} theirs={row.theirs} />)
+    : answered.rows.map((row) => <Duel key={row.measure} measure={row.measure} tool={against.tool} ours={row.random} theirs={row.theirs} mark={row.similar} />);
   return (
-    <section aria-label={`Benchmark against ${against.tool}`} className="card rounded-xl border border-line bg-paper p-5">
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_minmax(0,1fr)] lg:items-stretch">
+    <section aria-label={`Benchmark against ${against.tool}`} className="card flex h-full flex-col justify-between rounded-2xl border border-line bg-paper p-5">
+      <div className={cx("grid gap-4", compact ? "grid-cols-1" : "lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_minmax(0,1fr)] lg:items-stretch")}>
         <div className="flex flex-col justify-between">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-accent">Benchmark</p>
-            <h3 className="mt-1 text-[17px] font-semibold leading-snug text-ink">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-accent">Benchmark</p>
+              <div className="flex flex-wrap gap-1.5">
+                <span className="rounded-full border border-line bg-canvas px-2 py-0.5 text-[11px] text-muted">
+                  <span className="nums font-mono font-semibold text-ink">{modelTotal.toLocaleString("en-US")}</span> models
+                </span>
+                <span className="rounded-full border border-line bg-canvas px-2 py-0.5 text-[11px] text-muted">
+                  <span className="nums font-mono font-semibold text-ink">{ACCOUNT.checks.sasa.median.toFixed(2)}&nbsp;%</span> vs gmx sasa
+                </span>
+              </div>
+            </div>
+            <h3 className="mt-1.5 text-[17px] font-semibold tracking-[-0.015em] text-ink">
               Barback vs{" "}
               <a href={against.url} target="_blank" rel="noreferrer" className={cx(LINK, "whitespace-nowrap")}>
                 {against.tool}
               </a>
             </h3>
-            <p className="mt-1.5 text-[13px] leading-relaxed text-ink">
+            <p className="mt-1 text-[12.5px] text-muted">
               {unseen ? (
                 <>
-                  <span className="nums font-mono font-medium">{unseen.answered.molecules}</span> molecules of a library Barback never saw.
+                  <span className="nums font-mono font-medium text-ink">{unseen.answered.molecules}</span> unseen published models · agreement, not simulation quality.
                 </>
               ) : (
                 <>
-                  <span className="nums font-mono font-medium">{answered.molecules}</span> published models, each left out of training first.
+                  <span className="nums font-mono font-medium text-ink">{answered.molecules}</span> published models (leave-one-out).
                 </>
               )}
             </p>
-            <p className="mt-1 text-[12px] leading-snug text-muted">Agreement with the published model, not simulation quality.</p>
-          </div>
-          <div className="mt-4 flex flex-wrap gap-1.5">
-            <span className="rounded-full border border-line bg-canvas px-2.5 py-0.5 text-[11.5px] text-muted">
-              <span className="nums font-mono font-semibold text-ink">{modelTotal.toLocaleString("en-US")}</span> models
-            </span>
-            <span className="rounded-full border border-line bg-canvas px-2.5 py-0.5 text-[11.5px] text-muted">
-              <span className="nums font-mono font-semibold text-ink">{ACCOUNT.checks.sasa.median.toFixed(2)}&nbsp;%</span> vs gmx sasa
-            </span>
           </div>
         </div>
-        {unseen
-          ? unseen.answered.rows.map((row) => <Duel key={row.measure} measure={row.measure} tool={against.tool} ours={row.ours} theirs={row.theirs} />)
-          : answered.rows.map((row) => <Duel key={row.measure} measure={row.measure} tool={against.tool} ours={row.random} theirs={row.theirs} mark={row.similar} />)}
+        {compact ? <div className="grid gap-3 sm:grid-cols-2">{bars}</div> : bars}
       </div>
     </section>
   );
@@ -243,24 +245,24 @@ export const FEATURES: readonly { what: string; has: readonly [boolean, boolean,
 /** What Barback does beside the tools that exist already, as a table of ticks. */
 export function Features() {
   return (
-    <section aria-label="What each tool does" className="card rounded-xl border border-line bg-paper p-5">
+    <section aria-label="What each tool does" className="card rounded-2xl border border-line bg-paper p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-wider text-accent">Capabilities</p>
-          <h3 className="mt-1 text-[17px] font-semibold leading-snug text-ink">One tool for both ways</h3>
+          <h3 className="mt-1 text-[17px] font-semibold tracking-[-0.015em] text-ink">One tool for both ways</h3>
         </div>
       </div>
       {/* relative: the words for screen readers in the cells are placed out of the flow, and must stay inside this scroller */}
-      <div className="relative mt-3 overflow-x-auto rounded-lg border border-line/80">
-        <table className="w-full min-w-[34rem] border-collapse text-[13.5px]">
+      <div className="relative mt-3 overflow-x-auto rounded-xl border border-line/80">
+        <table className="w-full min-w-[34rem] border-collapse text-[13px]">
           <thead>
             <tr className="border-b border-line bg-side/70">
-              <th scope="col" className="px-3.5 py-2 text-left text-[11.5px] font-semibold uppercase tracking-wider text-muted">
+              <th scope="col" className="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-muted">
                 <span className="sr-only">What it does</span>
                 Capability
               </th>
               {TOOLS.map((tool, k) => (
-                <th key={tool.name} scope="col" className={cx("w-[9rem] whitespace-nowrap px-3 py-2 text-center text-[13px] font-semibold", k === 0 ? "bg-accent/10 text-accent" : "text-muted")}>
+                <th key={tool.name} scope="col" className={cx("w-[9.5rem] whitespace-nowrap px-3 py-2.5 text-center text-[12.5px] font-semibold", k === 0 ? "bg-accent/10 text-accent" : "text-muted")}>
                   {tool.url ? (
                     <a href={tool.url} target="_blank" rel="noreferrer" className={LINK}>
                       {tool.name}
@@ -272,14 +274,14 @@ export function Features() {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-line/70">
+          <tbody className="divide-y divide-line/60">
             {FEATURES.map((f) => (
               <tr key={f.what} className="transition-colors hover:bg-canvas/70">
-                <th scope="row" className="px-3.5 py-2 text-left font-normal text-ink">
+                <th scope="row" className="px-4 py-2.5 text-left font-normal text-ink">
                   {f.what}
                 </th>
                 {f.has.map((yes, k) => (
-                  <td key={k} className={cx("px-3 py-2 text-center", k === 0 && "bg-accent/[0.06]")}>
+                  <td key={k} className={cx("px-3 py-2.5 text-center", k === 0 && "bg-accent/[0.05]")}>
                     {yes ? (
                       k === 0 ? (
                         <span className="mx-auto inline-grid size-5 place-items-center rounded-full bg-accent/15 text-accent">
@@ -289,7 +291,7 @@ export function Features() {
                         <Check aria-hidden="true" strokeWidth={2.4} className="mx-auto size-4 text-muted" />
                       )
                     ) : (
-                      <span aria-hidden="true" className="text-muted/60">–</span>
+                      <span aria-hidden="true" className="text-muted/50">–</span>
                     )}
                     <span className="sr-only">{yes ? "yes" : "no"}</span>
                   </td>
@@ -299,8 +301,8 @@ export function Features() {
           </tbody>
         </table>
       </div>
-      <p className="mt-2.5 text-[12px] leading-snug text-muted">
-        A tick says the tool supports it, not how well. {TOOLS[1].name} 0.0.0 and backward.py (Wassenaar et al., 2014) as published. backward.py ships mapping files for proteins and lipids; Barback takes each molecule&apos;s atoms from a file you supply.
+      <p className="mt-2.5 text-[11.5px] text-muted">
+        Presence of feature only. {TOOLS[1].name} 0.0.0 and backward.py (Wassenaar et al., 2014) as published.
       </p>
     </section>
   );

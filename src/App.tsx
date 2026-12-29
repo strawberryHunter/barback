@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, Download, ExternalLink, FileText, Film, FolderOpen, Menu, Play, Undo2, X } from "lucide-react";
+import { AlertTriangle, Check, Download, ExternalLink, FileText, Film, FolderOpen, Github, Monitor, Moon, Play, Search, Sun, Undo2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Back } from "./components/Back";
 import { Beads } from "./components/Beads";
@@ -8,9 +8,10 @@ import { Guide } from "./components/Guide";
 import { Models } from "./components/Models";
 import { Bonded } from "./components/Bonded";
 import { Landing } from "./components/Landing";
+import { ModelPicker } from "./components/ModelPicker";
 import { SceneView } from "./components/SceneView";
 import { Benchmark, Built, Checked, Sources } from "./components/Standing";
-import { Sidebar, Wordmark, type OpenFile, type View } from "./components/Sidebar";
+import { Wordmark, type View } from "./components/Sidebar";
 import { MoleculeThumb, Structure } from "./components/Structure";
 import { Button, cx, FOCUS, Formula, IconButton, manyWays, Panel, Pill } from "./components/ui";
 import { useBack } from "./components/useBack";
@@ -25,7 +26,7 @@ import { fetchStructure } from "./lib/pubchem";
 import { report } from "./lib/report";
 import { beadName } from "./lib/writers";
 import { zip } from "./lib/zip";
-import { useTheme } from "./theme";
+import { useTheme, type ThemeMode } from "./theme";
 import { analyzeFile, analyzeModel, askCatalogue, renderFilm, warmUp } from "./worker/client";
 
 const ALTERNATIVES = 6;
@@ -81,8 +82,7 @@ export const WAYS: { view: View; name: string; short: string }[] = [
   { view: "back", name: "Beads \u2192 atoms", short: "Beads \u2192 atoms" },
 ];
 
-/** A screen wide enough for the side list to stand beside the work. */
-const wide = () => typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches;
+const NEXT_THEME: Record<ThemeMode, ThemeMode> = { system: "light", light: "dark", dark: "system" };
 
 const stemOf = (name: string) => name.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 24) || "molecule";
 
@@ -106,9 +106,7 @@ export default function App() {
   const [filming, setFilming] = useState<number | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [catalogue, setCatalogue] = useState<{ models: CatalogueEntry[]; counts: Record<string, number> }>({ models: [], counts: {} });
-  const [drawer, setDrawer] = useState(false);
-  /** the side is folded away on a wide screen */
-  const [folded, setFolded] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [panel, setPanel] = useState<Tab>("beads");
   const [structView, setStructView] = useState<"2d" | "3d">("2d");
   const picker = useRef<HTMLInputElement>(null);
@@ -126,13 +124,23 @@ export default function App() {
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
   }, []);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPickerOpen((o) => !o);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   const show = useCallback((entry: Opened) => {
     setOpened((before) => [entry, ...before.filter((o) => o.id !== entry.id)].slice(0, 8));
     setActive({ file: entry.id, molecule: 0 });
     setView("molecule");
     setSelected(null);
     setPanel("beads");
-    setDrawer(false);
   }, []);
 
   const openText = useCallback(
@@ -174,7 +182,6 @@ export default function App() {
       setBusy(true);
       setError(null);
       setView("molecule");
-      setDrawer(false);
       try {
         const found = await fetchStructure(query, (url, init) => fetch(url, init));
         const title = found.title.replace(/[^\w .,'+()-]/g, "").trim().slice(0, 60) || "molecule";
@@ -212,8 +219,7 @@ export default function App() {
       if (!files.length) return;
       if (view === "back" || meantForBack(files.map((file) => file.name))) {
         setView("back");
-        setDrawer(false);
-        try {
+          try {
           addToBack(await Promise.all(files.map(async (file) => ({ name: file.name, text: await file.text() }))));
         } catch (e) {
           setError(`A file could not be read: ${e instanceof Error ? e.message : String(e)}`);
@@ -403,46 +409,23 @@ export default function App() {
 
   // a way of cutting the molecule that is all but impossible is not worth a thumbnail
   const worth = (molecule?.mappings ?? []).map((option, i) => ({ option, i })).filter(({ option, i }) => i === molecule?.mapping || option.probability === null || option.probability >= 0.005);
-  const sidebarFiles: OpenFile[] = useMemo(() => opened.map((o) => ({ id: o.id, title: o.title, molecules: o.analysis.molecules })), [opened]);
   const notes = current ? [...current.analysis.file.notes, ...(molecule?.notes ?? [])] : [];
   const scene3d = useMemo(() => (molecule ? moleculeToScene(molecule) : null), [molecule]);
   useEffect(() => {
     setStructView("2d");
   }, [active?.file, active?.molecule]);
 
-  const sidebar = (
-    <Sidebar
-      files={sidebarFiles}
-      active={active}
-      onLookup={(query) => void lookup(query)}
-      busy={busy}
-      seed={seed}
-      onPick={(file, m) => {
-        setActive({ file, molecule: m });
-        setView("molecule");
-        setSelected(null);
-        setDrawer(false);
-      }}
-      onClose={(file) => {
-        setOpened((list) => list.filter((o) => o.id !== file));
-        if (active?.file === file) setActive(null);
-      }}
-      view={view}
-      onView={(v) => {
-        setView(v);
-        setDrawer(false);
-      }}
-      models={catalogue.models}
-      onModel={(key) => void openModel(key)}
-      theme={mode}
-      onTheme={setMode}
-      dark={dark}
-      version={__APP_VERSION__}
-    />
-  );
+  const ThemeIcon = mode === "system" ? Monitor : mode === "light" ? Sun : Moon;
+
+  const navItems: { view: View; label: string; short: string; onClick: () => void; active: boolean }[] = [
+    { view: "molecule", label: "Atoms \u2192 Martini 3", short: "AA\u2192CG", onClick: () => setView("molecule"), active: view === "molecule" },
+    { view: "back", label: "Beads \u2192 Atoms", short: "CG\u2192AA", onClick: () => setView("back"), active: view === "back" },
+    { view: "guide", label: "Bead Types", short: "Types", onClick: () => setView("guide"), active: view === "guide" },
+    { view: "models", label: "Validation", short: "Checks", onClick: () => setView("models"), active: view === "models" },
+  ];
 
   return (
-    <div className="flex h-full">
+    <div id="work" ref={work} tabIndex={-1} className="flex min-h-full flex-col overflow-x-clip bg-canvas focus:outline-none">
       <input
         ref={picker}
         type="file"
@@ -450,91 +433,144 @@ export default function App() {
         className="hidden"
         onChange={(e) => {
           void takeFiles(e.target.files);
-          // the same file can be chosen again
           e.target.value = "";
         }}
         accept={view === "back" ? BACK_ACCEPT : ".pdb,.ent,.gro,.itp,.top,.xyz,.mol,.sdf,.mol2,.map"}
       />
-      <a
-        href="#work"
-        className={`sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-3 focus:py-2 focus:text-[13px] focus:font-semibold focus:text-on-accent ${FOCUS}`}
-      >
-        Skip the list of models
-      </a>
 
-      <aside className={cx("hidden w-[252px] shrink-0 border-r border-line bg-side", !folded && "lg:block")}>{sidebar}</aside>
-      {drawer && (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <button type="button" aria-label="Close the menu" onClick={() => setDrawer(false)} className="absolute inset-0 bg-black/40" />
-          <aside className="absolute inset-y-0 left-0 w-[280px] max-w-[88vw] border-r border-line bg-side">
-            <IconButton label="Close the menu" onClick={() => setDrawer(false)} className="absolute right-1.5 top-2">
-              <X className="size-4" />
-            </IconButton>
-            {sidebar}
-          </aside>
-        </div>
-      )}
+      <ModelPicker open={pickerOpen} models={catalogue.models} onClose={() => setPickerOpen(false)} onPick={(key) => void openModel(key)} />
 
-      <div id="work" ref={work} tabIndex={-1} className="flex min-w-0 flex-1 flex-col overflow-y-auto bg-canvas focus:outline-none">
-        <header className="sticky top-0 z-20 grid h-12 shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-line/80 bg-paper/90 px-3 backdrop-blur sm:grid-cols-[1fr_auto_1fr]">
-          <div className="flex min-w-0 items-center gap-2">
-            <IconButton label={wide() && !folded ? "Hide the side list" : "Show the side list"} onClick={() => (wide() ? setFolded((f) => !f) : setDrawer(true))} className="size-7">
-              <Menu className="size-4" />
-            </IconButton>
-            <Wordmark className={cx("hidden text-[17px] sm:inline-flex", !folded && "lg:hidden")} />
+      <header className="sticky top-0 z-30 h-14 shrink-0 border-b border-line/80 bg-paper/85 backdrop-blur-md">
+        <div className="mx-auto flex h-full max-w-[1240px] items-center justify-between gap-3 px-4 sm:px-5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                setView("molecule");
+                setActive(null);
+              }}
+              className={cx("flex items-center gap-2 rounded-lg py-1", FOCUS)}
+              aria-label="Barback home"
+            >
+              <Wordmark className="text-[18px]" />
+            </button>
+            <span className="hidden rounded-full bg-side px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-muted sm:inline">v{__APP_VERSION__}</span>
           </div>
-          <div role="group" aria-label="What to do" className="flex justify-self-center rounded-lg border border-line bg-side p-0.5">
-            {WAYS.map((way) => (
+
+          <nav aria-label="Primary navigation" className="flex items-center gap-0.5 rounded-xl border border-line/80 bg-side/70 p-0.5">
+            {navItems.map((item) => (
               <button
-                key={way.view}
+                key={item.view}
                 type="button"
-                aria-pressed={view === way.view}
-                onClick={() => {
-                  setView(way.view);
-                  setDrawer(false);
-                }}
-                className={cx("whitespace-nowrap rounded-md px-2.5 py-1 text-[13px] font-medium transition-colors sm:px-3.5", FOCUS, view === way.view ? "bg-accent text-on-accent shadow-sm" : "text-muted hover:text-ink")}
+                aria-current={item.active ? "page" : undefined}
+                onClick={item.onClick}
+                className={cx(
+                  "whitespace-nowrap rounded-lg px-2 py-1 text-[12.5px] font-medium transition-all md:px-3",
+                  FOCUS,
+                  item.active ? "bg-paper text-ink shadow-sm" : "text-muted hover:text-ink",
+                )}
               >
-                <span className="sm:hidden">{way.short}</span>
-                <span className="hidden sm:inline">{way.name}</span>
+                <span className="md:hidden">{item.short}</span>
+                <span className="hidden md:inline">{item.label}</span>
               </button>
             ))}
+          </nav>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setPickerOpen(true)}
+              aria-label="Search published models"
+              className={cx("inline-flex h-8 items-center gap-2 rounded-lg border border-line bg-paper px-2.5 text-[12.5px] text-muted shadow-sm transition-colors hover:border-ink/25 hover:text-ink", FOCUS)}
+            >
+              <Search className="size-3.5" />
+              <span className="hidden lg:inline">Models</span>
+              {catalogue.models.length > 0 && <span className="nums hidden font-mono text-[11px] text-ink/70 lg:inline">{catalogue.models.length}</span>}
+              <kbd className="hidden rounded border border-line bg-side px-1 py-px font-mono text-[10px] text-muted sm:inline">⌘K</kbd>
+            </button>
+            <IconButton label={`Theme: ${mode}`} onClick={() => setMode(NEXT_THEME[mode])} className="size-8 border border-transparent hover:border-line">
+              <ThemeIcon className="size-4" />
+            </IconButton>
+            <a href="https://github.com/strawberryHunter/barback" target="_blank" rel="noreferrer" aria-label="Barback on GitHub" title="Barback on GitHub" className={cx("inline-grid size-8 place-items-center rounded-lg border border-transparent text-muted transition-colors hover:border-line hover:bg-raised hover:text-ink", FOCUS)}>
+              <Github className="size-4" />
+            </a>
           </div>
-          <div className="flex min-w-0 items-center justify-end gap-2">
-            <span className="hidden truncate text-[12.5px] text-muted sm:inline" aria-live="polite">
-              {busy ? "working\u2026" : ""}
-            </span>
-            {/* the first screen and the way back have places to drop files of their own; with a molecule open this is the one way to open the next */}
-            {view === "molecule" && current && (
-              <>
-                <Button size="sm" className="hidden sm:inline-flex" icon={<FolderOpen className="size-3.5" />} onClick={() => picker.current?.click()} title="Open another structure file. Dropping it anywhere on the page does the same.">
-                  Open a file
-                </Button>
-                <IconButton label="Open a file" className="size-8 border border-line sm:hidden" onClick={() => picker.current?.click()}>
-                  <FolderOpen className="size-3.5" />
-                </IconButton>
-              </>
-            )}
+        </div>
+      </header>
+
+      <div className="flex-1">
+        {view === "molecule" && opened.length > 0 && current && (
+          <div className="border-b border-line/70 bg-side/40">
+            <div className="mx-auto flex max-w-[1240px] items-center gap-2 overflow-x-auto px-4 py-2 sm:px-5">
+              {opened.map((file) =>
+                file.analysis.molecules.map((m, i) => {
+                  const on = active?.file === file.id && active.molecule === i;
+                  return (
+                    <div
+                      key={`${file.id}-${i}`}
+                      className={cx(
+                        "group flex shrink-0 items-center gap-1.5 rounded-lg border pl-1 pr-1.5 py-0.5 transition-colors",
+                        on ? "border-accent/50 bg-paper shadow-sm" : "border-line/70 bg-paper/60 hover:bg-paper",
+                      )}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActive({ file: file.id, molecule: i });
+                          setSelected(null);
+                        }}
+                        className={cx("flex items-center gap-1.5 rounded py-0.5 pr-1 text-left", FOCUS)}
+                      >
+                        <MoleculeThumb molecule={m} dark={dark} width={28} height={20} className="h-5 w-7 rounded" />
+                        <span className="max-w-[140px] truncate text-[12.5px] font-medium text-ink">{m.name}</span>
+                        <span className="nums font-mono text-[11px] text-muted">{m.beads.length}b</span>
+                      </button>
+                      {i === 0 && (
+                        <button
+                          type="button"
+                          aria-label={`Close ${file.title}`}
+                          onClick={() => {
+                            setOpened((list) => list.filter((o) => o.id !== file.id));
+                            if (active?.file === file.id) setActive(null);
+                          }}
+                          className={cx("grid size-5 place-items-center rounded text-muted hover:bg-raised hover:text-ink", FOCUS)}
+                        >
+                          <X className="size-3" />
+                        </button>
+                      )}
+                    </div>
+                  );
+                }),
+              )}
+              <button
+                type="button"
+                onClick={() => picker.current?.click()}
+                className={cx("inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-dashed border-line px-2.5 text-[12.5px] font-medium text-muted transition-colors hover:border-accent/50 hover:text-ink", FOCUS)}
+              >
+                <FolderOpen className="size-3.5" /> Open file
+              </button>
+              {busy && <span className="ml-auto shrink-0 text-[12px] text-muted">Working…</span>}
+            </div>
           </div>
-        </header>
+        )}
 
         {view === "guide" ? (
-          <main className="mx-auto w-full max-w-[1160px] px-5 py-6">
-            <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-ink">Bead types</h1>
-            <p className="mb-5 mt-1 text-[14px] text-muted">What a bead is, how to read its type, and which chemical groups the published models give each type.</p>
+          <main className="mx-auto w-full max-w-[1180px] px-5 py-8">
+            <h1 className="text-[26px] font-bold tracking-[-0.025em] text-ink">Bead types</h1>
+            <p className="mb-6 mt-1 text-[14px] text-muted">How to read every Martini 3 bead type and its chemical groups.</p>
             <Guide counts={catalogue.counts} dark={dark} beads={molecule ? molecule.beads.map((b, k) => ({ type: b.type, name: beadName(b, k, molecule.chem) })) : []} />
           </main>
         ) : view === "models" ? (
-          <main className="mx-auto w-full min-w-0 max-w-[1160px] px-5 py-6">
-            <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-ink">Models and validation</h1>
-            <p className="mb-5 mt-1 text-[14px] text-muted">How Barback performs against Auto-MartiniM3, what it learned from, and what it was checked against.</p>
+          <main className="mx-auto w-full min-w-0 max-w-[1180px] px-5 py-8">
+            <h1 className="text-[26px] font-bold tracking-[-0.025em] text-ink">Models &amp; validation</h1>
+            <p className="mb-6 mt-1 text-[14px] text-muted">Benchmarks, training sets, model comparisons, and GROMACS checks.</p>
             <div className="space-y-8">
               <Benchmark />
               <Built />
               <Checked />
               <Sources />
             </div>
-            <h2 className="mb-3 mt-10 text-[18px] font-semibold tracking-[-0.015em] text-ink">In full</h2>
+            <h2 className="mb-3 mt-10 text-[18px] font-bold tracking-[-0.015em] text-ink">In full</h2>
             <Models />
           </main>
         ) : view === "back" ? (
@@ -543,10 +579,23 @@ export default function App() {
           </main>
         ) : !current || !molecule ? (
           <main className="min-w-0">
-            <Landing onOpenFiles={() => picker.current?.click()} onExample={(f) => void example(f)} onLookup={(query) => void lookup(query)} seed={seed} onBack={() => setView("back")} onModels={() => setView("models")} busy={busy} isHeld={isHeld} error={error} dark={dark} />
+            <Landing
+              onOpenFiles={() => picker.current?.click()}
+              onExample={(f) => void example(f)}
+              onLookup={(query) => void lookup(query)}
+              seed={seed}
+              onBack={() => setView("back")}
+              onModels={() => setView("models")}
+              onBrowse={() => setPickerOpen(true)}
+              modelCount={catalogue.models.length}
+              busy={busy}
+              isHeld={isHeld}
+              error={error}
+              dark={dark}
+            />
           </main>
         ) : (
-          <main className="mx-auto w-full min-w-0 max-w-[1480px] px-4 py-4 sm:px-5">
+          <main className="mx-auto w-full min-w-0 max-w-[1240px] px-4 py-6 sm:px-5">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
               <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-ink">{molecule.name}</h1>
               <Formula text={molecule.formula} />
@@ -642,8 +691,8 @@ export default function App() {
               </p>
             )}
 
-            <div className={cx("mt-4 grid min-w-0 gap-4", folded ? "lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]" : "xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]")}>
-              <div className={cx("contents", folded ? "lg:sticky lg:top-[60px] lg:block lg:min-w-0 lg:space-y-4 lg:self-start" : "xl:sticky xl:top-[60px] xl:block xl:min-w-0 xl:space-y-4 xl:self-start")}>
+            <div className="mt-4 grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+              <div className="contents lg:sticky lg:top-[72px] lg:block lg:min-w-0 lg:space-y-4 lg:self-start">
                 <Panel className="order-1 min-w-0 overflow-hidden">
                   {scene3d && (
                     <div className="flex items-center justify-between gap-2 border-b border-line/80 bg-side/50 px-3 py-1.5">
@@ -760,6 +809,21 @@ export default function App() {
           </main>
         )}
       </div>
+
+      <footer className="border-t border-line/70 bg-paper/60">
+        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-2 px-5 py-4 text-[12px] text-muted">
+          <span>Runs locally in your browser · Only PubChem lookups leave this machine.</span>
+          <div className="flex items-center gap-4">
+            <button type="button" onClick={() => setView("models")} className={cx("hover:text-ink", FOCUS)}>
+              Validation
+            </button>
+            <a href="https://github.com/strawberryHunter/barback" target="_blank" rel="noreferrer" className={cx("hover:text-ink", FOCUS)}>
+              GitHub
+            </a>
+            <span className="font-mono text-[11px]">MIT</span>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
