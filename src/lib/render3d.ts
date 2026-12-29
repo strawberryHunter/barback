@@ -1,12 +1,16 @@
 /**
  * Studio WebGL2 analytical ray-cast impostor renderer for molecules and Martini 3 beads.
- * Zero external dependencies. Draws exact ray-cast spheres, split-color 3D cylinders,
- * translucent Fresnel glass bead shells, periodic box lines, and a soft studio shadow.
+ * Zero external dependencies. Features linear-space PBR GGX shading, per-pixel analytical
+ * sphere-to-sphere Ambient Occlusion, ACES Filmic tone mapping, split-color 3D bond cylinders,
+ * anti-aliased optical Fresnel glass bead shells, periodic box lines, and a soft studio shadow.
  */
 import { familyColour } from "./colours";
 import { elementColour, waterColour } from "./scene3d";
 
 export type RGB = [number, number, number];
+
+/** Maximum sphere occluders uploaded for per-pixel analytical Ambient Occlusion. */
+export const MAX_OCCLUDERS = 96;
 
 /** Converts a #rrggbb hex string into normalized [0..1] RGB floats. */
 export function hexToRgb(hex: string): RGB {
@@ -21,8 +25,8 @@ export function hexToRgb(hex: string): RGB {
 }
 
 const STUDIO_CPK: Record<number, [light: string, dark: string]> = {
-  1: ["#cbd5e1", "#f1f5f9"],
-  6: ["#475569", "#94a3b8"],
+  1: ["#cbd5e1", "#e2e8f0"],
+  6: ["#475569", "#6e7b8f"],
   7: ["#2563eb", "#60a5fa"],
   8: ["#dc2626", "#f87171"],
   9: ["#16a34a", "#4ade80"],
@@ -122,6 +126,9 @@ export interface RenderFrameData {
   /** optional periodic box line endpoints: pairs of camera-space xyz (6 floats per segment) */
   boxSegments: Float32Array;
   boxSegmentCount: number;
+  /** optional camera-space occluder spheres (x, y, z, r) for analytical Ambient Occlusion */
+  occluders?: Float32Array;
+  occluderCount?: number;
 }
 
 const SHADOW_VS = `#version 300 es
@@ -146,9 +153,9 @@ void main() {
   float d2 = dot(p, p);
   if (d2 > 1.0) discard;
   float falloff = pow(1.0 - d2, 2.2);
-  float peak = mix(0.065, 0.22, uDark);
+  float peak = mix(0.065, 0.24, uDark);
   float alpha = peak * falloff;
-  vec3 col = mix(vec3(0.06, 0.09, 0.15), vec3(0.0, 0.0, 0.0), uDark);
+  vec3 col = mix(vec3(0.05, 0.08, 0.14), vec3(0.0, 0.0, 0.0), uDark);
   fragColor = vec4(col * alpha, alpha);
 }
 `;
@@ -208,8 +215,8 @@ void main() {
   float dSafe = max(uNear, d);
   float dMinSafe = max(uNear, dMin);
   vec2 centerNdc = vec2(aCenter.x * uFx / dSafe, aCenter.y * uFy / dSafe);
-  float padX = (aRadius + abs(aCenter.x) * aRadius / dSafe) * uFx / dMinSafe * 1.10;
-  float padY = (aRadius + abs(aCenter.y) * aRadius / dSafe) * uFy / dMinSafe * 1.10;
+  float padX = (aRadius + abs(aCenter.x) * aRadius / dSafe) * uFx / dMinSafe * 1.12;
+  float padY = (aRadius + abs(aCenter.y) * aRadius / dSafe) * uFy / dMinSafe * 1.12;
   vec2 ndc = centerNdc + aCorner * vec2(padX, padY);
   vNdc = ndc;
   vCenter = aCenter;
@@ -217,6 +224,101 @@ void main() {
   vColor = aColor;
   vParam = aParam;
   gl_Position = vec4(ndc, 0.0, 1.0);
+}
+`;
+
+const PBR_COMMON = `
+const float PI = 3.14159265;
+const int MAX_OCCL = ${MAX_OCCLUDERS};
+
+float sphereAO(vec3 P, vec3 N, vec3 selfCenter, float isSphere, int occlCount, vec4 occl[MAX_OCCL]) {
+  if (occlCount <= 0) return 1.0;
+  float occ = 0.0;
+  for (int i = 0; i < MAX_OCCL; i++) {
+    if (i >= occlCount) break;
+    vec3 sc = occl[i].xyz;
+    if (isSphere > 0.5 && dot(sc - selfCenter, sc - selfCenter) < 1e-7) continue;
+    vec3 di = sc - P;
+    float l2 = dot(di, di);
+    if (l2 > 0.24 || l2 < 1e-7) continue;
+    float l = sqrt(l2);
+    float r = occl[i].w;
+    float nl = dot(N, di / l);
+    float h = l / max(r, 1e-4);
+    float solid = max(0.0, nl) / max(h * h, 1.0);
+    occ += solid;
+  }
+  return clamp(1.0 - occ * 0.72, 0.24, 1.0);
+}
+
+float D_GGX(float NdotH, float alpha) {
+  float a2 = alpha * alpha;
+  float d = (NdotH * NdotH) * (a2 - 1.0) + 1.0;
+  return a2 / max(PI * d * d, 1e-5);
+}
+
+float V_SmithGGX(float NdotV, float NdotL, float alpha) {
+  float a2 = alpha * alpha;
+  float gv = NdotL * sqrt(NdotV * NdotV * (1.0 - a2) + a2);
+  float gl = NdotV * sqrt(NdotL * NdotL * (1.0 - a2) + a2);
+  return 0.5 / max(gv + gl, 1e-5);
+}
+
+vec3 F_Schlick(float cosTheta, vec3 F0) {
+  return F0 + (1.0 - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);
+}
+
+vec3 evalStudioPBR(vec3 srgbBase, vec3 N, vec3 V, float ao, float gloss, float uDark) {
+  vec3 albedo = pow(max(srgbBase, vec3(0.0)), vec3(2.2));
+  float roughness = mix(0.40, 0.24, clamp(gloss, 0.0, 1.0));
+  float alpha = roughness * roughness;
+  vec3 F0 = vec3(0.045);
+  float NdotV = max(dot(N, V), 1e-4);
+
+  // Soft studio hemisphere ambient bounce (occluded in crevices)
+  float hemi = 0.5 + 0.5 * N.y;
+  vec3 ambLo = mix(vec3(0.14, 0.16, 0.20), vec3(0.09, 0.11, 0.16), uDark);
+  vec3 ambHi = mix(vec3(0.44, 0.47, 0.52), vec3(0.32, 0.36, 0.44), uDark);
+  vec3 color = albedo * mix(ambLo, ambHi, hemi) * ao;
+
+  // Key softbox (warm top-left front)
+  vec3 L1 = normalize(vec3(-0.55, 0.72, 0.65));
+  vec3 H1 = normalize(L1 + V);
+  float NdotL1 = max(dot(N, L1), 0.0);
+  if (NdotL1 > 0.0) {
+    float NdotH1 = max(dot(N, H1), 0.0);
+    float VdotH1 = max(dot(V, H1), 0.0);
+    vec3 F1 = F_Schlick(VdotH1, F0);
+    vec3 spec1 = D_GGX(NdotH1, alpha) * V_SmithGGX(NdotV, NdotL1, alpha) * F1 * gloss;
+    vec3 kD1 = (vec3(1.0) - F1);
+    vec3 light1 = vec3(1.00, 0.975, 0.935) * 2.25;
+    color += (kD1 * albedo / PI * ao + spec1) * light1 * NdotL1;
+  }
+
+  // Fill softbox (cool right)
+  vec3 L2 = normalize(vec3(0.76, 0.22, 0.36));
+  vec3 H2 = normalize(L2 + V);
+  float NdotL2 = max(dot(N, L2), 0.0);
+  if (NdotL2 > 0.0) {
+    float NdotH2 = max(dot(N, H2), 0.0);
+    float VdotH2 = max(dot(V, H2), 0.0);
+    vec3 F2 = F_Schlick(VdotH2, F0);
+    vec3 spec2 = D_GGX(NdotH2, max(alpha * 1.45, 0.08)) * V_SmithGGX(NdotV, NdotL2, max(alpha * 1.45, 0.08)) * F2 * gloss * 0.6;
+    vec3 kD2 = (vec3(1.0) - F2);
+    vec3 light2 = vec3(0.78, 0.88, 1.00) * 1.05;
+    color += (kD2 * albedo / PI * ao + spec2) * light2 * NdotL2;
+  }
+
+  // Subtle rim lift so dark titanium-graphite carbons separate cleanly from dark obsidian
+  float rim = pow(1.0 - NdotV, 3.2);
+  vec3 rimCol = mix(vec3(0.65, 0.72, 0.84), vec3(0.55, 0.70, 0.92), uDark);
+  color += rimCol * rim * mix(0.08, 0.22, uDark) * (0.45 + 0.55 * ao);
+
+  return color;
+}
+
+vec3 acesToneMap(vec3 x) {
+  return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
 }
 `;
 
@@ -236,8 +338,13 @@ uniform float uFar;
 uniform float uReach;
 uniform float uDark;
 uniform vec3 uBg;
+uniform float uUseA2C;
+uniform int uOcclCount;
+uniform vec4 uOccl[${MAX_OCCLUDERS}];
 
 out vec4 fragColor;
+
+${PBR_COMMON}
 
 void main() {
   vec3 ro = vec3(0.0, 0.0, uEye);
@@ -247,7 +354,8 @@ void main() {
   float c = dot(oc, oc) - vRadius * vRadius;
   float h = b * b - c;
   if (h < 0.0) discard;
-  float t = -b - sqrt(h);
+  float dist = sqrt(h);
+  float t = -b - dist;
   if (t <= 0.0) discard;
 
   vec3 P = ro + rd * t;
@@ -256,40 +364,23 @@ void main() {
 
   vec3 N = normalize(P - vCenter);
   vec3 V = -rd;
+  float ao = sphereAO(P, N, vCenter, 1.0, uOcclCount, uOccl);
+  vec3 linCol = evalStudioPBR(vColor, N, V, ao, vParam, uDark);
 
-  // Studio 3-point lighting
-  vec3 L1 = normalize(vec3(-0.55, 0.72, 0.65)); // warm key light
-  vec3 L2 = normalize(vec3(0.75, 0.25, 0.35));  // cool fill light
-  vec3 H1 = normalize(L1 + V);
-  vec3 H2 = normalize(L2 + V);
-
-  float diff1 = max(0.0, (dot(N, L1) + 0.14) / 1.14);
-  float diff2 = max(0.0, (dot(N, L2) + 0.10) / 1.10);
-  float hemi = 0.5 + 0.5 * N.y;
-  vec3 ambient = mix(vec3(0.18, 0.20, 0.24), vec3(0.32, 0.34, 0.38), hemi);
-
-  vec3 keyLight = vec3(1.00, 0.985, 0.955) * diff1 * 0.78;
-  vec3 fillLight = vec3(0.84, 0.91, 1.00) * diff2 * 0.32;
-  vec3 col = vColor * (ambient + keyLight + fillLight);
-
-  // Dual specular highlights (tight glossy + broad satin)
-  float specTight = pow(max(dot(N, H1), 0.0), 76.0) * 0.56 * vParam;
-  float specBroad = pow(max(dot(N, H1), 0.0), 16.0) * 0.14 * vParam;
-  float specFill = pow(max(dot(N, H2), 0.0), 36.0) * 0.10 * vParam;
-  col += vec3(1.0, 0.99, 0.97) * specTight + vColor * specBroad * 0.65 + vec3(0.85, 0.92, 1.0) * specFill;
-
-  // Grazing Fresnel rim so dark carbons separate sharply against both light and dark canvases
-  float ndotv = max(dot(N, V), 0.0);
-  float rim = pow(1.0 - ndotv, 3.0);
-  vec3 rimColor = mix(mix(vColor * 0.55, vec3(0.95, 0.97, 1.0), 0.45), vec3(0.85, 0.92, 1.0), uDark);
-  col = mix(col, rimColor, rim * mix(0.22, 0.32, uDark));
-
-  // Gentle depth fog toward canvas background
+  // Subtle linear depth fog toward canvas background
+  vec3 bgLin = pow(max(uBg, vec3(0.0)), vec3(2.2));
   float fogT = 1.0 - clamp((P.z + uReach) / (2.0 * uReach), 0.0, 1.0);
-  col = mix(col, uBg, fogT * mix(0.18, 0.22, uDark));
+  linCol = mix(linCol, bgLin, fogT * mix(0.10, 0.14, uDark));
 
-  col = clamp(col, 0.0, 1.0);
-  fragColor = vec4(col, 1.0);
+  // ACES Filmic tone mapping + gamma encoding
+  vec3 srgb = pow(acesToneMap(linCol), vec3(1.0 / 2.2));
+
+  float cov = 1.0;
+  if (uUseA2C > 0.5) {
+    float w = max(fwidth(dist), 1e-4) * 1.25;
+    cov = smoothstep(0.0, w, dist);
+  }
+  fragColor = vec4(clamp(srgb, 0.0, 1.0), cov);
 }
 `;
 
@@ -318,7 +409,8 @@ void main() {
   float c = dot(oc, oc) - vRadius * vRadius;
   float h = b * b - c;
   if (h < 0.0) discard;
-  float t = -b - sqrt(h);
+  float dist = sqrt(h);
+  float t = -b - dist;
   if (t <= 0.0) discard;
 
   vec3 P = ro + rd * t;
@@ -328,28 +420,35 @@ void main() {
   vec3 N = normalize(P - vCenter);
   vec3 V = -rd;
   vec3 L1 = normalize(vec3(-0.55, 0.72, 0.65));
+  vec3 L2 = normalize(vec3(0.76, 0.22, 0.36));
   vec3 H1 = normalize(L1 + V);
+  vec3 H2 = normalize(L2 + V);
 
   float ndotv = max(dot(N, V), 0.0);
-  float fresnel = pow(1.0 - ndotv, 1.9);
-  float rimLine = pow(1.0 - ndotv, 5.4);
-  float spec = pow(max(dot(N, H1), 0.0), 88.0);
-  float specSoft = pow(max(dot(N, H1), 0.0), 18.0);
+  float fresnel = pow(1.0 - ndotv, 2.1);
+  float rimLine = pow(1.0 - ndotv, 5.6);
+  float specKey = pow(max(dot(N, H1), 0.0), 128.0);
+  float specSoft = pow(max(dot(N, H1), 0.0), 22.0);
+  float specRim = pow(max(dot(N, H2), 0.0), 72.0);
 
-  // Sheer center tinted with Martini family hue, stronger colored edge for clear silhouette
-  float centerAlpha = mix(0.075, 0.065, uDark);
-  float rimAlpha = mix(0.50, 0.44, uDark) * fresnel;
-  float edgeAlpha = mix(0.46, 0.36, uDark) * rimLine;
-  float specAlpha = (spec * 0.52 + specSoft * 0.09);
+  // Ultra-clear optical center so atoms inside stay razor-sharp
+  float centerAlpha = mix(0.042, 0.032, uDark);
+  float rimAlpha = mix(0.46, 0.42, uDark) * fresnel;
+  float edgeAlpha = mix(0.50, 0.38, uDark) * rimLine;
+  float specAlpha = specKey * 0.62 + specSoft * 0.07 + specRim * 0.16;
 
-  float outAlpha = clamp((centerAlpha + rimAlpha + edgeAlpha + specAlpha) * vParam, 0.0, 0.88);
+  // Analytical sub-pixel silhouette anti-aliasing (zero stair-stepping)
+  float edgeW = max(fwidth(dist), 1e-4) * 1.45;
+  float edgeAA = smoothstep(0.0, edgeW, dist);
 
-  // Light mode deepens the rim slightly so shells stay crisp on white; dark mode brightens the rim like glass
-  float lightShade = 0.78 + 0.22 * max(dot(N, L1), 0.0);
+  float outAlpha = clamp((centerAlpha + rimAlpha + edgeAlpha + specAlpha) * vParam, 0.0, 0.88) * edgeAA;
+
+  float lightShade = 0.80 + 0.20 * max(dot(N, L1), 0.0);
   vec3 baseTint = vColor * lightShade;
-  vec3 rimTint = mix(vColor * 0.55, mix(vColor, vec3(1.0), 0.42), uDark);
-  vec3 bodyColor = mix(baseTint, rimTint, clamp(rimLine * 0.9 + fresnel * 0.35, 0.0, 1.0));
-  vec3 finalColor = mix(bodyColor, vec3(1.0, 0.995, 0.985), clamp(spec * 0.92 + specSoft * 0.18, 0.0, 1.0));
+  vec3 rimTint = mix(vColor * 0.52, mix(vColor, vec3(1.0), 0.46), uDark);
+  vec3 bodyColor = mix(baseTint, rimTint, clamp(rimLine * 0.92 + fresnel * 0.38, 0.0, 1.0));
+  vec3 glint = vec3(1.0, 0.995, 0.985) * (specKey * 0.96 + specSoft * 0.16) + vec3(0.84, 0.92, 1.0) * specRim * 0.55;
+  vec3 finalColor = clamp(bodyColor + glint * (1.0 - bodyColor * 0.35), 0.0, 1.0);
 
   vec3 premul = min(finalColor * outAlpha, vec3(outAlpha));
   fragColor = vec4(premul, outAlpha);
@@ -392,10 +491,10 @@ void main() {
   vec2 ndcA = vec2(aPosA.x * uFx / dASafe, aPosA.y * uFy / dASafe);
   vec2 ndcB = vec2(aPosB.x * uFx / dBSafe, aPosB.y * uFy / dBSafe);
 
-  float padAX = (aRadius + abs(aPosA.x) * aRadius / dASafe) * uFx / dAMin * 1.12;
-  float padAY = (aRadius + abs(aPosA.y) * aRadius / dASafe) * uFy / dAMin * 1.12;
-  float padBX = (aRadius + abs(aPosB.x) * aRadius / dBSafe) * uFx / dBMin * 1.12;
-  float padBY = (aRadius + abs(aPosB.y) * aRadius / dBSafe) * uFy / dBMin * 1.12;
+  float padAX = (aRadius + abs(aPosA.x) * aRadius / dASafe) * uFx / dAMin * 1.14;
+  float padAY = (aRadius + abs(aPosA.y) * aRadius / dASafe) * uFy / dAMin * 1.14;
+  float padBX = (aRadius + abs(aPosB.x) * aRadius / dBSafe) * uFx / dBMin * 1.14;
+  float padBY = (aRadius + abs(aPosB.y) * aRadius / dBSafe) * uFy / dBMin * 1.14;
 
   vec2 lo = min(ndcA - vec2(padAX, padAY), ndcB - vec2(padBX, padBY));
   vec2 hi = max(ndcA + vec2(padAX, padAY), ndcB + vec2(padBX, padBY));
@@ -429,8 +528,13 @@ uniform float uFar;
 uniform float uReach;
 uniform float uDark;
 uniform vec3 uBg;
+uniform float uUseA2C;
+uniform int uOcclCount;
+uniform vec4 uOccl[${MAX_OCCLUDERS}];
 
 out vec4 fragColor;
+
+${PBR_COMMON}
 
 void main() {
   vec3 ro = vec3(0.0, 0.0, uEye);
@@ -447,8 +551,8 @@ void main() {
   float k0 = baba * dot(oc, oc) - baoc * baoc - vRadius * vRadius * baba;
   float h = k1 * k1 - k2 * k0;
   if (h < 0.0 || abs(k2) < 1e-8) discard;
-  h = sqrt(h);
-  float t = (-k1 - h) / k2;
+  float dist = sqrt(h);
+  float t = (-k1 - dist) / k2;
   float y = baoc + t * bard;
   float u = y / baba;
   if (t <= 0.0 || u < 0.0 || u > 1.0) discard;
@@ -460,28 +564,24 @@ void main() {
   vec3 N = normalize(oc + t * rd - ba * u);
   vec3 V = -rd;
 
-  // Split element color at bond midpoint
-  vec3 base = mix(vColorA, vColorB, smoothstep(0.46, 0.54, u));
-  // Subtle contact AO near atom sphere joints
-  float ao = mix(0.72, 1.0, smoothstep(0.0, 0.28, min(u, 1.0 - u)));
+  // Split element color sharply at bond midpoint + contact AO near sphere joints
+  vec3 base = mix(vColorA, vColorB, smoothstep(0.47, 0.53, u));
+  float jointAO = mix(0.62, 1.0, smoothstep(0.0, 0.30, min(u, 1.0 - u)));
+  float envAO = sphereAO(P, N, vPosA, 0.0, uOcclCount, uOccl);
+  vec3 linCol = evalStudioPBR(base, N, V, jointAO * envAO, 0.68, uDark);
 
-  vec3 L1 = normalize(vec3(-0.55, 0.72, 0.65));
-  vec3 L2 = normalize(vec3(0.75, 0.25, 0.35));
-  vec3 H1 = normalize(L1 + V);
-
-  float diff1 = max(0.0, (dot(N, L1) + 0.14) / 1.14);
-  float diff2 = max(0.0, (dot(N, L2) + 0.10) / 1.10);
-  float hemi = 0.5 + 0.5 * N.y;
-  vec3 ambient = mix(vec3(0.20, 0.22, 0.26), vec3(0.34, 0.36, 0.40), hemi);
-
-  vec3 col = base * ao * (ambient + vec3(1.00, 0.985, 0.955) * diff1 * 0.72 + vec3(0.84, 0.91, 1.0) * diff2 * 0.28);
-  float spec = pow(max(dot(N, H1), 0.0), 42.0) * 0.34 * ao;
-  col += vec3(1.0, 0.99, 0.97) * spec;
-
+  vec3 bgLin = pow(max(uBg, vec3(0.0)), vec3(2.2));
   float fogT = 1.0 - clamp((P.z + uReach) / (2.0 * uReach), 0.0, 1.0);
-  col = mix(col, uBg, fogT * mix(0.18, 0.22, uDark));
+  linCol = mix(linCol, bgLin, fogT * mix(0.10, 0.14, uDark));
 
-  fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+  vec3 srgb = pow(acesToneMap(linCol), vec3(1.0 / 2.2));
+
+  float cov = 1.0;
+  if (uUseA2C > 0.5) {
+    float w = max(fwidth(dist), 1e-4) * 1.25;
+    cov = smoothstep(0.0, w, dist);
+  }
+  fragColor = vec4(clamp(srgb, 0.0, 1.0), cov);
 }
 `;
 
@@ -522,6 +622,7 @@ function linkProgram(gl: WebGL2RenderingContext, vsSrc: string, fsSrc: string): 
 
 export class WebGL2MolecularRenderer {
   private readonly gl: WebGL2RenderingContext;
+  private readonly hasA2C: boolean;
   private readonly quadBuf: WebGLBuffer;
   private readonly sphereBuf: WebGLBuffer;
   private readonly glassBuf: WebGLBuffer;
@@ -540,10 +641,13 @@ export class WebGL2MolecularRenderer {
   private readonly glassSphereVao: WebGLVertexArrayObject;
   private readonly cylVao: WebGLVertexArrayObject;
 
+  private readonly occlUpload = new Float32Array(MAX_OCCLUDERS * 4);
   private disposed = false;
 
   constructor(gl: WebGL2RenderingContext) {
     this.gl = gl;
+    // Enable analytical alpha-to-coverage only when multisampling is active
+    this.hasA2C = (gl.getParameter(gl.SAMPLES) as number) > 0;
 
     this.shadowProg = linkProgram(gl, SHADOW_VS, SHADOW_FS);
     this.lineProg = linkProgram(gl, LINE_VS, LINE_FS);
@@ -642,6 +746,12 @@ export class WebGL2MolecularRenderer {
     gl.depthMask(true);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
+    // Prepare occluder buffer for analytical AO
+    const occlCount = Math.min(MAX_OCCLUDERS, frame.occluderCount ?? 0);
+    if (occlCount > 0 && frame.occluders) {
+      this.occlUpload.set(frame.occluders.subarray(0, occlCount * 4));
+    }
+
     // Pass 0A: Subtle studio contact shadow (single molecule without periodic box)
     if (frame.showShadow) {
       gl.disable(gl.DEPTH_TEST);
@@ -676,32 +786,34 @@ export class WebGL2MolecularRenderer {
       gl.drawArrays(gl.LINES, 0, frame.boxSegmentCount * 2);
     }
 
-    // Pass 1A: Opaque ray-cast spheres (atoms, and solid beads when mix ~ 0)
+    // Pass 1A/1B: Opaque PBR ray-cast spheres & split-color cylinders (with analytical A2C AA when MSAA active)
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LESS);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
+    if (this.hasA2C) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
 
     if (frame.opaqueSphereCount > 0) {
       gl.useProgram(this.opaqueSphereProg);
-      this.setCommonUniforms(this.opaqueSphereProg, proj, reach, dark, bg);
+      this.setCommonUniforms(this.opaqueSphereProg, proj, reach, dark, bg, occlCount);
       gl.bindVertexArray(this.opaqueSphereVao);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.sphereBuf);
       gl.bufferData(gl.ARRAY_BUFFER, frame.opaqueSpheres, gl.DYNAMIC_DRAW);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, frame.opaqueSphereCount);
     }
 
-    // Pass 1B: Opaque ray-cast split-color 3D bond cylinders
     if (frame.cylinderCount > 0) {
       gl.useProgram(this.cylProg);
-      this.setCommonUniforms(this.cylProg, proj, reach, dark, bg);
+      this.setCommonUniforms(this.cylProg, proj, reach, dark, bg, occlCount);
       gl.bindVertexArray(this.cylVao);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.cylBuf);
       gl.bufferData(gl.ARRAY_BUFFER, frame.cylinders, gl.DYNAMIC_DRAW);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, frame.cylinderCount);
     }
 
-    // Pass 2: Translucent Fresnel glass Martini 3 bead shells (sorted back-to-front)
+    if (this.hasA2C) gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+
+    // Pass 2: Optical anti-aliased Fresnel glass Martini 3 bead shells (sorted back-to-front)
     if (frame.glassBeadCount > 0) {
       gl.enable(gl.DEPTH_TEST);
       gl.depthMask(false);
@@ -730,6 +842,7 @@ export class WebGL2MolecularRenderer {
     reach: number,
     dark: boolean,
     bg: RGB,
+    occlCount: number,
   ): void {
     const gl = this.gl;
     gl.uniform1f(gl.getUniformLocation(prog, "uEye"), proj.eye);
@@ -740,6 +853,11 @@ export class WebGL2MolecularRenderer {
     gl.uniform1f(gl.getUniformLocation(prog, "uReach"), reach);
     gl.uniform1f(gl.getUniformLocation(prog, "uDark"), dark ? 1 : 0);
     gl.uniform3f(gl.getUniformLocation(prog, "uBg"), bg[0], bg[1], bg[2]);
+    gl.uniform1f(gl.getUniformLocation(prog, "uUseA2C"), this.hasA2C ? 1 : 0);
+    gl.uniform1i(gl.getUniformLocation(prog, "uOcclCount"), occlCount);
+    if (occlCount > 0) {
+      gl.uniform4fv(gl.getUniformLocation(prog, "uOccl[0]"), this.occlUpload);
+    }
   }
 
   dispose(): void {

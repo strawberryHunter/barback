@@ -6,6 +6,7 @@ import { FAMILY, familyColour } from "../lib/colours";
 import {
   createWebGLRenderer,
   hexToRgb,
+  MAX_OCCLUDERS,
   projectParams,
   studioBeadColor,
   studioElementColor,
@@ -283,6 +284,22 @@ function buildFrameData(
     boxSegmentCount = pts.length / 6;
   }
 
+  // Pack sphere occluders for analytical Ambient Occlusion on single-molecule views
+  let occluders: Float32Array | undefined;
+  let occluderCount = 0;
+  if (isSingle && opaqueSphereCount > 0 && opaqueSphereCount <= MAX_OCCLUDERS) {
+    occluders = new Float32Array(opaqueSphereCount * 4);
+    for (let k = 0; k < opaqueSphereCount; k++) {
+      const src = k * 8;
+      const dst = k * 4;
+      occluders[dst] = opaqueSpheres[src];
+      occluders[dst + 1] = opaqueSpheres[src + 1];
+      occluders[dst + 2] = opaqueSpheres[src + 2];
+      occluders[dst + 3] = opaqueSpheres[src + 3];
+    }
+    occluderCount = opaqueSphereCount;
+  }
+
   return {
     width,
     height,
@@ -301,6 +318,8 @@ function buildFrameData(
     glassBeadCount,
     boxSegments,
     boxSegmentCount,
+    occluders,
+    occluderCount,
   };
 }
 
@@ -575,17 +594,19 @@ export function SceneView({
     };
   }, [scene, water, alone, molecules.length, beadCount, isSingle]);
 
-  // Track frame width cleanly
+  // Track frame width AND exact height cleanly so canvas never stretches or blurs
   useEffect(() => {
     const element = frame.current;
     if (!element || typeof ResizeObserver === "undefined") return;
     const watch = new ResizeObserver(([entry]) => {
       const width = Math.max(240, Math.round(entry.contentRect.width));
-      const height = isDarkTheater
+      const measuredH = Math.round(entry.contentRect.height);
+      const fallbackH = isDarkTheater
         ? Math.max(380, Math.min(440, Math.round(width * 0.64)))
         : compact
           ? Math.max(330, Math.min(380, Math.round(width * 0.58)))
           : Math.round(Math.max(260, Math.min(0.64 * window.innerHeight, width * (width < 520 ? 0.82 : 0.58))));
+      const height = compact && measuredH >= 100 ? measuredH : fallbackH;
       setSize({ width, height });
     });
     watch.observe(element);
@@ -609,11 +630,12 @@ export function SceneView({
     };
   }, [engine]);
 
-  // Render frame
+  // Render frame with Hi-DPI supersampling on single-molecule views
   useEffect(() => {
     const element = canvasRef.current;
     if (!element) return;
-    const pixel = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = window.devicePixelRatio || 1;
+    const pixel = isSingle ? Math.min(3, Math.max(2, dpr * 1.5)) : Math.min(2, dpr);
     const [width, height] = [Math.round(size.width * pixel), Math.round(size.height * pixel)];
     if (element.width !== width) element.width = width;
     if (element.height !== height) element.height = height;
@@ -699,7 +721,7 @@ export function SceneView({
           role="img"
           aria-label={`${beadCount.toLocaleString("en-US")} beads${hasAtoms ? ` and the ${atomCount.toLocaleString("en-US")} atoms that were placed on them` : ""}. Drag to turn, or use the arrow keys.`}
           className={cx("block cursor-grab touch-pan-y active:cursor-grabbing", FOCUS)}
-          style={{ width: size.width, height: compact ? "100%" : size.height }}
+          style={compact ? { width: "100%", height: "100%" } : { width: size.width, height: size.height }}
           onPointerDown={(e) => {
             userMovedRef.current = true;
             e.currentTarget.setPointerCapture(e.pointerId);
