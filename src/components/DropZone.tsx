@@ -39,9 +39,9 @@ export function DropZone({
           <span className="inline-grid size-9 place-items-center rounded-md border border-line bg-paper text-muted transition-colors group-hover:text-ink">
             <Upload className="size-4" aria-hidden="true" />
           </span>
-          <span className="mt-3 block text-[15px] font-semibold text-ink">{says}</span>
-          <span className="mt-1 block font-mono text-[11.5px] text-muted">{hint}</span>
-          <span className="mt-4 inline-flex h-8 items-center rounded-md bg-ink px-3.5 text-[13px] font-medium text-paper transition-opacity group-hover:opacity-90">
+          <span className="mt-3 block text-[18px] font-semibold text-ink">{says}</span>
+          <span className="mt-1 block font-mono text-[16px] text-muted">{hint}</span>
+          <span className="mt-4 inline-flex h-8 items-center rounded-md bg-ink px-3.5 text-[16px] font-medium text-paper transition-opacity group-hover:opacity-90">
             Choose file
           </span>
         </>
@@ -51,10 +51,10 @@ export function DropZone({
             <Upload className="size-4" aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[14px] font-semibold text-ink">{says}</span>
-            <span className="mt-0.5 block font-mono text-[11px] tracking-tight text-muted">{hint}</span>
+            <span className="block text-[17px] font-semibold text-ink">{says}</span>
+            <span className="mt-0.5 block text-[16px] text-muted">{hint}</span>
           </span>
-          <span className="hidden h-8 shrink-0 items-center rounded-md bg-ink px-3 text-[12.5px] font-medium text-paper transition-opacity group-hover:opacity-90 sm:inline-flex">
+          <span className="hidden h-10 shrink-0 items-center rounded-md bg-ink px-4 text-[16px] font-medium text-paper transition-opacity group-hover:opacity-90 sm:inline-flex">
             Browse
           </span>
         </span>
@@ -62,15 +62,15 @@ export function DropZone({
         <span className="flex items-center gap-3">
           <Upload className="size-4 shrink-0 text-muted" aria-hidden="true" />
           <span className="min-w-0">
-            <span className="block text-[13.5px] font-semibold text-ink">{says}</span>
-            <span className="block font-mono text-[11.5px] text-muted">{hint}</span>
+            <span className="block text-[17px] font-semibold text-ink">{says}</span>
+            <span className="block font-mono text-[16px] text-muted">{hint}</span>
           </span>
         </span>
       ) : (
         <>
           <Upload className="mx-auto size-4 text-muted" aria-hidden="true" />
-          <span className="mt-1 block text-[13px] font-semibold text-ink">{says}</span>
-          <span className="mt-0.5 block text-[11.5px] text-muted">{hint}</span>
+          <span className="mt-1 block text-[16px] font-semibold text-ink">{says}</span>
+          <span className="mt-0.5 block text-[16px] text-muted">{hint}</span>
         </>
       )}
     </button>
@@ -108,13 +108,13 @@ export function NameBox({ size, busy, onLookup, seed }: { size: "large" | "side"
           autoCapitalize="off"
           autoCorrect="off"
           autoComplete="off"
-          className="h-8 min-w-0 flex-1 bg-transparent px-1 font-mono text-[13px] text-ink placeholder:font-sans placeholder:text-muted focus:outline-none"
+          className="h-8 min-w-0 flex-1 bg-transparent px-1 font-mono text-[16px] text-ink placeholder:font-sans placeholder:text-muted focus:outline-none"
         />
         <button
           type="submit"
           disabled={busy || !typed.trim()}
           className={cx(
-            "inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-ink px-3 text-[12.5px] font-medium text-paper transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:bg-raised disabled:text-muted disabled:opacity-100",
+            "inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-ink px-3 text-[16px] font-medium text-paper transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:bg-raised disabled:text-muted disabled:opacity-100",
             FOCUS,
           )}
         >

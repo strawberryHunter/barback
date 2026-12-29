@@ -65,9 +65,9 @@ export function ModelPicker({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={`Search ${models.length || ""} published Martini 3 models…`}
-            className="min-w-0 flex-1 bg-transparent text-[14px] text-ink placeholder:text-muted focus:outline-none"
+            className="min-w-0 flex-1 bg-transparent text-[17px] text-ink placeholder:text-muted focus:outline-none"
           />
-          <kbd className="hidden rounded border border-line bg-side px-1.5 py-0.5 font-mono text-[10.5px] text-muted sm:inline">ESC</kbd>
+          <kbd className="hidden rounded border border-line bg-side px-1.5 py-0.5 font-mono text-[16px] text-muted sm:inline">ESC</kbd>
           <button type="button" aria-label="Close" onClick={onClose} className={cx("grid size-7 place-items-center rounded-lg text-muted hover:bg-raised hover:text-ink", FOCUS)}>
             <X className="size-4" />
           </button>
@@ -77,7 +77,7 @@ export function ModelPicker({
           <button
             type="button"
             onClick={() => setCategory("all")}
-            className={cx("rounded-full px-2.5 py-1 text-[12px] font-medium transition-colors", FOCUS, category === "all" ? "bg-ink text-paper" : "text-muted hover:bg-raised hover:text-ink")}
+            className={cx("rounded-full px-2.5 py-1 text-[16px] font-medium transition-colors", FOCUS, category === "all" ? "bg-ink text-paper" : "text-muted hover:bg-raised hover:text-ink")}
           >
             All <span className="nums ml-0.5 opacity-70">{models.length}</span>
           </button>
@@ -89,7 +89,7 @@ export function ModelPicker({
                 key={src}
                 type="button"
                 onClick={() => setCategory(src)}
-                className={cx("rounded-full px-2.5 py-1 text-[12px] font-medium transition-colors", FOCUS, category === src ? "bg-ink text-paper" : "text-muted hover:bg-raised hover:text-ink")}
+                className={cx("rounded-full px-2.5 py-1 text-[16px] font-medium transition-colors", FOCUS, category === src ? "bg-ink text-paper" : "text-muted hover:bg-raised hover:text-ink")}
               >
                 {GROUP[src]} <span className="nums ml-0.5 opacity-70">{count}</span>
               </button>
@@ -99,7 +99,7 @@ export function ModelPicker({
 
         <div className="min-h-0 flex-1 overflow-y-auto p-3">
           {found.length === 0 ? (
-            <p className="py-10 text-center text-[13px] text-muted">{models.length === 0 ? "Loading published models…" : "No models match your search."}</p>
+            <p className="py-10 text-center text-[16px] text-muted">{models.length === 0 ? "Loading published models…" : "No models match your search."}</p>
           ) : (
             <ul className="grid gap-1 sm:grid-cols-2">
               {found.map((m) => (
@@ -112,8 +112,8 @@ export function ModelPicker({
                     }}
                     className={cx("flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left transition-colors hover:bg-raised", FOCUS)}
                   >
-                    <span className="min-w-0 truncate text-[13px] font-medium text-ink">{m.name || m.id}</span>
-                    <span className="nums shrink-0 rounded-md bg-side px-1.5 py-0.5 font-mono text-[11px] text-muted">{m.beads} beads</span>
+                    <span className="min-w-0 truncate text-[16px] font-medium text-ink">{m.name || m.id}</span>
+                    <span className="nums shrink-0 rounded-md bg-side px-1.5 py-0.5 font-mono text-[16px] text-muted">{m.beads} beads</span>
                   </button>
                 </li>
               ))}

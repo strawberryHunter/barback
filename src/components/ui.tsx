@@ -19,7 +19,7 @@ export function Button({ variant = "plain", size = "md", icon, className, childr
       className={cx(
         "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-40",
         FOCUS,
-        size === "sm" ? "h-8 px-2.5 text-[13px]" : "h-9 px-3.5 text-[13.5px]",
+        size === "sm" ? "h-8 px-2.5 text-[16px]" : "h-9 px-3.5 text-[17px]",
         variant === "primary" && "bg-ink text-paper hover:opacity-90",
         variant === "plain" && "border border-line bg-paper text-ink hover:bg-raised",
         variant === "quiet" && "text-muted hover:bg-raised hover:text-ink",
@@ -47,7 +47,7 @@ export function Panel({ title, action, className, children }: { title?: string; 
     <section className={cx("card rounded-xl border border-line bg-paper", className)}>
       {title && (
         <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
-          <h2 className="text-[13.5px] font-semibold text-ink">{title}</h2>
+          <h2 className="text-[17px] font-semibold text-ink">{title}</h2>
           {action}
         </header>
       )}
@@ -59,10 +59,10 @@ export function Panel({ title, action, className, children }: { title?: string; 
 /** A molecular formula with the numbers set low, so C18H24O2 cannot be read as C18H2402. */
 export function Formula({ text, className }: { text: string; className?: string }) {
   return (
-    <span className={cx("font-mono text-[13.5px] text-muted", className)}>
+    <span className={cx("font-mono text-[17px] text-muted", className)}>
       {text.split(/(\d+)/).map((part, i) =>
         /^\d+$/.test(part) ? (
-          <sub key={i} className="text-[10.5px]">
+          <sub key={i} className="text-[16px]">
             {part}
           </sub>
         ) : (
@@ -77,7 +77,7 @@ export function Pill({ children, tone = "plain" }: { children: ReactNode; tone?:
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11.5px] font-medium leading-none",
+        "inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[16px] font-medium leading-none",
         tone === "accent" && "border-accent/35 bg-accent/10 text-accent",
         tone === "warn" && "border-warn/35 bg-warn/10 text-warn",
         tone === "plain" && "border-line bg-side text-muted",

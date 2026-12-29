@@ -758,7 +758,7 @@ export function SceneView({
         {presentFamilies.length > 0 && (
           <div
             className={cx(
-              "pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-md border px-2.5 py-1 text-[11px] backdrop-blur-sm",
+              "pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-md border px-2.5 py-1 text-[16px] backdrop-blur-sm",
               isDarkTheater ? "border-white/10 bg-black/40 text-white/80" : "border-line/70 bg-paper/80 text-muted",
             )}
           >
@@ -786,7 +786,7 @@ export function SceneView({
               : "border-line px-4 py-2.5",
         )}
       >
-        <div className={cx("flex min-w-[180px] flex-1 items-center gap-2.5 text-[12px] font-medium", isDarkTheater ? "text-white/60" : hasAtoms ? "text-muted" : "text-muted/60")}>
+        <div className={cx("flex min-w-[180px] flex-1 items-center gap-2.5 text-[16px] font-medium", isDarkTheater ? "text-white/60" : hasAtoms ? "text-muted" : "text-muted/60")}>
           <button
             type="button"
             disabled={!hasAtoms}
@@ -826,17 +826,17 @@ export function SceneView({
           </button>
         </div>
 
-        {compact && <span className={cx("hidden text-[11.5px] sm:inline", isDarkTheater ? "text-white/45" : "text-muted")}>Drag to orbit</span>}
+        {compact && <span className={cx("hidden text-[16px] sm:inline", isDarkTheater ? "text-white/45" : "text-muted")}>Drag to orbit</span>}
 
         {!compact &&
           (alone === null ? (
             molecules.length > 1 && (
-              <button type="button" onClick={() => setAlone(molecules[0])} className={cx("h-8 rounded-md border border-line px-2.5 text-[12.5px] text-ink hover:bg-raised", FOCUS)}>
+              <button type="button" onClick={() => setAlone(molecules[0])} className={cx("h-8 rounded-md border border-line px-2.5 text-[16px] text-ink hover:bg-raised", FOCUS)}>
                 One molecule
               </button>
             )
           ) : (
-            <div className="flex items-center gap-1 text-[13px] text-ink">
+            <div className="flex items-center gap-1 text-[16px] text-ink">
               {at < 0 ? (
                 <span className="px-1">One bead of water</span>
               ) : (
@@ -863,7 +863,7 @@ export function SceneView({
             type="button"
             aria-pressed={water}
             onClick={() => setWater((w) => !w)}
-            className={cx("inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-[12.5px]", FOCUS, water ? "border-ink/40 bg-raised text-ink font-medium" : "border-line text-muted hover:bg-raised hover:text-ink")}
+            className={cx("inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-[16px]", FOCUS, water ? "border-ink/40 bg-raised text-ink font-medium" : "border-line text-muted hover:bg-raised hover:text-ink")}
           >
             <Droplets className="size-3.5" /> Water
           </button>
@@ -871,7 +871,7 @@ export function SceneView({
       </div>
 
       {!compact && (
-        <p className="border-t border-line px-4 py-2 text-[12px] leading-relaxed text-muted">
+        <p className="border-t border-line px-4 py-2 text-[16px] leading-relaxed text-muted">
           {hasAtoms ? "Drag to turn. Translucent shells match Martini 3 bead radii; atoms and bonds are rendered in CPK colours." : "Drag to turn. Each bead matches its Martini 3 radius."}
           {picked.every > 1 && ` A system this large is drawn thinned out: one molecule in ${picked.every}.`}
         </p>

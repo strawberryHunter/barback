@@ -3,7 +3,7 @@ import account from "../data/provenance.json";
 import { ANSWER, type ComparisonRow, type Provenance } from "../lib/provenance";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { FEATURES, Features, flow, ranking, shortlist, shortName, standing, tiles, TOOLS } from "./Standing";
+import { FEATURES, Features, flow, PROOF, proof, ranking, shortlist, shortName, standing, tiles, TOOLS } from "./Standing";
 
 const row = (model: string, similar: number, other: number | null): ComparisonRow => ({ model, ships: model === ANSWER, random: 88, similar, other });
 
@@ -129,5 +129,31 @@ describe("the table of features", () => {
     expect(html.match(/<tr/g)).toHaveLength(FEATURES.length + 1);
     expect(html.match(/>yes</g)).toHaveLength(FEATURES.flatMap((f) => f.has).filter(Boolean).length);
     expect(html.match(/>no</g)).toHaveLength(FEATURES.flatMap((f) => f.has).filter((yes) => !yes).length);
+  });
+});
+
+describe("proof", () => {
+  const shipped = account as Provenance;
+
+  it("reads the four figures of the first screen from the measured account", () => {
+    const { unseen } = shipped.against;
+    if (!unseen) throw new Error("the shipped account holds no run on molecules Barback never saw");
+    const [mapping, surface, centres, library] = proof(shipped);
+    expect(mapping.num).toBe(`${unseen.answered.rows[0].ours.toFixed(1)}%`);
+    expect(mapping.label).toContain(`on ${unseen.answered.molecules} unseen molecules`);
+    expect(mapping.label).toContain(`${shipped.against.tool}: ${unseen.answered.rows[0].theirs.toFixed(1)}%`);
+    expect(surface).toEqual({ num: `${shipped.checks.sasa.median.toFixed(2)}%`, label: `Median difference in surface area from gmx sasa, over ${shipped.checks.sasa.molecules} molecules.` });
+    expect(centres.num).toBe(`${shipped.checks.back.flipped} / ${shipped.checks.back.centres}`);
+    expect(library.num).toBe(String(shipped.data.reduce((t, d) => t + (d.count?.molecules ?? 0), 0)));
+    expect(PROOF).toEqual(proof(shipped));
+  });
+
+  it("follows the account when its numbers change, and falls back to the own library without the unseen run", () => {
+    const changed: Provenance = { ...shipped, checks: { ...shipped.checks, sasa: { molecules: 12, median: 1.234, largest: 2 }, back: { ...shipped.checks.back, flipped: 3, centres: 40, molecules: 2 } }, against: { ...shipped.against, unseen: null } };
+    const [mapping, surface, centres] = proof(changed);
+    expect(mapping.num).toBe(`${shipped.against.answered.rows[0].random.toFixed(1)}%`);
+    expect(mapping.label).toContain(`on ${shipped.against.answered.molecules} molecules left out in turn`);
+    expect(surface.num).toBe("1.23%");
+    expect(centres).toEqual({ num: "3 / 40", label: "Stereocentres flipped after backmapping, over 2 test molecules." });
   });
 });

@@ -45,7 +45,7 @@ export function Wordmark({ className }: { className?: string }) {
 /** What the main part of the page shows: the two ways of working, and the two pages to read. */
 export type View = "molecule" | "back" | "guide" | "models";
 
-const NAV = "flex w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[13px] font-medium transition-colors";
+const NAV = "flex w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[16px] font-medium transition-colors";
 const navTone = (on: boolean) => (on ? "border-accent/40 bg-paper text-ink card" : "border-transparent text-muted hover:bg-raised hover:text-ink");
 
 const NEXT: Record<ThemeMode, ThemeMode> = { system: "light", light: "dark", dark: "system" };
@@ -97,7 +97,7 @@ export function Sidebar({
     <div className="flex h-full flex-col">
       <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line/70 px-3.5">
         <Wordmark className="text-[17px]" />
-        <span className="rounded-full bg-raised px-1.5 py-0.5 font-mono text-[11px] font-medium leading-none text-muted">v{version}</span>
+        <span className="rounded-full bg-raised px-1.5 py-0.5 font-mono text-[16px] font-medium leading-none text-muted">v{version}</span>
       </div>
 
       {/* everything between the name and the footer scrolls as one, so nothing is squeezed when more is open */}
@@ -111,7 +111,7 @@ export function Sidebar({
 
         {files.length > 0 && (
           <nav className="mb-4 px-2.5" aria-label="Open molecules">
-            <h2 className="px-1.5 pb-1.5 text-[11.5px] font-semibold uppercase tracking-wider text-muted">Open</h2>
+            <h2 className="px-1.5 pb-1.5 text-[16px] font-semibold uppercase tracking-wider text-muted">Open</h2>
             <ul className="space-y-0.5">
               {files.map((file) =>
                 file.molecules.map((m, i) => {
@@ -123,8 +123,8 @@ export function Sidebar({
                           <MoleculeThumb molecule={m} dark={dark} width={44} height={30} className="h-[30px] w-[44px]" />
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[13px] font-medium leading-tight text-ink">{m.name}</span>
-                          <span className="nums block truncate text-[11.5px] leading-tight text-muted">{m.beads.length} beads</span>
+                          <span className="block truncate text-[16px] font-medium leading-tight text-ink">{m.name}</span>
+                          <span className="nums block truncate text-[16px] leading-tight text-muted">{m.beads.length} beads</span>
                         </span>
                       </button>
                       {i === 0 && (
@@ -152,7 +152,7 @@ export function Sidebar({
         <div className="mt-4 px-2.5">
           {/* the search stays in sight while the list of models scrolls under it */}
           <div className="sticky top-0 z-10 bg-side pb-1.5 pt-1">
-            <h2 className="px-1.5 pb-1.5 text-[11.5px] font-semibold uppercase tracking-wider text-muted">Published models</h2>
+            <h2 className="px-1.5 pb-1.5 text-[16px] font-semibold uppercase tracking-wider text-muted">Published models</h2>
             <label className="relative block">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted" />
               <span className="sr-only">Search the published Martini 3 models</span>
@@ -161,15 +161,15 @@ export function Sidebar({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={models.length === 0 ? "Search models" : `Search ${models.length} models`}
-                className={cx("h-8 w-full rounded-lg border border-line bg-paper pl-8 pr-2.5 text-[13px] text-ink placeholder:text-muted", FOCUS)}
+                className={cx("h-8 w-full rounded-lg border border-line bg-paper pl-8 pr-2.5 text-[16px] text-ink placeholder:text-muted", FOCUS)}
               />
             </label>
           </div>
           <div>
-            {found.length === 0 && <p className="px-1.5 py-2 text-[12px] text-muted">{models.length === 0 ? "Reading published models\u2026" : "No published model matches."}</p>}
+            {found.length === 0 && <p className="px-1.5 py-2 text-[16px] text-muted">{models.length === 0 ? "Reading published models\u2026" : "No published model matches."}</p>}
             {ORDER.filter((src) => found.some((m) => m.src === src)).map((src) => (
               <div key={src} className="pb-1.5">
-                <h3 className="flex items-center justify-between px-1.5 pb-0.5 pt-2 text-[11px] font-semibold uppercase tracking-wider text-muted">
+                <h3 className="flex items-center justify-between px-1.5 pb-0.5 pt-2 text-[16px] font-semibold uppercase tracking-wider text-muted">
                   <span>{GROUP[src]}</span>
                   <span className="nums font-mono font-normal">{found.filter((m) => m.src === src).length}</span>
                 </h3>
@@ -179,8 +179,8 @@ export function Sidebar({
                     .map((m) => (
                       <li key={m.key}>
                         <button type="button" onClick={() => onModel(m.key)} className={cx("flex w-full items-baseline gap-2 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-raised", FOCUS)}>
-                          <span className="min-w-0 flex-1 truncate text-[13px] text-ink">{m.name || m.id}</span>
-                          <span className="nums shrink-0 font-mono text-[11.5px] text-muted">{m.beads}</span>
+                          <span className="min-w-0 flex-1 truncate text-[16px] text-ink">{m.name || m.id}</span>
+                          <span className="nums shrink-0 font-mono text-[16px] text-muted">{m.beads}</span>
                         </button>
                       </li>
                     ))}
@@ -192,7 +192,7 @@ export function Sidebar({
       </div>
 
       <footer className="space-y-2 border-t border-line/70 px-3 py-2.5">
-        <p className="text-[11.5px] leading-snug text-muted">Files stay in this browser. Only a PubChem name, SMILES, or log P lookup leaves it.</p>
+        <p className="text-[16px] leading-snug text-muted">Files stay in this browser. Only a PubChem name, SMILES, or log P lookup leaves it.</p>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-0.5">
             <IconButton label={`Theme: ${theme}`} onClick={() => onTheme(NEXT[theme])} className="size-7">
@@ -202,7 +202,7 @@ export function Sidebar({
               <Github className="size-3.5" />
             </a>
           </div>
-          <span className="font-mono text-[11px] capitalize text-muted">{theme}</span>
+          <span className="font-mono text-[16px] capitalize text-muted">{theme}</span>
         </div>
       </footer>
     </div>

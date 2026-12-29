@@ -30,8 +30,8 @@ function Section({ title, note, children }: { title: string; note?: string; chil
   return (
     <section className="overflow-hidden rounded-xl border border-line">
       <header className="flex flex-wrap items-baseline gap-x-3 border-b border-line bg-side px-3 py-2">
-        <h2 className="text-[13.5px] font-semibold text-ink">{title}</h2>
-        {note && <p className="text-[12.5px] text-muted">{note}</p>}
+        <h2 className="text-[17px] font-semibold text-ink">{title}</h2>
+        {note && <p className="text-[16px] text-muted">{note}</p>}
       </header>
       {children}
     </section>
@@ -56,7 +56,7 @@ function Against() {
   const head = "px-3 py-2 text-right font-normal";
   const group = (title: string, span: number) => (
     <tr>
-      <th scope="colgroup" colSpan={span} className="bg-side px-3 py-1.5 text-left text-[12.5px] font-semibold text-ink">
+      <th scope="colgroup" colSpan={span} className="bg-side px-3 py-1.5 text-left text-[16px] font-semibold text-ink">
         {title}
       </th>
     </tr>
@@ -65,10 +65,10 @@ function Against() {
     <Section title={`Benchmark against ${against.tool}`} note="Share that comes out as in the published Martini 3 model.">
       {unseen && (
         <div className="overflow-x-auto border-b border-line">
-          <table className="w-full min-w-[30rem] text-[13px]">
-            <caption className="px-3 pt-2.5 text-left text-[13.5px] font-semibold text-ink">On a library Barback never saw (M3-Bible)</caption>
+          <table className="w-full min-w-[30rem] text-[16px]">
+            <caption className="px-3 pt-2.5 text-left text-[17px] font-semibold text-ink">On a library Barback never saw (M3-Bible)</caption>
             <thead>
-              <tr className="border-b border-line text-left text-[12.5px] text-muted">
+              <tr className="border-b border-line text-left text-[16px] text-muted">
                 <th scope="col" className="px-3 py-2 font-normal">
                   What is counted
                 </th>
@@ -98,10 +98,10 @@ function Against() {
         </div>
       )}
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[34rem] text-[13px]">
-          <caption className="px-3 pt-2.5 text-left text-[13.5px] font-semibold text-ink">On Barback's own library, each molecule left out first</caption>
+        <table className="w-full min-w-[34rem] text-[16px]">
+          <caption className="px-3 pt-2.5 text-left text-[17px] font-semibold text-ink">On Barback's own library, each molecule left out first</caption>
           <thead>
-            <tr className="border-b border-line text-left text-[12.5px] text-muted">
+            <tr className="border-b border-line text-left text-[16px] text-muted">
               <th scope="col" className="px-3 py-2 font-normal">
                 What is counted
               </th>
@@ -133,7 +133,7 @@ function Against() {
           ))}
         </table>
       </div>
-      <div className="space-y-1.5 px-3 py-2.5 text-[12.5px] leading-relaxed text-muted">
+      <div className="space-y-1.5 px-3 py-2.5 text-[16px] leading-relaxed text-muted">
         {unseen && (
           <p>
             The library Barback never saw is M3-Bible: its molecules are in none of Barback's models, and nothing of it is in this page. {against.tool} gave no model for{" "}
@@ -167,13 +167,13 @@ export function Models() {
           {models.map((m) => (
             <li key={m.file} className="px-3 py-3">
               <div className="flex flex-wrap items-baseline gap-x-3">
-                <h3 className="text-[13.5px] font-semibold text-ink">{m.name}</h3>
-                <p className="min-w-0 flex-1 text-[13px] text-ink">{m.decides}</p>
-                <span className="whitespace-nowrap text-[12px] tabular-nums text-muted">
+                <h3 className="text-[17px] font-semibold text-ink">{m.name}</h3>
+                <p className="min-w-0 flex-1 text-[16px] text-ink">{m.decides}</p>
+                <span className="whitespace-nowrap text-[16px] tabular-nums text-muted">
                   {m.file.replace("src/data/", "")}, {m.kB} kB
                 </span>
               </div>
-              <dl className="mt-1.5 grid grid-cols-[5.5rem_1fr] gap-x-3 gap-y-0.5 text-[12.5px]">
+              <dl className="mt-1.5 grid grid-cols-[5.5rem_1fr] gap-x-3 gap-y-0.5 text-[16px]">
                 <dt className="text-muted">What it is</dt>
                 <dd className="text-ink">{m.kind}</dd>
                 <dt className="text-muted">Trained on</dt>
@@ -193,17 +193,17 @@ export function Models() {
           {data.map((d) => (
             <li key={d.name} className="px-3 py-2.5">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <a href={d.url} target="_blank" rel="noreferrer" className="text-[13.5px] font-semibold text-ink underline decoration-line underline-offset-2 hover:decoration-accent">
+                <a href={d.url} target="_blank" rel="noreferrer" className="text-[17px] font-semibold text-ink underline decoration-line underline-offset-2 hover:decoration-accent">
                   {d.name}
                 </a>
                 <Pill tone={TONE[d.state]}>{STATE[d.state]}</Pill>
-                <span className="text-[12px] text-muted">
+                <span className="text-[16px] text-muted">
                   Licence: {d.licence}
                   {d.commit ? `, commit ${d.commit}` : ""}
                 </span>
               </div>
-              <p className="mt-1 text-[12.5px] text-ink">{d.holds}</p>
-              <p className="mt-0.5 text-[12.5px] leading-relaxed text-muted">
+              <p className="mt-1 text-[16px] text-ink">{d.holds}</p>
+              <p className="mt-0.5 text-[16px] leading-relaxed text-muted">
                 {d.use}
                 {d.cite ? ` ${d.cite}.` : ""}
               </p>
@@ -214,9 +214,9 @@ export function Models() {
 
       <Section title="Which kind of model names bead types best" note="Share of published beads that get their published type, when the atoms of the bead are given.">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[30rem] text-[13px]">
+          <table className="w-full min-w-[30rem] text-[16px]">
             <thead>
-              <tr className="border-b border-line text-left text-[12.5px] text-muted">
+              <tr className="border-b border-line text-left text-[16px] text-muted">
                 <th scope="col" className="px-3 py-2 font-normal">
                   Kind of model
                 </th>
@@ -248,7 +248,7 @@ export function Models() {
             </tbody>
           </table>
         </div>
-        <div className="space-y-1.5 border-t border-line px-3 py-2.5 text-[12.5px] leading-relaxed text-muted">
+        <div className="space-y-1.5 border-t border-line px-3 py-2.5 text-[16px] leading-relaxed text-muted">
           <p>
             {tests.map((t) => `${t.title}: ${(best.get(t.key) ?? []).join(" and ")} lead${(best.get(t.key) ?? []).length === 1 ? "s" : ""}`).join(". ")}. The highest number of each test is in bold.
           </p>

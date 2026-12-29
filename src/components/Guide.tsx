@@ -66,7 +66,7 @@ function Waiting({ className }: { className: string }) {
 function Meter({ pull, reach, fill, scale = false }: { pull: number; reach: number; fill: string; scale?: boolean }) {
   const { from, width, end } = barOn(pull, reach);
   return (
-    <span className={cx("flex items-center gap-2 text-[11.5px] text-muted", scale && "pb-5")} aria-hidden="true">
+    <span className={cx("flex items-center gap-2 text-[16px] text-muted", scale && "pb-5")} aria-hidden="true">
       <span className="w-5 shrink-0 text-right">oil</span>
       <span className="relative block h-4 min-w-0 flex-1">
         <span className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-raised" />
@@ -78,9 +78,9 @@ function Meter({ pull, reach, fill, scale = false }: { pull: number; reach: numb
         />
         {scale && (
           <>
-            <span className="nums absolute left-0 top-full mt-0.5 whitespace-nowrap font-mono text-[10.5px] text-muted">{signed(-reach, 0)}</span>
-            <span className="nums absolute left-1/2 top-full mt-0.5 -translate-x-1/2 whitespace-nowrap font-mono text-[10.5px] text-muted">0</span>
-            <span className="nums absolute right-0 top-full mt-0.5 whitespace-nowrap font-mono text-[10.5px] text-muted">{signed(reach, 0)} kJ/mol</span>
+            <span className="nums absolute left-0 top-full mt-0.5 whitespace-nowrap font-mono text-[16px] text-muted">{signed(-reach, 0)}</span>
+            <span className="nums absolute left-1/2 top-full mt-0.5 -translate-x-1/2 whitespace-nowrap font-mono text-[16px] text-muted">0</span>
+            <span className="nums absolute right-0 top-full mt-0.5 whitespace-nowrap font-mono text-[16px] text-muted">{signed(reach, 0)} kJ/mol</span>
           </>
         )}
       </span>
@@ -100,15 +100,15 @@ function PolaritySpectrum({ dark }: { dark: boolean }) {
     <div className="overflow-x-auto">
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="block w-full min-w-[780px]"
+        className="block w-full min-w-[920px]"
         role="img"
         aria-label="All levels on one line: from C1, which oil holds 1.33 kJ/mol more than water does, to D, which water holds 5.64 kJ/mol more."
       >
         <line x1={x(0)} x2={x(0)} y1={28} y2={axis} className="stroke-ink/30" strokeWidth={1} strokeDasharray="3 4" />
-        <text x={x(0) - 10} y={19} textAnchor="end" fontSize={13} fontWeight={500} className="fill-muted">
+        <text x={x(0) - 10} y={19} textAnchor="end" fontSize={16} fontWeight={500} className="fill-muted">
           ← oil holds it more
         </text>
-        <text x={x(0) + 10} y={19} textAnchor="start" fontSize={13} fontWeight={500} className="fill-muted">
+        <text x={x(0) + 10} y={19} textAnchor="start" fontSize={16} fontWeight={500} className="fill-muted">
           water holds it more →
         </text>
         {lanes.map((lane) => (
@@ -116,7 +116,7 @@ function PolaritySpectrum({ dark }: { dark: boolean }) {
             <text
               x={LEFT}
               y={lane.y - 34}
-              fontSize={12.5}
+              fontSize={16}
               fontWeight={600}
               className="fill-muted stroke-paper"
               strokeWidth={10}
@@ -135,7 +135,7 @@ function PolaritySpectrum({ dark }: { dark: boolean }) {
                     x={x(mark.pull)}
                     y={mark.side === 1 ? lane.y - 13 : lane.y + 24}
                     textAnchor="middle"
-                    fontSize={13}
+                    fontSize={16}
                     fontWeight={700}
                     fill={dark ? colour.textDark : colour.text}
                     className="stroke-paper"
@@ -154,12 +154,12 @@ function PolaritySpectrum({ dark }: { dark: boolean }) {
         {[-1, 0, 1, 2, 3, 4, 5].map((v) => (
           <g key={v}>
             <line x1={x(v)} x2={x(v)} y1={axis} y2={axis + 5} className="stroke-muted" strokeWidth={1} />
-            <text x={x(v)} y={axis + 21} textAnchor="middle" fontSize={12.5} className="nums fill-muted">
+            <text x={x(v)} y={axis + 21} textAnchor="middle" fontSize={16} className="nums fill-muted">
               {v === 0 ? "0" : signed(v, 0)}
             </text>
           </g>
         ))}
-        <text x={W - RIGHT} y={axis + 36} textAnchor="end" fontSize={12} className="fill-muted">
+        <text x={W - RIGHT} y={axis + 36} textAnchor="end" fontSize={16} className="fill-muted">
           kJ/mol (water minus oil)
         </text>
       </svg>
@@ -304,7 +304,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
   return (
     <div className="space-y-6">
       {failed && (
-        <p role="alert" className="rounded-lg border border-warn/40 bg-warn/10 px-4 py-2.5 text-[13.5px] text-warn">
+        <p role="alert" className="rounded-lg border border-warn/40 bg-warn/10 px-4 py-2.5 text-[17px] text-warn">
           Could not load guide drawings: {failed}
         </p>
       )}
@@ -316,7 +316,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
             <h2 id="decoder-heading" className="font-display text-[28px] font-normal leading-tight text-ink">
               Type decoder
             </h2>
-            <p className="mt-0.5 text-[13px] text-muted">Enter any Martini 3 bead type to inspect its size, family, polarity level, and modifiers.</p>
+            <p className="mt-0.5 text-[16px] text-muted">Enter any Martini 3 bead type to inspect its size, family, polarity level, and modifiers.</p>
           </div>
           <label className="flex items-center gap-2">
             <span className="sr-only">Martini 3 bead type</span>
@@ -335,7 +335,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
         </div>
 
         <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-[12px] text-muted">{beads.length ? "From your molecule:" : "Presets:"}</span>
+          <span className="mr-1 text-[16px] text-muted">{beads.length ? "From your molecule:" : "Presets:"}</span>
           {tries.map((type) => {
             const c = tint(type);
             const active = read.type === type;
@@ -346,7 +346,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
                 onClick={() => setTyped(type)}
                 aria-pressed={active}
                 className={cx(
-                  "inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 font-mono text-[12.5px] font-semibold transition-colors",
+                  "inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 font-mono text-[16px] font-semibold transition-colors",
                   FOCUS,
                   active ? "border-ink/40 bg-side text-ink" : "border-line bg-paper text-muted hover:bg-side/60 hover:text-ink",
                 )}
@@ -359,12 +359,12 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
         </div>
 
         {read.wrong && (
-          <p role="alert" className="mt-4 rounded-lg border border-warn/30 bg-warn/10 px-3.5 py-2 text-[13px] text-warn">
+          <p role="alert" className="mt-4 rounded-lg border border-warn/30 bg-warn/10 px-3.5 py-2 text-[16px] text-warn">
             {read.wrong}. Try a type like <span className="font-mono font-semibold">SN4a</span> or <span className="font-mono font-semibold">TC5e</span>.
           </p>
         )}
 
-        {!read.type && <p className="mt-4 text-[13px] text-muted">Type a Martini 3 label above, such as SN4a.</p>}
+        {!read.type && <p className="mt-4 text-[16px] text-muted">Type a Martini 3 label above, such as SN4a.</p>}
 
         {read.parts && read.level && (
           <>
@@ -378,7 +378,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
                     className="relative overflow-hidden rounded-lg border border-line bg-side/35 p-4"
                     style={colored ? { borderTopWidth: 2, borderTopColor: c.fill } : undefined}
                   >
-                    <p className="text-[11.5px] font-medium uppercase tracking-wide text-muted">{ROLE[part.role]}</p>
+                    <p className="text-[16px] font-medium uppercase tracking-wide text-muted">{ROLE[part.role]}</p>
                     <div className="mt-2 flex h-11 items-end">
                       {part.text ? (
                         <span
@@ -388,18 +388,18 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
                           {part.text}
                         </span>
                       ) : (
-                        <span className="rounded border border-dashed border-line bg-paper px-2 py-0.5 font-mono text-[12px] text-muted">implicit R</span>
+                        <span className="rounded border border-dashed border-line bg-paper px-2 py-0.5 font-mono text-[16px] text-muted">implicit R</span>
                       )}
                     </div>
-                    <p className="mt-2.5 text-[14px] font-semibold text-ink">{part.name}</p>
-                    <p className="mt-1 text-[12.5px] leading-relaxed text-muted">{part.words}</p>
+                    <p className="mt-2.5 text-[17px] font-semibold text-ink">{part.name}</p>
+                    <p className="mt-1 text-[16px] leading-relaxed text-muted">{part.words}</p>
                   </li>
                 );
               })}
             </ol>
 
             <div className="mt-4 grid items-center gap-4 rounded-lg border border-line bg-side/40 px-4 py-3 md:grid-cols-[auto_1fr]">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px]">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[16px]">
                 <span className="text-muted">
                   Water <span className="nums font-mono font-semibold text-ink">{read.level.water.toFixed(2)}</span>
                 </span>
@@ -422,7 +422,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
           <h2 id="sizes-heading" className="font-display text-[28px] font-normal leading-tight text-ink">
             Bead sizes
           </h2>
-          <p className="mt-0.5 text-[13px] text-muted">Drawn to Lennard-Jones σ scale: 0.47, 0.41, and 0.34 nm.</p>
+          <p className="mt-0.5 text-[16px] text-muted">Drawn to Lennard-Jones σ scale: 0.47, 0.41, and 0.34 nm.</p>
         </div>
 
         <div className="grid gap-4 md:grid-cols-3">
@@ -432,22 +432,22 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
               <div key={s.letter} className="flex flex-col rounded-xl border border-line bg-paper p-4">
                 <StudioSphere letter={s.letter} sigma={s.sigma} dark={dark} />
                 <div className="mt-1 text-center">
-                  <h3 className="text-[15.5px] font-semibold text-ink">{s.name}</h3>
-                  <div className="mt-1.5 flex items-center justify-center gap-1.5 font-mono text-[11px] text-muted">
+                  <h3 className="text-[18px] font-semibold text-ink">{s.name}</h3>
+                  <div className="mt-1.5 flex items-center justify-center gap-1.5 font-mono text-[16px] text-muted">
                     <span className="rounded bg-side px-1.5 py-0.5">{s.sigma.toFixed(2)} nm</span>
                     <span className="rounded bg-side px-1.5 py-0.5">{s.mass} u</span>
                     <span className="rounded bg-side px-1.5 py-0.5">~{s.atoms} atoms</span>
                   </div>
-                  <p className="mt-2 text-[12.5px] leading-relaxed text-muted">{s.words}</p>
+                  <p className="mt-2 text-[16px] leading-relaxed text-muted">{s.words}</p>
                 </div>
                 <div className="mt-auto pt-4">
-                  <div className="flex h-[184px] flex-col items-center justify-center rounded-lg border border-line/70 bg-side/50 p-3">
+                  <div className="flex min-h-[184px] flex-col items-center justify-center rounded-lg border border-line/70 bg-side/50 p-3">
                     {sketch ? (
                       <>
                         <div className="flex w-full max-w-[230px] flex-1 items-center justify-center">
                           <Structure molecule={drawn(sketch)} dark={dark} fontSize={16} />
                         </div>
-                        <p className="mt-1 shrink-0 text-center text-[11.5px] text-muted">
+                        <p className="mt-1 shrink-0 text-center text-[16px] text-muted">
                           <span className="font-medium text-ink">{sketch.name}</span> · {sketch.chem.atoms.length} atoms → {sketch.beads.length} beads
                         </p>
                       </>
@@ -472,7 +472,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
             <h2 id="worked-heading" className="font-display text-[28px] font-normal leading-tight text-ink">
               From atoms to beads
             </h2>
-            <p className="mt-1 text-[13.5px] leading-relaxed text-muted">
+            <p className="mt-1 text-[17px] leading-relaxed text-muted">
               {whole
                 ? `${whole.name.replace(/^./, (f) => f.toUpperCase())} maps ${whole.chem.atoms.length} heavy atoms to ${whole.beads.length} beads${shared > 0 ? `, with ${shared} ring atoms shared between adjacent beads` : ""}. Each colour marks one bead type.`
                 : "A published Martini 3 mapping shown over its heavy atoms."}
@@ -480,7 +480,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
             {kinds.length > 0 && (
               <ul className="mt-4 space-y-2">
                 {kinds.map(({ type, count, says }) => (
-                  <li key={type} className="flex items-start gap-2.5 rounded-lg border border-line/80 bg-side/35 px-3 py-2 text-[12.5px]">
+                  <li key={type} className="flex items-start gap-2.5 rounded-lg border border-line/80 bg-side/35 px-3 py-2 text-[16px]">
                     <span className="mt-1.5 size-2 shrink-0 rounded-full" style={{ background: tint(type).fill }} aria-hidden="true" />
                     <div>
                       <span className="font-mono font-semibold" style={{ color: tint(type).text }}>
@@ -502,7 +502,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
           <h2 id="spectrum-heading" className="font-display text-[28px] font-normal leading-tight text-ink">
             Polarity spectrum
           </h2>
-          <p className="mt-0.5 text-[13px] text-muted">Interaction depth with water minus oil (C1), read from martini_v3.0.0.itp across all 28 levels.</p>
+          <p className="mt-0.5 text-[16px] text-muted">Interaction depth with water minus oil (C1), read from martini_v3.0.0.itp across all 28 levels.</p>
         </div>
         <div className="rounded-lg border border-line/70 bg-side/25 p-3">
           <PolaritySpectrum dark={dark} />
@@ -517,7 +517,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
               <h2 id="levels-heading" className="font-display text-[28px] font-normal leading-tight text-ink">
                 Level explorer
               </h2>
-              <p className="mt-0.5 text-[13px] text-muted">
+              <p className="mt-0.5 text-[16px] text-muted">
                 Water minus oil (C1) attraction in kJ/mol (±3 scale; ±6 for Q and D). Click any row to inspect published chemical groups.
               </p>
             </div>
@@ -530,7 +530,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
               aria-selected={familyFilter === "all"}
               onClick={() => setFamilyFilter("all")}
               className={cx(
-                "inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-[12.5px] font-medium transition-colors",
+                "inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-[16px] font-medium transition-colors",
                 FOCUS,
                 familyFilter === "all" ? "border-ink bg-ink text-paper" : "border-line bg-paper text-muted hover:bg-raised hover:text-ink",
               )}
@@ -548,7 +548,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
                   aria-selected={active}
                   onClick={() => setFamilyFilter(fam)}
                   className={cx(
-                    "inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-[12.5px] font-medium transition-colors",
+                    "inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-[16px] font-medium transition-colors",
                     FOCUS,
                     active ? "border-ink bg-ink text-paper" : "border-line bg-paper text-muted hover:bg-raised hover:text-ink",
                   )}
@@ -585,18 +585,18 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
                 >
                   <span className="block min-w-0">
                     <span className="mb-1 flex flex-wrap items-baseline gap-x-2">
-                      <span className="min-w-[2.4rem] font-mono text-[15px] font-semibold" style={{ color: colour.text }}>
+                      <span className="min-w-[2.4rem] font-mono text-[18px] font-semibold" style={{ color: colour.text }}>
                         {l.id}
                       </span>
-                      <span className="nums font-mono text-[13px] font-semibold text-ink">{signed(pull)} kJ/mol</span>
-                      <span className="hidden text-[12px] text-muted sm:inline">{heldMore(pull)}</span>
+                      <span className="nums font-mono text-[16px] font-semibold text-ink">{signed(pull)} kJ/mol</span>
+                      <span className="hidden text-[16px] text-muted sm:inline">{heldMore(pull)}</span>
                     </span>
                     <Meter pull={pull} reach={barReach(l.family)} fill={colour.fill} />
                   </span>
 
                   <span className="block min-w-0">
-                    <span className="block text-[13.5px] leading-snug text-ink">{l.words}</span>
-                    <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12px] text-muted">
+                    <span className="block text-[17px] leading-snug text-ink">{l.words}</span>
+                    <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[16px] text-muted">
                       <span>{count ? `${count.toLocaleString("en-US")} published ${count === 1 ? "bead" : "beads"}` : "No published examples"}</span>
                       {here.length > 0 && <Pill tone="accent">in yours</Pill>}
                     </span>
@@ -613,9 +613,9 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
                 </button>
 
                 {isOpen && (
-                  <div className="space-y-3 border-t border-line/60 px-5 pb-4 pt-3 text-[13.5px] leading-relaxed text-ink">
-                    {here.length > 0 && <p className="text-[13px] font-medium text-accent">In your molecule: {here.join(", ")}</p>}
-                    <p className="max-w-[78ch] text-[13px] text-muted">
+                  <div className="space-y-3 border-t border-line/60 px-5 pb-4 pt-3 text-[17px] leading-relaxed text-ink">
+                    {here.length > 0 && <p className="text-[16px] font-medium text-accent">In your molecule: {here.join(", ")}</p>}
+                    <p className="max-w-[78ch] text-[16px] text-muted">
                       Attraction to water: <span className="nums font-mono font-medium text-ink">{l.water.toFixed(2)} kJ/mol</span> · Oil (C1):{" "}
                       <span className="nums font-mono font-medium text-ink">{l.oil.toFixed(2)} kJ/mol</span> · Difference:{" "}
                       <span className="nums font-mono font-semibold text-ink">{signed(pull)} kJ/mol</span>.
@@ -626,12 +626,12 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
                           {found.slice(0, 10).map((e) => (
                             <figure key={`${e.type}-${e.key}-${e.atoms.join()}`} className="overflow-hidden rounded-lg border border-line bg-paper">
                               {thumbOf(e, 184, 110, 26)}
-                              <figcaption className="border-t border-line px-2 py-1.5 text-[11.5px] leading-snug text-ink">
+                              <figcaption className="border-t border-line px-2 py-1.5 text-[16px] leading-snug text-ink">
                                 <span className="flex items-baseline justify-between gap-1">
                                   <span className="font-mono font-semibold" style={{ color: tint(e.type).text }}>
                                     {e.type}
                                   </span>
-                                  {e.molecules > 1 && <span className="nums text-[10.5px] text-muted">{e.molecules} models</span>}
+                                  {e.molecules > 1 && <span className="nums text-[16px] text-muted">{e.molecules} models</span>}
                                 </span>
                                 <span className="block truncate text-muted" title={e.name || e.id}>
                                   {e.name || e.id}
@@ -641,7 +641,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
                           ))}
                         </div>
                       ) : (
-                        <p className="text-[13px] text-muted">No published model in the library contains this level.</p>
+                        <p className="text-[16px] text-muted">No published model in the library contains this level.</p>
                       ))}
                   </div>
                 )}
@@ -657,24 +657,24 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
           <h2 id="labels-heading" className="font-display text-[28px] font-normal leading-tight text-ink">
             Modifier labels
           </h2>
-          <p className="mt-0.5 text-[13px] text-muted">Suffix letters refine specific interactions without changing the base polarity level.</p>
+          <p className="mt-0.5 text-[16px] text-muted">Suffix letters refine specific interactions without changing the base polarity level.</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {LABELS.map((l) => (
             <div key={l.letter} className="card flex gap-3 rounded-xl border border-line bg-paper p-4">
-              <span className="inline-grid size-8 shrink-0 place-items-center rounded-md border border-line bg-side font-mono text-[15px] font-semibold text-ink">
+              <span className="inline-grid size-8 shrink-0 place-items-center rounded-md border border-line bg-side font-mono text-[18px] font-semibold text-ink">
                 {l.letter}
               </span>
               <div className="min-w-0">
-                <h3 className="text-[13.5px] font-semibold capitalize text-ink">{l.name}</h3>
-                <p className="mt-1 text-[12.5px] leading-relaxed text-muted">{l.words}</p>
+                <h3 className="text-[17px] font-semibold capitalize text-ink">{l.name}</h3>
+                <p className="mt-1 text-[16px] leading-relaxed text-muted">{l.words}</p>
               </div>
             </div>
           ))}
         </div>
       </section>
 
-      <p className="text-[12px] text-muted">
+      <p className="text-[16px] text-muted">
         Interaction depths read from martini_v3.0.0.itp; bead counts taken across the 345 published models bundled in Barback.
       </p>
     </div>
