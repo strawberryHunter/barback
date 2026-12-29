@@ -14,10 +14,10 @@ export interface ExampleFile {
 
 export const EXAMPLES: ExampleFile[] = [
   { file: "ATP.pdb", name: "ATP", what: "charges and virtual sites" },
-  { file: "ibuprofen.pdb", name: "Ibuprofen", what: "worked out here, 6 beads" },
-  { file: "caffeine.pdb", name: "Caffeine", what: "a published model" },
-  { file: "ENAPH.pdb", name: "1-ethylnaphthalene", what: "two fused rings" },
   { file: "cholesterol.sdf", name: "Cholesterol", what: "four fused rings and a tail, 9 beads" },
+  { file: "caffeine.pdb", name: "Caffeine", what: "a published model" },
+  { file: "ibuprofen.pdb", name: "Ibuprofen", what: "worked out here, 6 beads" },
+  { file: "ENAPH.pdb", name: "1-ethylnaphthalene", what: "two fused rings" },
   { file: "aspirin.sdf", name: "Aspirin", what: "an SDF file from PubChem, 5 beads" },
 ];
 
@@ -36,7 +36,7 @@ function CliCard() {
     }
   };
   return (
-    <section aria-label="Command line and MCP" className="flex h-full flex-col justify-between rounded-lg border border-line bg-side p-5">
+    <section aria-label="Command line and MCP" className="card flex h-full flex-col justify-between rounded-xl border border-line bg-side p-5">
       <div>
         <h3 className="text-[16px] font-semibold text-ink">Command line &amp; MCP</h3>
         <p className="mt-1 text-[13px] text-muted">Same engine for batch scripts, HPC runs, and MCP clients.</p>
@@ -105,7 +105,9 @@ export function Landing({
   error: string | null;
   dark: boolean;
 }) {
-  const [shown, ...others] = EXAMPLES;
+  const [previewFile, setPreviewFile] = useState(EXAMPLES[0].file);
+  const showcase = EXAMPLES.slice(0, 4);
+  const activePreview = EXAMPLES.find((e) => e.file === previewFile) ?? EXAMPLES[0];
   return (
     <div className="mx-auto w-full max-w-[1160px] px-5 pb-12 pt-9 sm:pt-11">
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
@@ -142,13 +144,21 @@ export function Landing({
           <NameBox size="large" busy={busy} onLookup={onLookup} seed={seed} />
         </div>
         <div className="min-w-0">
-          <Preview file={shown.file} name={shown.name} dark={dark} busy={busy} onOpen={() => onExample(shown.file)} />
+          <Preview
+            file={activePreview.file}
+            name={activePreview.name}
+            dark={dark}
+            busy={busy}
+            examples={showcase}
+            onSelectFile={setPreviewFile}
+            onOpen={() => onExample(activePreview.file)}
+          />
         </div>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <span className="mr-0.5 text-[12.5px] text-muted">Try:</span>
-        {others.slice(0, 4).map((e) => (
+        {EXAMPLES.slice(1, 5).map((e) => (
           <button
             key={e.file}
             type="button"

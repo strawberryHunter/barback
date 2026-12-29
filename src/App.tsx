@@ -440,7 +440,7 @@ export default function App() {
 
       <ModelPicker open={pickerOpen} models={catalogue.models} onClose={() => setPickerOpen(false)} onPick={(key) => void openModel(key)} />
 
-      <header className="sticky top-0 z-30 h-14 shrink-0 border-b border-line bg-paper">
+      <header className="sticky top-0 z-30 h-14 shrink-0 border-b border-line/80 bg-paper/90 backdrop-blur-md">
         <div className="mx-auto flex h-full max-w-[1160px] items-center justify-between gap-3 px-5">
           <div className="flex min-w-0 items-center gap-2.5">
             <button
@@ -557,8 +557,8 @@ export default function App() {
 
         {view === "guide" ? (
           <main className="mx-auto w-full max-w-[1160px] px-5 py-9">
-            <h1 className="text-[26px] font-semibold tracking-[-0.02em] text-ink">Bead types</h1>
-            <p className="mb-6 mt-1 text-[14px] text-muted">How to read every Martini 3 bead type and its chemical groups.</p>
+            <h1 className="text-[28px] font-semibold leading-[1.2] tracking-[-0.02em] text-ink">Bead types</h1>
+            <p className="mb-7 mt-1.5 text-[15px] text-muted">Interactive Martini 3 type decoder, bead sizes, polarity spectrum, and chemical group reference.</p>
             <Guide counts={catalogue.counts} dark={dark} beads={molecule ? molecule.beads.map((b, k) => ({ type: b.type, name: beadName(b, k, molecule.chem) })) : []} />
           </main>
         ) : view === "models" ? (

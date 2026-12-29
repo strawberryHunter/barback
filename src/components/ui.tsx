@@ -44,7 +44,7 @@ export function IconButton({ label, className, children, ...rest }: ButtonHTMLAt
 /** A panel with a heading; the heading is a real heading, not a label in capitals. */
 export function Panel({ title, action, className, children }: { title?: string; action?: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <section className={cx("rounded-lg border border-line bg-paper", className)}>
+    <section className={cx("card rounded-xl border border-line bg-paper", className)}>
       {title && (
         <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
           <h2 className="text-[13.5px] font-semibold text-ink">{title}</h2>

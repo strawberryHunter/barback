@@ -28,7 +28,7 @@ export function DropZone({
         "group block w-full rounded-lg border border-dashed text-center transition-colors",
         FOCUS,
         isHeld ? "border-accent bg-accent/5" : "border-ink/20 bg-side/45 hover:border-ink/40 hover:bg-side/80",
-        size === "large" && "flex flex-1 flex-col items-center justify-center px-6 py-9",
+        size === "large" && "card flex flex-1 flex-col items-center justify-center px-6 py-9",
         size === "strip" && "px-4 py-3 text-left",
         size === "side" && "px-3 py-2.5",
       )}

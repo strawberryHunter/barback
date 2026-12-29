@@ -2,6 +2,7 @@
 import { ChevronLeft, ChevronRight, Droplets, Minus, Plus, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Scene } from "../lib/backmap/job";
+import { FAMILY, familyColour } from "../lib/colours";
 import {
   createWebGLRenderer,
   hexToRgb,
@@ -483,7 +484,7 @@ export function SceneView({
   const rendererRef = useRef<WebGL2MolecularRenderer | null>(null);
   const userMovedRef = useRef(false);
   const [engine, setEngine] = useState<"webgl" | "2d">("webgl");
-  const [size, setSize] = useState({ width: compact ? 640 : 720, height: compact ? 320 : 420 });
+  const [size, setSize] = useState({ width: compact ? 640 : 720, height: compact ? 340 : 420 });
   const [mix, setMix] = useState(() => (scene.atoms !== null && initialMix !== undefined ? initialMix : 0));
   const [water, setWater] = useState(false);
   const [alone, setAlone] = useState<number | null>(null);
@@ -577,7 +578,7 @@ export function SceneView({
     const watch = new ResizeObserver(([entry]) => {
       const width = Math.max(240, Math.round(entry.contentRect.width));
       const height = compact
-        ? Math.max(290, Math.min(340, Math.round(width * 0.54)))
+        ? Math.max(330, Math.min(380, Math.round(width * 0.58)))
         : Math.round(Math.max(260, Math.min(0.64 * window.innerHeight, width * (width < 520 ? 0.82 : 0.58))));
       setSize({ width, height });
     });
@@ -650,11 +651,27 @@ export function SceneView({
   const at = alone === null ? -1 : molecules.indexOf(alone);
   const atomCount = scene.atoms ? scene.atoms.positions.length / 3 : 0;
 
+  const presentFamilies = useMemo(() => {
+    const types = scene.beads.types;
+    if (!isSingle || !types?.length) return [];
+    const seen = new Set<keyof typeof FAMILY>();
+    for (const t of types) {
+      try {
+        const fc = familyColour(t);
+        const key = (Object.keys(FAMILY) as (keyof typeof FAMILY)[]).find((k) => FAMILY[k].name === fc.name);
+        if (key) seen.add(key);
+      } catch {
+        // skip unknown family
+      }
+    }
+    return (["P", "N", "C", "X", "Q", "D"] as const).filter((k) => seen.has(k));
+  }, [isSingle, scene.beads.types]);
+
   return (
     <div className={cx(compact && "flex h-full flex-col")}>
       <div
         ref={frame}
-        className={cx("relative w-full overflow-hidden", compact && "min-h-[290px] flex-1")}
+        className={cx("relative w-full overflow-hidden", compact && "min-h-[330px] flex-1")}
         style={{
           ...(compact ? undefined : { height: size.height }),
           background: dark
@@ -719,11 +736,33 @@ export function SceneView({
             <RotateCcw className="size-3.5" />
           </IconButton>
         </div>
+
+        {presentFamilies.length > 0 && (
+          <div className="pointer-events-none absolute bottom-2.5 left-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-md border border-line/70 bg-paper/80 px-2.5 py-1 text-[11px] text-muted backdrop-blur-sm">
+            {presentFamilies.map((fam) => (
+              <span key={fam} className="inline-flex items-center gap-1.5">
+                <span
+                  className="size-2 rounded-full"
+                  style={{ background: dark ? FAMILY[fam].fillDark : FAMILY[fam].fill }}
+                  aria-hidden="true"
+                />
+                <span className="capitalize text-ink/85">{FAMILY[fam].name}</span>
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className={cx("flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line", compact ? "bg-side/50 px-4 py-2" : "px-4 py-2.5")}>
-        <label className={cx("flex min-w-[180px] flex-1 items-center gap-2.5 text-[12px] font-medium", hasAtoms ? "text-muted" : "text-muted/60")}>
-          <span className="shrink-0">Beads</span>
+        <div className={cx("flex min-w-[180px] flex-1 items-center gap-2.5 text-[12px] font-medium", hasAtoms ? "text-muted" : "text-muted/60")}>
+          <button
+            type="button"
+            disabled={!hasAtoms}
+            onClick={() => setMix(0)}
+            className={cx("shrink-0 rounded px-1 py-0.5 transition-colors hover:text-ink disabled:cursor-not-allowed", FOCUS, hasAtoms && mix <= 0.05 && "text-ink")}
+          >
+            Beads
+          </button>
           <input
             type="range"
             min={0}
@@ -735,8 +774,15 @@ export function SceneView({
             aria-label="From the beads to the atoms"
             className="studio-range min-w-0 flex-1 disabled:cursor-not-allowed disabled:opacity-40"
           />
-          <span className="shrink-0">Atoms</span>
-        </label>
+          <button
+            type="button"
+            disabled={!hasAtoms}
+            onClick={() => setMix(1)}
+            className={cx("shrink-0 rounded px-1 py-0.5 transition-colors hover:text-ink disabled:cursor-not-allowed", FOCUS, hasAtoms && mix >= 0.95 && "text-ink")}
+          >
+            Atoms
+          </button>
+        </div>
 
         {compact && <span className="hidden text-[11.5px] text-muted sm:inline">Drag to rotate</span>}
 

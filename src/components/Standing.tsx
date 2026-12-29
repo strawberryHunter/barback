@@ -184,7 +184,7 @@ export function Benchmark({ compact = false }: { compact?: boolean } = {}) {
     ? unseen.answered.rows.map((row) => <Duel key={row.measure} measure={row.measure} tool={against.tool} ours={row.ours} theirs={row.theirs} />)
     : answered.rows.map((row) => <Duel key={row.measure} measure={row.measure} tool={against.tool} ours={row.random} theirs={row.theirs} mark={row.similar} />);
   return (
-    <section aria-label={`Benchmark against ${against.tool}`} className="flex h-full flex-col justify-between rounded-lg border border-line bg-paper p-5">
+    <section aria-label={`Benchmark against ${against.tool}`} className="card flex h-full flex-col justify-between rounded-xl border border-line bg-paper p-5">
       <div className={cx("grid gap-4", compact ? "grid-cols-1" : "lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_minmax(0,1fr)] lg:items-stretch")}>
         <div className="flex flex-col justify-between">
           <div>
@@ -237,7 +237,7 @@ export const FEATURES: readonly { what: string; has: readonly [boolean, boolean,
 /** What Barback does beside the tools that exist already, as a table of ticks. */
 export function Features() {
   return (
-    <section aria-label="What each tool does" className="rounded-lg border border-line bg-paper p-5">
+    <section aria-label="What each tool does" className="card rounded-xl border border-line bg-paper p-5">
       <h3 className="text-[16px] font-semibold text-ink">Comparison</h3>
       {/* relative: the words for screen readers in the cells are placed out of the flow, and must stay inside this scroller */}
       <div className="relative mt-3 overflow-x-auto rounded-md border border-line">

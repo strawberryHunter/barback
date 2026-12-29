@@ -1,4 +1,4 @@
-/** Live preview card on the landing page with interactive 2D Map and 3D Beads toggle. */
+/** Live preview card on the landing page with interactive 3D/2D view and molecule switcher. */
 import { ArrowRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { MoleculeResult } from "../lib/analyze";
@@ -22,22 +22,48 @@ export function previewLine(name: string, m: { chem: { atoms: readonly unknown[]
   return `${name}: ${atoms} heavy atom${atoms === 1 ? "" : "s"} in ${beads} bead${beads === 1 ? "" : "s"}`;
 }
 
-export function Preview({ file, name, dark, busy, onOpen }: { file: string; name: string; dark: boolean; busy: boolean; onOpen: () => void }) {
+export function Preview({
+  file,
+  name,
+  dark,
+  busy,
+  onOpen,
+  examples,
+  onSelectFile,
+}: {
+  file: string;
+  name: string;
+  dark: boolean;
+  busy: boolean;
+  onOpen: () => void;
+  examples?: readonly { file: string; name: string }[];
+  onSelectFile?: (file: string) => void;
+}) {
   const [molecule, setMolecule] = useState<MoleculeResult | null>(null);
+  const [loading, setLoading] = useState(true);
   const [trouble, setTrouble] = useState<string | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [mode, setMode] = useState<"2d" | "3d">("3d");
 
   useEffect(() => {
     let gone = false;
+    setLoading(true);
+    setTrouble(null);
+    setSelected(null);
     (async () => {
       const response = await fetch(`${import.meta.env.BASE_URL}example/${file}`);
       if (!response.ok) throw new Error(`the example could not be read (${response.status})`);
       const analysis = await analyzeFile(await response.text(), file);
       if (!analysis.molecules.length) throw new Error("no molecule was found in the example");
-      if (!gone) setMolecule(analysis.molecules[0]);
+      if (!gone) {
+        setMolecule(analysis.molecules[0]);
+        setLoading(false);
+      }
     })().catch((e: unknown) => {
-      if (!gone) setTrouble(e instanceof Error ? e.message : String(e));
+      if (!gone) {
+        setTrouble(e instanceof Error ? e.message : String(e));
+        setLoading(false);
+      }
     });
     return () => {
       gone = true;
@@ -47,16 +73,41 @@ export function Preview({ file, name, dark, busy, onOpen }: { file: string; name
   const scene3d = useMemo(() => (molecule ? moleculeToScene(molecule) : null), [molecule]);
 
   return (
-    <figure className="flex h-full flex-col overflow-hidden rounded-lg border border-line bg-paper">
-      <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-2">
+    <figure className="card flex h-full flex-col overflow-hidden rounded-xl border border-line bg-paper">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3.5 py-2">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="truncate text-[13px] font-semibold text-ink">{name}</span>
+          {examples && onSelectFile ? (
+            <div role="tablist" aria-label="Preview molecule" className="flex flex-wrap items-center gap-0.5 rounded-md bg-side p-0.5">
+              {examples.map((ex) => {
+                const active = ex.file === file;
+                return (
+                  <button
+                    key={ex.file}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => onSelectFile(ex.file)}
+                    className={cx(
+                      "rounded px-2 py-0.5 text-[12px] transition-colors",
+                      FOCUS,
+                      active ? "bg-paper font-semibold text-ink shadow-[0_1px_2px_rgba(15,23,42,0.06)] dark:shadow-none" : "text-muted hover:text-ink",
+                    )}
+                  >
+                    {ex.name}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <span className="truncate text-[13px] font-semibold text-ink">{name}</span>
+          )}
           {molecule && (
-            <span className="nums hidden font-mono text-[11.5px] text-muted sm:inline">
-              {molecule.chem.atoms.length} atoms → {molecule.beads.length} beads
+            <span className="nums hidden font-mono text-[11px] text-muted xl:inline">
+              {molecule.chem.atoms.length}→{molecule.beads.length}b
             </span>
           )}
         </div>
+
         <div className="flex items-center gap-2">
           {scene3d && (
             <div role="group" aria-label="Preview mode" className="inline-flex rounded-md border border-line bg-side p-0.5">
@@ -90,18 +141,18 @@ export function Preview({ file, name, dark, busy, onOpen }: { file: string; name
       </div>
 
       {mode === "3d" && scene3d ? (
-        <div className="flex flex-1 flex-col overflow-hidden">
+        <div className={cx("flex flex-1 flex-col overflow-hidden transition-opacity duration-200", loading && "opacity-60")}>
           <SceneView scene={scene3d} dark={dark} compact autoRotate initialMix={0.72} />
         </div>
       ) : mode === "3d" && !molecule ? (
-        <div className="flex min-h-[290px] flex-1 items-center justify-center px-4 py-3">
+        <div className="flex min-h-[330px] flex-1 items-center justify-center px-4 py-3">
           <p role={trouble ? "alert" : "status"} className={cx("text-center text-[13px]", trouble ? "text-warn" : "text-muted")}>
             {trouble ? `Preview unavailable: ${trouble}` : `Loading ${name}\u2026`}
           </p>
         </div>
       ) : (
         <>
-          <div className="flex min-h-[250px] flex-1 items-center px-4 py-3">
+          <div className={cx("flex min-h-[330px] flex-1 items-center px-4 py-3 transition-opacity duration-200", loading && "opacity-60")}>
             {molecule ? (
               <div className="mx-auto w-full max-w-[460px]">
                 <Structure molecule={molecule} dark={dark} appear selected={selected} onSelect={setSelected} />
