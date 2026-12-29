@@ -4,9 +4,13 @@ export default {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
-      fontFamily: { sans: ['"Atkinson Hyperlegible Next Variable"', "system-ui", "sans-serif"] },
+      fontFamily: {
+        sans: ['"Atkinson Hyperlegible Next Variable"', "system-ui", "sans-serif"],
+        mono: ["ui-monospace", "SFMono-Regular", "Menlo", "Monaco", "Consolas", "monospace"],
+      },
       colors: {
         paper: "rgb(var(--paper) / <alpha-value>)",
+        canvas: "rgb(var(--canvas) / <alpha-value>)",
         side: "rgb(var(--side) / <alpha-value>)",
         raised: "rgb(var(--raised) / <alpha-value>)",
         line: "rgb(var(--line) / <alpha-value>)",

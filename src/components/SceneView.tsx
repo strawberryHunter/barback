@@ -373,7 +373,7 @@ export function SceneView({ scene, dark, show = null }: { scene: Scene; dark: bo
       </div>
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 border-t border-line px-4 py-2.5">
-        <label className={cx("flex min-w-[220px] flex-1 items-center gap-2.5 text-[17px]", hasAtoms ? "text-ink" : "text-muted")}>
+        <label className={cx("flex min-w-[220px] flex-1 items-center gap-2.5 text-[13px]", hasAtoms ? "text-ink" : "text-muted")}>
           <span className="shrink-0">Beads</span>
           <input
             type="range"
@@ -391,12 +391,12 @@ export function SceneView({ scene, dark, show = null }: { scene: Scene; dark: bo
 
         {alone === null ? (
           molecules.length > 1 && (
-            <button type="button" onClick={() => setAlone(molecules[0])} className={cx("h-9 rounded-lg border border-line px-2.5 text-[17px] text-ink hover:bg-raised", FOCUS)}>
+            <button type="button" onClick={() => setAlone(molecules[0])} className={cx("h-9 rounded-lg border border-line px-2.5 text-[13px] text-ink hover:bg-raised", FOCUS)}>
               One molecule
             </button>
           )
         ) : (
-          <div className="flex items-center gap-1 text-[17px] text-ink">
+          <div className="flex items-center gap-1 text-[13px] text-ink">
             {/* a bead of water is no molecule of the list: it can be shown, not stepped through */}
             {at < 0 ? (
               <span className="px-1">One bead of water</span>
@@ -424,13 +424,13 @@ export function SceneView({ scene, dark, show = null }: { scene: Scene; dark: bo
             type="button"
             aria-pressed={water}
             onClick={() => setWater((w) => !w)}
-            className={cx("inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-[17px]", FOCUS, water ? "border-accent/50 bg-accent/10 text-ink" : "border-line text-muted hover:bg-raised hover:text-ink")}
+            className={cx("inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-[13px]", FOCUS, water ? "border-accent/50 bg-accent/10 text-ink" : "border-line text-muted hover:bg-raised hover:text-ink")}
           >
             <Droplets className="size-3.5" /> Water
           </button>
         )}
       </div>
-      <p className="border-t border-line px-4 py-2 text-[16px] leading-relaxed text-muted">
+      <p className="border-t border-line px-4 py-2 text-[12px] leading-relaxed text-muted">
         {hasAtoms ? "Drag to turn. The beads are as large as they are in Martini 3; the atoms are drawn small, so the bonds show." : "Drag to turn. Each bead is as large as it is in Martini 3, in the colour of the element that tells it apart."}
         {picked.every > 1 && ` A system this large is drawn thinned out: one molecule in ${picked.every}.`}
       </p>

@@ -27,6 +27,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - run: npm run build:node
       # the command line and the MCP server are built from the same sources: they must build and start too
       - run: npm run build:node
       - run: node bin/barback.mjs --version

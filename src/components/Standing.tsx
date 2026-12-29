@@ -68,6 +68,45 @@ export function tiles(checks: Checks): Tile[] {
   ];
 }
 
+export interface Badge {
+  value: string;
+  /** a few words that fit one line beside the number */
+  short: string;
+  /** the whole of what the number says */
+  label: string;
+}
+
+/** The first screen's one line about how Barback does: the data, the benchmark and a check, a number each. */
+export function badges(account: Pick<Provenance, "data" | "against" | "checks">): Badge[] {
+  const models = account.data.reduce((t, d) => t + (d.count?.molecules ?? 0), 0);
+  const { against, checks } = account;
+  const duel = against.unseen
+    ? { ours: against.unseen.answered.rows[0].ours, theirs: against.unseen.answered.rows[0].theirs, on: `${against.unseen.answered.molecules} molecules it never saw` }
+    : { ours: against.answered.rows[0].random, theirs: against.answered.rows[0].theirs, on: `${against.answered.molecules} published models, each left out first` };
+  return [
+    { value: models.toLocaleString("en-US"), short: "published models", label: "published Martini 3 models learned from" },
+    { value: `${duel.ours.toFixed(0)}\u00a0% vs ${duel.theirs.toFixed(0)}\u00a0%`, short: `vs ${against.tool}`, label: `${against.tool}: published mapping found, on ${duel.on}` },
+    { value: `${checks.sasa.median.toFixed(2)}\u00a0%`, short: "off gmx sasa", label: `from gmx sasa: surface area, median of ${checks.sasa.molecules} molecules` },
+  ];
+}
+
+/** The first screen's line of numbers; the whole account is one press away, and each number says in full what it is when pointed at. */
+export function Badges({ onModels }: { onModels: () => void }) {
+  return (
+    <section aria-label="How Barback does" className="flex flex-wrap items-center gap-2">
+      {badges(ACCOUNT).map((b) => (
+        <button key={b.label} type="button" onClick={onModels} title={`${b.value} ${b.label}`} className={cx("card flex h-8 items-baseline gap-1.5 rounded-full border border-line bg-paper px-3 text-left transition-colors hover:border-accent/50 hover:bg-raised", FOCUS)}>
+          <span className="nums whitespace-nowrap font-mono text-[13px] font-semibold text-ink">{b.value}</span>
+          <span className="whitespace-nowrap text-[12px] text-muted">{b.short}</span>
+        </button>
+      ))}
+      <button type="button" onClick={onModels} className={cx("ml-1 text-[12.5px] font-medium text-accent hover:underline hover:underline-offset-2", FOCUS)}>
+        Benchmark, data and checks
+      </button>
+    </section>
+  );
+}
+
 /** The best `n` kinds of model of one test, and the answer of the page after them when it is not among those. */
 export function shortlist(rows: ComparisonRow[], test: "similar" | "other", n: number): { model: string; value: number; place: number }[] {
   const all = ranking(rows, test).map((r, k) => ({ ...r, place: k + 1 }));
@@ -105,12 +144,12 @@ function DuelBar({ name, value, mark, mine }: { name: string; value: number; mar
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
-        <span className={cx("text-[17px]", mine ? "font-semibold text-ink" : "text-muted")}>{name}</span>
-        <span className={cx("nums leading-none", mine ? "text-[30px] font-semibold text-ink" : "text-[22px] text-muted")}>{pct(value)}</span>
+        <span className={cx("text-[12.5px]", mine ? "font-semibold text-ink" : "text-muted")}>{name}</span>
+        <span className={cx("nums font-mono leading-none", mine ? "text-[22px] font-semibold text-ink" : "text-[15px] text-muted")}>{pct(value)}</span>
       </div>
-      <div className="relative mt-1.5 h-5 rounded bg-line/60">
-        <div className={cx("h-full rounded", mine ? "bg-accent" : "bg-muted/70")} style={{ width: width(value) }} />
-        {mark !== undefined && <div aria-hidden="true" className="absolute -bottom-1 -top-1 w-[3px] rounded bg-ink" style={{ left: width(mark) }} />}
+      <div className="relative mt-1.5 h-2.5 overflow-hidden rounded-full bg-raised">
+        <div className={cx("h-full rounded-full transition-all", mine ? "bg-accent" : "bg-muted/45")} style={{ width: width(value) }} />
+        {mark !== undefined && <div aria-hidden="true" className="absolute -bottom-0.5 -top-0.5 w-[2px] rounded bg-ink" style={{ left: width(mark) }} />}
       </div>
     </div>
   );
@@ -118,15 +157,15 @@ function DuelBar({ name, value, mark, mine }: { name: string; value: number; mar
 
 function Duel({ measure, tool, ours, theirs, mark }: { measure: string; tool: string; ours: number; theirs: number; mark?: number }) {
   return (
-    <figure>
-      <figcaption className="text-[17.5px] font-semibold text-ink">{measure}</figcaption>
-      <div className="mt-2 space-y-2.5">
+    <figure className="flex flex-col justify-between rounded-lg border border-line/70 bg-canvas/70 p-3.5">
+      <figcaption className="text-[13px] font-semibold text-ink">{measure}</figcaption>
+      <div className="mt-3 space-y-3">
         <DuelBar name="Barback" value={ours} mark={mark} mine />
         <DuelBar name={tool} value={theirs} mine={false} />
       </div>
       {mark !== undefined && (
-        <p className="mt-2 text-[16.5px] leading-snug text-muted">
-          Line: similar molecules left out too, <span className="nums">{pct(mark)}</span>.
+        <p className="mt-2.5 text-[11.5px] leading-snug text-muted">
+          Line: similar molecules left out too, <span className="nums font-mono">{pct(mark)}</span>.
         </p>
       )}
     </figure>
@@ -140,31 +179,40 @@ function Duel({ measure, tool, ours, theirs, mark }: { measure: string; tool: st
 export function Benchmark() {
   const { against } = ACCOUNT;
   const { answered, unseen } = against;
+  const modelTotal = ACCOUNT.data.reduce((t, d) => t + (d.count?.molecules ?? 0), 0);
   return (
-    <section aria-label={`Benchmark against ${against.tool}`} className="rounded-xl border border-line bg-side px-5 py-4">
-      <div className="grid gap-x-9 gap-y-4 min-[1100px]:grid-cols-[minmax(0,19rem)_minmax(0,1fr)_minmax(0,1fr)]">
-        <div>
-          <h2 className="text-[24px] font-semibold leading-snug text-ink">
-            Barback vs{" "}
-            <a href={against.url} target="_blank" rel="noreferrer" className={cx(LINK, "whitespace-nowrap")}>
-              {against.tool}
-            </a>
-          </h2>
-          <p className="mt-1.5 text-[17px] leading-snug text-ink">
-            {unseen ? (
-              <>
-                <span className="nums">{unseen.answered.molecules}</span> molecules of a library Barback never saw.
-              </>
-            ) : (
-              <>
-                <span className="nums">{answered.molecules}</span> published models, each left out of training first.
-              </>
-            )}
-          </p>
-          <p className="mt-1.5 text-[16.5px] leading-snug text-muted">Counts agreement with the published model, not how a model simulates.</p>
-          <p className="mt-2.5 text-[17px] leading-snug text-ink">
-            Surface areas: <span className="nums font-semibold">{ACCOUNT.checks.sasa.median.toFixed(2)}&nbsp;%</span> from gmx sasa, the median of <span className="nums">{ACCOUNT.checks.sasa.molecules}</span> molecules.
-          </p>
+    <section aria-label={`Benchmark against ${against.tool}`} className="card rounded-xl border border-line bg-paper p-5">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_minmax(0,1fr)] lg:items-stretch">
+        <div className="flex flex-col justify-between">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-accent">Benchmark</p>
+            <h3 className="mt-1 text-[17px] font-semibold leading-snug text-ink">
+              Barback vs{" "}
+              <a href={against.url} target="_blank" rel="noreferrer" className={cx(LINK, "whitespace-nowrap")}>
+                {against.tool}
+              </a>
+            </h3>
+            <p className="mt-1.5 text-[13px] leading-relaxed text-ink">
+              {unseen ? (
+                <>
+                  <span className="nums font-mono font-medium">{unseen.answered.molecules}</span> molecules of a library Barback never saw.
+                </>
+              ) : (
+                <>
+                  <span className="nums font-mono font-medium">{answered.molecules}</span> published models, each left out of training first.
+                </>
+              )}
+            </p>
+            <p className="mt-1 text-[12px] leading-snug text-muted">Agreement with the published model, not simulation quality.</p>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-1.5">
+            <span className="rounded-full border border-line bg-canvas px-2.5 py-0.5 text-[11.5px] text-muted">
+              <span className="nums font-mono font-semibold text-ink">{modelTotal.toLocaleString("en-US")}</span> models
+            </span>
+            <span className="rounded-full border border-line bg-canvas px-2.5 py-0.5 text-[11.5px] text-muted">
+              <span className="nums font-mono font-semibold text-ink">{ACCOUNT.checks.sasa.median.toFixed(2)}&nbsp;%</span> vs gmx sasa
+            </span>
+          </div>
         </div>
         {unseen
           ? unseen.answered.rows.map((row) => <Duel key={row.measure} measure={row.measure} tool={against.tool} ours={row.ours} theirs={row.theirs} />)
@@ -195,18 +243,24 @@ export const FEATURES: readonly { what: string; has: readonly [boolean, boolean,
 /** What Barback does beside the tools that exist already, as a table of ticks. */
 export function Features() {
   return (
-    <section aria-label="What each tool does" className="rounded-xl border border-line px-5 py-4">
-      <h2 className="text-[24px] font-semibold leading-snug text-ink">One tool for both ways</h2>
+    <section aria-label="What each tool does" className="card rounded-xl border border-line bg-paper p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-accent">Capabilities</p>
+          <h3 className="mt-1 text-[17px] font-semibold leading-snug text-ink">One tool for both ways</h3>
+        </div>
+      </div>
       {/* relative: the words for screen readers in the cells are placed out of the flow, and must stay inside this scroller */}
-      <div className="relative mt-2 overflow-x-auto">
-        <table className="w-full min-w-[36rem] border-collapse text-[17px]">
+      <div className="relative mt-3 overflow-x-auto rounded-lg border border-line/80">
+        <table className="w-full min-w-[34rem] border-collapse text-[13.5px]">
           <thead>
-            <tr className="border-b border-line">
-              <th scope="col" className="py-2 pr-3 text-left font-normal text-muted">
+            <tr className="border-b border-line bg-side/70">
+              <th scope="col" className="px-3.5 py-2 text-left text-[11.5px] font-semibold uppercase tracking-wider text-muted">
                 <span className="sr-only">What it does</span>
+                Capability
               </th>
               {TOOLS.map((tool, k) => (
-                <th key={tool.name} scope="col" className={cx("w-[9.5rem] whitespace-nowrap px-2 py-2 text-center font-semibold", k === 0 ? "bg-accent/10 text-ink" : "text-muted")}>
+                <th key={tool.name} scope="col" className={cx("w-[9rem] whitespace-nowrap px-3 py-2 text-center text-[13px] font-semibold", k === 0 ? "bg-accent/10 text-accent" : "text-muted")}>
                   {tool.url ? (
                     <a href={tool.url} target="_blank" rel="noreferrer" className={LINK}>
                       {tool.name}
@@ -218,15 +272,25 @@ export function Features() {
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-line/70">
             {FEATURES.map((f) => (
-              <tr key={f.what} className="border-b border-line last:border-b-0">
-                <th scope="row" className="py-2 pr-3 text-left font-normal text-ink">
+              <tr key={f.what} className="transition-colors hover:bg-canvas/70">
+                <th scope="row" className="px-3.5 py-2 text-left font-normal text-ink">
                   {f.what}
                 </th>
                 {f.has.map((yes, k) => (
-                  <td key={k} className={cx("px-2 py-2 text-center", k === 0 && "bg-accent/10")}>
-                    {yes ? <Check aria-hidden="true" strokeWidth={3} className={cx("mx-auto size-5", k === 0 ? "text-accent" : "text-ink")} /> : <span aria-hidden="true" className="text-muted">–</span>}
+                  <td key={k} className={cx("px-3 py-2 text-center", k === 0 && "bg-accent/[0.06]")}>
+                    {yes ? (
+                      k === 0 ? (
+                        <span className="mx-auto inline-grid size-5 place-items-center rounded-full bg-accent/15 text-accent">
+                          <Check aria-hidden="true" strokeWidth={2.8} className="size-3.5" />
+                        </span>
+                      ) : (
+                        <Check aria-hidden="true" strokeWidth={2.4} className="mx-auto size-4 text-muted" />
+                      )
+                    ) : (
+                      <span aria-hidden="true" className="text-muted/60">–</span>
+                    )}
                     <span className="sr-only">{yes ? "yes" : "no"}</span>
                   </td>
                 ))}
@@ -235,8 +299,8 @@ export function Features() {
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-[16.5px] leading-snug text-muted">
-        A tick says the tool does it, not how well. {TOOLS[1].name} 0.0.0 and backward.py (Wassenaar et al., 2014) as published. backward.py comes with mapping files for proteins and lipids; Barback takes the atoms of each molecule from a file you give.
+      <p className="mt-2.5 text-[12px] leading-snug text-muted">
+        A tick says the tool supports it, not how well. {TOOLS[1].name} 0.0.0 and backward.py (Wassenaar et al., 2014) as published. backward.py ships mapping files for proteins and lipids; Barback takes each molecule&apos;s atoms from a file you supply.
       </p>
     </section>
   );
@@ -244,10 +308,10 @@ export function Features() {
 
 function Card({ title, note, children }: { title: string; note: ReactNode; children: ReactNode }) {
   return (
-    <figure className="flex flex-col rounded-xl border border-line px-5 py-4">
+    <figure className="card flex flex-col rounded-xl border border-line bg-paper p-5">
       <figcaption>
-        <h3 className="text-[19px] font-semibold text-ink">{title}</h3>
-        <p className="mt-0.5 text-[16.5px] leading-snug text-muted">{note}</p>
+        <h3 className="text-[15px] font-semibold text-ink">{title}</h3>
+        <p className="mt-0.5 text-[12.5px] leading-snug text-muted">{note}</p>
       </figcaption>
       {children}
     </figure>
@@ -265,29 +329,29 @@ function DataFigure() {
   return (
     <Card title="The data it learned from" note={`Published Martini 3 models of ${sets.length} open data sets.`}>
       <p className="mt-3 flex items-baseline gap-2">
-        <span className="nums text-[34px] font-semibold leading-none text-ink">{molecules.toLocaleString("en-US")}</span>
-        <span className="text-[17px] text-ink">
-          models, <span className="nums">{beads.toLocaleString("en-US")}</span> beads
+        <span className="nums font-mono text-[26px] font-semibold leading-none text-ink">{molecules.toLocaleString("en-US")}</span>
+        <span className="text-[13px] text-muted">
+          models, <span className="nums font-mono text-ink">{beads.toLocaleString("en-US")}</span> beads
         </span>
       </p>
-      <ul className="mt-3 space-y-2.5">
+      <ul className="mt-3 space-y-2">
         {sets.map((d) => (
           <li key={d.name}>
-            <div className="flex items-baseline justify-between gap-3 text-[17px]">
+            <div className="flex items-baseline justify-between gap-3 text-[13px]">
               <a href={d.url} target="_blank" rel="noreferrer" className={LINK}>
                 {shortName(d.name)}
               </a>
-              <span className="nums text-ink">{d.count.molecules}</span>
+              <span className="nums font-mono text-[12.5px] text-ink">{d.count.molecules}</span>
             </div>
-            <div className="mt-1 h-3 rounded bg-line/60">
-              <div className="h-full rounded bg-accent" style={{ width: width(d.count.molecules, most) }} />
+            <div className="mt-1 h-2 overflow-hidden rounded-full bg-raised">
+              <div className="h-full rounded-full bg-accent" style={{ width: width(d.count.molecules, most) }} />
             </div>
           </li>
         ))}
       </ul>
       {apart.length > 0 && comparison.otherBeads !== null && (
-        <p className="mt-auto pt-3 text-[16.5px] leading-snug text-muted">
-          Kept apart as a test: {apart.map((d) => d.name).join(", ")}, <span className="nums">{comparison.otherBeads}</span> beads.
+        <p className="mt-auto pt-3 text-[12px] leading-snug text-muted">
+          Kept apart as a test: {apart.map((d) => d.name).join(", ")}, <span className="nums font-mono">{comparison.otherBeads}</span> beads.
         </p>
       )}
     </Card>
@@ -298,7 +362,7 @@ function DataFigure() {
 function FlowFigure() {
   const { checks, models } = ACCOUNT;
   const steps = flow(models);
-  const node = "inline-block whitespace-nowrap rounded-lg border border-accent/50 bg-accent/10 px-3 py-1.5 text-[18px] font-semibold text-ink";
+  const node = "inline-block whitespace-nowrap rounded-lg border border-accent/40 bg-accent/10 px-3 py-1.5 text-[13.5px] font-semibold text-ink";
   return (
     <Card title="From your atoms to a model" note="The arrows are the algorithms, each with what it learned from.">
       <ol className="mt-4 flex flex-col min-[1100px]:flex-row min-[1100px]:items-center">
@@ -306,25 +370,25 @@ function FlowFigure() {
           <li key={s.to} className="contents">
             {k === 0 && <span className={cx(node, "self-start min-[1100px]:self-auto")}>{s.from}</span>}
             <span className="flex min-w-0 flex-1 items-stretch gap-2 py-1 min-[1100px]:block min-[1100px]:px-3 min-[1100px]:py-0 min-[1100px]:text-center">
-              <span className="flex w-7 shrink-0 flex-col items-center min-[1100px]:hidden" aria-hidden="true">
-                <span className="w-0.5 flex-1 bg-accent/50" />
-                <ArrowDown className="-mt-1 size-5 text-accent" />
+              <span className="flex w-6 shrink-0 flex-col items-center min-[1100px]:hidden" aria-hidden="true">
+                <span className="w-0.5 flex-1 bg-accent/45" />
+                <ArrowDown className="-mt-1 size-4 text-accent" />
               </span>
-              <span className="block py-1.5 min-[1100px]:py-0">
-                <span className="block text-[17px] leading-snug text-ink min-[1100px]:flex min-[1100px]:min-h-[3rem] min-[1100px]:items-end min-[1100px]:justify-center">{s.how}</span>
+              <span className="block py-1 min-[1100px]:py-0">
+                <span className="block text-[13px] font-medium leading-snug text-ink min-[1100px]:flex min-[1100px]:min-h-[2.4rem] min-[1100px]:items-end min-[1100px]:justify-center">{s.how}</span>
                 <span className="my-1 hidden items-center min-[1100px]:flex" aria-hidden="true">
-                  <span className="h-0.5 flex-1 bg-accent/50" />
-                  <ArrowRight className="-ml-2 size-5 shrink-0 text-accent" />
+                  <span className="h-0.5 flex-1 bg-accent/45" />
+                  <ArrowRight className="-ml-1.5 size-4 shrink-0 text-accent" />
                 </span>
-                <span className="block text-[16.5px] leading-snug text-muted min-[1100px]:min-h-[3rem]">Learned from {s.learned}</span>
+                <span className="block text-[12px] leading-snug text-muted min-[1100px]:min-h-[2.2rem]">Learned from {s.learned}</span>
               </span>
             </span>
             <span className={cx(node, "self-start min-[1100px]:self-auto")}>{s.to}</span>
           </li>
         ))}
       </ol>
-      <p className="mt-4 text-[16.5px] leading-snug text-muted">
-        All in your browser: <span className="nums">{checks.speed.rows.map((r) => `${r.molecule.replace(/\s*\(.*$/, "")} ${Math.round(r.ms)} ms`).join(", ")}</span> ({checks.speed.machine}).
+      <p className="mt-4 text-[12px] leading-snug text-muted">
+        All in your browser: <span className="nums font-mono">{checks.speed.rows.map((r) => `${r.molecule.replace(/\s*\(.*$/, "")} ${Math.round(r.ms)} ms`).join(", ")}</span> ({checks.speed.machine}).
       </p>
     </Card>
   );
@@ -338,12 +402,12 @@ const TESTS: { key: "random" | "similar" | "other"; name: string }[] = [
 
 function TestBar({ name, value }: { name: string; value: number }) {
   return (
-    <div className="grid grid-cols-[6.5rem_1fr_4rem] items-center gap-x-2">
-      <span className="text-[16.5px] text-ink">{name}</span>
-      <span className="h-3.5 rounded bg-line/60">
-        <span className="block h-full rounded bg-accent" style={{ width: width(value) }} />
+    <div className="grid grid-cols-[5.5rem_1fr_3.5rem] items-center gap-x-2">
+      <span className="text-[12.5px] text-muted">{name}</span>
+      <span className="h-2 overflow-hidden rounded-full bg-raised">
+        <span className="block h-full rounded-full bg-accent" style={{ width: width(value) }} />
       </span>
-      <span className="nums text-right text-[17px] font-semibold text-ink">{pct(value)}</span>
+      <span className="nums text-right font-mono text-[12.5px] font-semibold text-ink">{pct(value)}</span>
     </div>
   );
 }
@@ -359,8 +423,8 @@ function TestsFigure() {
       <ul className="mt-3 flex flex-1 flex-col justify-between gap-3.5">
         {tests.map((t) => (
           <li key={t.key}>
-            <h4 className="text-[17.5px] font-semibold text-ink">{t.name}</h4>
-            <div className="mt-1 space-y-1">
+            <h4 className="text-[13px] font-semibold text-ink">{t.name}</h4>
+            <div className="mt-1.5 space-y-1.5">
               <TestBar name="Bead types" value={page[t.key] as number} />
               <TestBar name="Mappings" value={mapping[t.key] as number} />
             </div>
@@ -379,26 +443,26 @@ function PickFigure() {
   const similar = standing(comparison.rows, "similar");
   return (
     <Card title={`Picked from ${comparison.rows.length} kinds of model`} note={test === "other" ? "Right bead type on the library never seen: the best five." : "Right bead type with similar molecules left out: the best five."}>
-      <ol className="mt-3 space-y-1">
+      <ol className="mt-3 space-y-1.5">
         {rows.map((r) => {
           const here = r.model === ANSWER;
           return (
-            <li key={r.model} className={cx("relative overflow-hidden rounded", here ? "bg-accent/15 ring-1 ring-inset ring-accent" : "bg-line/40")}>
-              <div aria-hidden="true" className={cx("absolute inset-y-0 left-0", here ? "bg-accent/45" : "bg-muted/25")} style={{ width: width(r.value) }} />
-              <div className={cx("relative flex items-baseline justify-between gap-2 px-2 py-1 text-[16.5px] text-ink", here && "font-semibold")}>
+            <li key={r.model} className={cx("relative overflow-hidden rounded-md", here ? "bg-accent/15 ring-1 ring-inset ring-accent/70" : "bg-raised/60")}>
+              <div aria-hidden="true" className={cx("absolute inset-y-0 left-0", here ? "bg-accent/35" : "bg-muted/15")} style={{ width: width(r.value) }} />
+              <div className={cx("relative flex items-baseline justify-between gap-2 px-2.5 py-1.5 text-[12.5px] text-ink", here && "font-semibold")}>
                 <span>
                   {capital(r.model)}
-                  {here && <span className="block font-normal">used in this page</span>}
+                  {here && <span className="ml-1.5 text-[11px] font-medium text-accent">(in use)</span>}
                 </span>
-                <span className="nums shrink-0 whitespace-nowrap">{pct(r.value)}</span>
+                <span className="nums shrink-0 whitespace-nowrap font-mono">{pct(r.value)}</span>
               </div>
             </li>
           );
         })}
       </ol>
       {test === "other" && similar && !similar.leads && (
-        <p className="mt-3 text-[16.5px] leading-snug text-muted">
-          With similar molecules left out, {similar.lead.join(" and ")} leads: <span className="nums">{pct(similar.best)}</span> to <span className="nums">{pct(similar.here)}</span>.
+        <p className="mt-3 text-[12px] leading-snug text-muted">
+          With similar molecules left out, {similar.lead.join(" and ")} leads: <span className="nums font-mono">{pct(similar.best)}</span> to <span className="nums font-mono">{pct(similar.here)}</span>.
         </p>
       )}
     </Card>
@@ -409,10 +473,10 @@ function PickFigure() {
 export function Built() {
   return (
     <section aria-label="How Barback was built">
-      <h2 className="text-[24px] font-semibold text-ink">How it was built</h2>
+      <h2 className="text-[18px] font-semibold tracking-[-0.015em] text-ink">How it was built</h2>
       <div className="mt-3 space-y-4">
         <FlowFigure />
-        <div className="grid gap-4 min-[1100px]:grid-cols-3">
+        <div className="grid gap-4 lg:grid-cols-3">
           <DataFigure />
           <TestsFigure />
           <PickFigure />
@@ -427,19 +491,19 @@ export function Checked() {
   const { checks } = ACCOUNT;
   return (
     <section aria-label="Checks against GROMACS and experiment">
-      <h2 className="text-[24px] font-semibold text-ink">Checked against GROMACS and experiment</h2>
-      <ul className="mt-3 grid gap-4 sm:grid-cols-2 min-[1100px]:grid-cols-4">
+      <h2 className="text-[18px] font-semibold tracking-[-0.015em] text-ink">Checked against GROMACS and experiment</h2>
+      <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {tiles(checks).map((t) => (
-          <li key={t.label} className="rounded-xl border border-line px-5 py-4">
-            <p className="nums text-[30px] font-semibold leading-none text-ink">{t.value}</p>
-            <p className="mt-2 text-[17px] leading-snug text-ink">{t.label}</p>
-            <p className="mt-0.5 text-[16.5px] leading-snug text-muted">{t.note}</p>
+          <li key={t.label} className="card rounded-xl border border-line bg-paper p-4">
+            <p className="nums font-mono text-[24px] font-semibold leading-none text-ink">{t.value}</p>
+            <p className="mt-2 text-[13px] font-medium leading-snug text-ink">{t.label}</p>
+            <p className="mt-0.5 text-[12px] leading-snug text-muted">{t.note}</p>
           </li>
         ))}
         {!checks.bonded && (
-          <li className="rounded-xl border border-dashed border-line px-5 py-4">
-            <p className="text-[30px] font-semibold leading-none text-muted">Not yet</p>
-            <p className="mt-2 text-[17px] leading-snug text-ink">Bond lengths and angles against an atomistic run</p>
+          <li className="rounded-xl border border-dashed border-line bg-paper/60 p-4">
+            <p className="text-[22px] font-semibold leading-none text-muted">Not yet</p>
+            <p className="mt-2 text-[13px] leading-snug text-ink">Bond lengths and angles against an atomistic run</p>
           </li>
         )}
       </ul>
@@ -458,11 +522,11 @@ export function Sources() {
   ];
   return (
     <section aria-label="Sources">
-      <h2 className="text-[19px] font-semibold text-ink">Sources</h2>
+      <h2 className="text-[14px] font-semibold text-ink">Sources</h2>
       <ul className="mt-2 flex flex-wrap gap-2">
         {links.map((l) => (
           <li key={l.name}>
-            <a href={l.url} target="_blank" rel="noreferrer" title={l.what} className={cx("inline-flex h-9 items-center rounded-lg border border-line px-3 text-[17px] text-ink hover:bg-raised", FOCUS)}>
+            <a href={l.url} target="_blank" rel="noreferrer" title={l.what} className={cx("card inline-flex h-8 items-center rounded-full border border-line bg-paper px-3 text-[12.5px] text-ink transition-colors hover:border-accent/50 hover:bg-raised", FOCUS)}>
               {l.name}
             </a>
           </li>

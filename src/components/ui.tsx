@@ -17,11 +17,11 @@ export function Button({ variant = "plain", size = "md", icon, className, childr
     <button
       type="button"
       className={cx(
-        "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-colors disabled:pointer-events-none disabled:opacity-40",
+        "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg font-medium transition-all disabled:pointer-events-none disabled:opacity-40",
         FOCUS,
-        size === "sm" ? "h-9 px-3 text-[17px]" : "h-10 px-3.5 text-[18px]",
-        variant === "primary" && "bg-accent text-on-accent hover:brightness-95",
-        variant === "plain" && "border border-line bg-paper text-ink hover:bg-raised",
+        size === "sm" ? "h-8 px-2.5 text-[13px]" : "h-9 px-3.5 text-[13.5px]",
+        variant === "primary" && "bg-accent text-on-accent shadow-sm hover:brightness-95",
+        variant === "plain" && "border border-line bg-paper text-ink shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:bg-raised dark:shadow-none",
         variant === "quiet" && "text-muted hover:bg-raised hover:text-ink",
         className,
       )}
@@ -44,10 +44,10 @@ export function IconButton({ label, className, children, ...rest }: ButtonHTMLAt
 /** A panel with a heading; the heading is a real heading, not a label in capitals. */
 export function Panel({ title, action, className, children }: { title?: string; action?: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <section className={cx("rounded-xl border border-line bg-paper", className)}>
+    <section className={cx("card rounded-xl border border-line bg-paper", className)}>
       {title && (
         <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
-          <h2 className="text-[17.5px] font-semibold text-ink">{title}</h2>
+          <h2 className="text-[13.5px] font-semibold text-ink">{title}</h2>
           {action}
         </header>
       )}
@@ -59,10 +59,10 @@ export function Panel({ title, action, className, children }: { title?: string; 
 /** A molecular formula with the numbers set low, so C18H24O2 cannot be read as C18H2402. */
 export function Formula({ text, className }: { text: string; className?: string }) {
   return (
-    <span className={cx("text-[17.5px] text-muted", className)}>
+    <span className={cx("font-mono text-[13.5px] text-muted", className)}>
       {text.split(/(\d+)/).map((part, i) =>
         /^\d+$/.test(part) ? (
-          <sub key={i} className="text-[16px]">
+          <sub key={i} className="text-[10.5px]">
             {part}
           </sub>
         ) : (
@@ -77,10 +77,10 @@ export function Pill({ children, tone = "plain" }: { children: ReactNode; tone?:
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-px text-[16px]",
-        tone === "accent" && "border-accent/40 bg-accent/10 text-accent",
-        tone === "warn" && "border-warn/40 bg-warn/10 text-warn",
-        tone === "plain" && "border-line text-muted",
+        "inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11.5px] font-medium leading-none",
+        tone === "accent" && "border-accent/35 bg-accent/10 text-accent",
+        tone === "warn" && "border-warn/35 bg-warn/10 text-warn",
+        tone === "plain" && "border-line bg-side text-muted",
       )}
     >
       {children}

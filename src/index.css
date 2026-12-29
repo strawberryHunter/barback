@@ -4,25 +4,27 @@
 
 :root {
   --paper: 255 255 255;
-  --side: 246 248 250;
-  --raised: 233 238 244;
-  --line: 203 211 222;
+  --canvas: 248 250 252;
+  --side: 243 246 250;
+  --raised: 236 241 247;
+  --line: 224 231 240;
   --ink: 15 23 42;
-  --muted: 71 85 105;
-  --accent: 13 110 110;
+  --muted: 92 107 129;
+  --accent: 13 134 128;
   --on-accent: 255 255 255;
-  --warn: 180 83 9;
+  --warn: 194 94 12;
   color-scheme: light;
 }
 
 .dark {
-  --paper: 13 18 28;
-  --side: 18 24 36;
-  --raised: 30 39 54;
-  --line: 51 65 85;
-  --ink: 232 238 246;
-  --muted: 160 174 192;
-  --accent: 94 211 200;
+  --paper: 13 18 29;
+  --canvas: 9 13 22;
+  --side: 15 21 34;
+  --raised: 24 33 50;
+  --line: 38 50 71;
+  --ink: 241 245 249;
+  --muted: 148 163 184;
+  --accent: 45 212 191;
   --on-accent: 6 32 32;
   --warn: 245 170 80;
   color-scheme: dark;
@@ -35,15 +37,45 @@ body,
 }
 
 body {
-  background: rgb(var(--paper));
+  background: rgb(var(--canvas));
   color: rgb(var(--ink));
   font-family: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 /* Numbers in a table line up under each other. */
 .nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Subtle surface elevation for workbench cards. */
+.card {
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.dark .card {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+/* Crisp thin scrollbars. */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--line));
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--muted) / 0.6);
+  background-clip: content-box;
 }
 
 /* The beads of the first screen's drawing come in one after another, over atoms that are there from the start. */

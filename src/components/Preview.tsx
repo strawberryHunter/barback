@@ -1,10 +1,11 @@
 /** The picture of the first screen: one molecule worked out here and now, each bead painted over its atoms. */
+import { ArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { MoleculeResult } from "../lib/analyze";
 import { explainType } from "../lib/guide";
 import { analyzeFile } from "../worker/client";
 import { Structure } from "./Structure";
-import { cx, FOCUS } from "./ui";
+import { cx, FOCUS, Pill } from "./ui";
 
 /** A bead type in a few words: its size, its kind and how polar it is. */
 export function typeLine(type: string): string {
@@ -40,26 +41,35 @@ export function Preview({ file, name, dark, busy, onOpen }: { file: string; name
   }, [file]);
 
   return (
-    <figure className="flex h-full flex-col rounded-xl border border-line px-4 py-3">
-      <div className="flex min-h-[220px] flex-1 items-center">
+    <figure className="card flex h-full flex-col overflow-hidden rounded-xl border border-line bg-paper">
+      <div className="flex items-center justify-between gap-2 border-b border-line/80 bg-side/60 px-4 py-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <Pill tone="accent">Live preview</Pill>
+          <span className="truncate text-[13px] font-semibold text-ink">{name}</span>
+        </div>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onOpen}
+          className={cx("inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[12.5px] font-medium text-accent transition-colors hover:bg-accent/10 disabled:opacity-40", FOCUS)}
+        >
+          Open model <ArrowRight className="size-3.5" />
+        </button>
+      </div>
+      <div className="flex min-h-[240px] flex-1 items-center px-4 py-3">
         {molecule ? (
           <div className="mx-auto w-full max-w-[480px]">
             <Structure molecule={molecule} dark={dark} appear selected={selected} onSelect={setSelected} />
           </div>
         ) : (
-          <p role={trouble ? "alert" : "status"} className={cx("w-full text-center text-[17px]", trouble ? "text-warn" : "text-muted")}>
+          <p role={trouble ? "alert" : "status"} className={cx("w-full text-center text-[13px]", trouble ? "text-warn" : "text-muted")}>
             {trouble ? `The picture could not be made: ${trouble}` : `Working out ${name}\u2026`}
           </p>
         )}
       </div>
-      <figcaption className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[17px]">
-        <span className="text-ink">
-          {molecule ? <span className="font-semibold">{previewLine(name, molecule)}</span> : name}
-          <span className="text-muted">. {molecule && selected !== null ? `${typeLine(molecule.beads[selected].type)}.` : "A coloured stroke is one bead: press one to see what its type means."}</span>
-        </span>
-        <button type="button" disabled={busy} onClick={onOpen} className={cx("text-accent underline underline-offset-2 disabled:opacity-40", FOCUS)}>
-          Open it
-        </button>
+      <figcaption className="border-t border-line/80 bg-side/40 px-4 py-2 text-[12px] leading-snug text-muted">
+        {molecule ? <span className="font-medium text-ink">{previewLine(name, molecule)}</span> : <span className="font-medium text-ink">{name}</span>}
+        <span> · {molecule && selected !== null ? `${typeLine(molecule.beads[selected].type)}.` : "Click any bead to inspect its Martini 3 type."}</span>
       </figcaption>
     </figure>
   );

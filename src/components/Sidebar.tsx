@@ -21,11 +21,12 @@ const ORDER: SourceKey[] = ["sm", "met", "sol", "lip"];
 export function Logo({ className, label = "Barback" }: { className?: string; label?: string | null }) {
   return (
     <svg viewBox="0 0 20 28" className={className} {...(label === null ? { "aria-hidden": true } : { role: "img", "aria-label": label })}>
+      <path d="M4.2 5.4H15.8L10 13.2Z" className="fill-accent/15" />
       <circle cx="7.6" cy="6" r="2.2" className="fill-accent" />
-      <circle cx="12.2" cy="6.4" r="1.8" className="fill-accent" opacity="0.75" />
-      <circle cx="10" cy="10" r="1.3" className="fill-accent" opacity="0.55" />
-      <path d="M2.5 3H17.5L10 13.5Z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-      <path d="M10 13.5V25M5.2 25.3H14.8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <circle cx="12.2" cy="6.4" r="1.8" className="fill-accent" opacity="0.8" />
+      <circle cx="10" cy="10" r="1.3" className="fill-accent" opacity="0.6" />
+      <path d="M2.5 3H17.5L10 13.5Z" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinejoin="round" />
+      <path d="M10 13.5V25M5.2 25.3H14.8" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" />
     </svg>
   );
 }
@@ -33,10 +34,10 @@ export function Logo({ className, label = "Barback" }: { className?: string; lab
 /** The name as it is drawn: Bar, the glass, Back. Read out as one word. */
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <span role="img" aria-label="Barback" className={cx("inline-flex items-center font-semibold tracking-tight text-ink", className)}>
+    <span role="img" aria-label="Barback" className={cx("inline-flex items-center font-semibold tracking-[-0.025em] text-ink", className)}>
       <span aria-hidden="true">Bar</span>
-      <Logo label={null} className="mx-[0.06em] h-[1.3em] w-auto shrink-0" />
-      <span aria-hidden="true">Back</span>
+      <Logo label={null} className="mx-[0.04em] h-[1.18em] w-auto shrink-0" />
+      <span aria-hidden="true" className="text-accent">Back</span>
     </span>
   );
 }
@@ -44,8 +45,8 @@ export function Wordmark({ className }: { className?: string }) {
 /** What the main part of the page shows: the two ways of working, and the two pages to read. */
 export type View = "molecule" | "back" | "guide" | "models";
 
-const NAV = "flex w-full items-center gap-2 rounded-lg border px-2 py-2 text-[17.5px]";
-const navTone = (on: boolean) => (on ? "border-accent/50 bg-paper text-ink" : "border-transparent text-muted hover:bg-raised hover:text-ink");
+const NAV = "flex w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[13px] font-medium transition-colors";
+const navTone = (on: boolean) => (on ? "border-accent/40 bg-paper text-ink card" : "border-transparent text-muted hover:bg-raised hover:text-ink");
 
 const NEXT: Record<ThemeMode, ThemeMode> = { system: "light", light: "dark", dark: "system" };
 
@@ -94,111 +95,114 @@ export function Sidebar({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center gap-2 px-4 py-3.5">
-        <Wordmark className="text-[21px]" />
-        <span className="text-[16.5px] text-muted">v{version}</span>
+      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line/70 px-3.5">
+        <Wordmark className="text-[17px]" />
+        <span className="rounded-full bg-raised px-1.5 py-0.5 font-mono text-[11px] font-medium leading-none text-muted">v{version}</span>
       </div>
 
       {/* everything between the name and the footer scrolls as one, so nothing is squeezed when more is open */}
-      <div className="min-h-0 flex-1 overflow-y-auto pb-3">
-      {/* files are dropped and opened in the main part only; a molecule can still be asked for by name while others are open */}
-      {view === "molecule" && files.length > 0 && (
-        <div className="px-3">
-          <NameBox size="side" busy={busy} onLookup={onLookup} seed={seed} />
-        </div>
-      )}
+      <div className="min-h-0 flex-1 overflow-y-auto pb-3 pt-3">
+        {/* files are dropped and opened in the main part only; a molecule can still be asked for by name while others are open */}
+        {view === "molecule" && files.length > 0 && (
+          <div className="mb-3 px-3">
+            <NameBox size="side" busy={busy} onLookup={onLookup} seed={seed} />
+          </div>
+        )}
 
-      {files.length > 0 && (
-        <nav className="mt-4 px-3" aria-label="Open molecules">
-          <h2 className="px-1 pb-1.5 text-[16.5px] font-semibold text-ink">Open</h2>
-          <ul className="space-y-1">
-            {files.map((file) =>
-              file.molecules.map((m, i) => {
-                const on = view === "molecule" && active?.file === file.id && active.molecule === i;
-                return (
-                  <li key={`${file.id}-${i}`} className="group relative">
-                    <button type="button" onClick={() => onPick(file.id, i)} className={cx("flex w-full items-center gap-2 rounded-lg border px-1.5 py-1.5 text-left", FOCUS, on ? "border-accent/50 bg-paper" : "border-transparent hover:bg-raised")}>
-                      <span className="shrink-0 overflow-hidden rounded border border-line bg-paper">
-                        <MoleculeThumb molecule={m} dark={dark} width={52} height={36} className="h-9 w-[52px]" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[17px] text-ink">{m.name}</span>
-                        <span className="block truncate text-[16.5px] text-muted">{m.beads.length} beads</span>
-                      </span>
-                    </button>
-                    {i === 0 && (
-                      <IconButton label={`Close ${file.title}`} onClick={() => onClose(file.id)} className="absolute right-0.5 top-0.5 size-6 opacity-0 group-hover:opacity-100 focus-visible:opacity-100">
-                        <X className="size-3" />
-                      </IconButton>
-                    )}
-                  </li>
-                );
-              }),
-            )}
-          </ul>
-        </nav>
-      )}
-
-      <div className="mt-4 px-3">
-        <button type="button" onClick={() => onView("guide")} aria-current={view === "guide"} className={cx(NAV, FOCUS, navTone(view === "guide"))}>
-          <BookOpen className="size-3.5" /> Bead types
-        </button>
-        <button type="button" onClick={() => onView("models")} aria-current={view === "models"} className={cx(NAV, "mt-1", FOCUS, navTone(view === "models"))}>
-          <Layers className="size-3.5" /> Models and validation
-        </button>
-      </div>
-
-      <div className="mt-4 px-3">
-        {/* the search stays in sight while the list of models scrolls under it */}
-        <div className="sticky top-0 z-10 bg-side pb-1.5 pt-1">
-        <h2 className="px-1 pb-1.5 text-[16.5px] font-semibold text-ink">Published models</h2>
-        <label className="relative block">
-          <Search className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted" />
-          <span className="sr-only">Search the published Martini 3 models</span>
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={models.length === 0 ? "Search the models" : `Search ${models.length} models`}
-            className={cx("h-9 w-full rounded-lg border border-line bg-paper pl-7 pr-2 text-[17px] text-ink placeholder:text-muted", FOCUS)}
-          />
-        </label>
-        </div>
-        <div>
-          {found.length === 0 && <p className="px-1 py-2 text-[16.5px] text-muted">{models.length === 0 ? "Reading the published models\u2026" : "No published model goes by that name."}</p>}
-          {ORDER.filter((src) => found.some((m) => m.src === src)).map((src) => (
-            <div key={src} className="pb-1">
-              <h3 className="px-1 pt-1.5 text-[16.5px] text-muted">
-                {GROUP[src]} <span className="nums">{found.filter((m) => m.src === src).length}</span>
-              </h3>
-              <ul>
-                {found
-                  .filter((m) => m.src === src)
-                  .map((m) => (
-                    <li key={m.key}>
-                      <button type="button" onClick={() => onModel(m.key)} className={cx("flex w-full items-baseline gap-2 rounded-md px-1.5 py-1 text-left hover:bg-raised", FOCUS)}>
-                        <span className="min-w-0 flex-1 truncate text-[17px] text-ink">{m.name || m.id}</span>
-                        <span className="nums shrink-0 text-[16.5px] text-muted">{m.beads}</span>
+        {files.length > 0 && (
+          <nav className="mb-4 px-2.5" aria-label="Open molecules">
+            <h2 className="px-1.5 pb-1.5 text-[11.5px] font-semibold uppercase tracking-wider text-muted">Open</h2>
+            <ul className="space-y-0.5">
+              {files.map((file) =>
+                file.molecules.map((m, i) => {
+                  const on = view === "molecule" && active?.file === file.id && active.molecule === i;
+                  return (
+                    <li key={`${file.id}-${i}`} className="group relative">
+                      <button type="button" onClick={() => onPick(file.id, i)} className={cx("flex w-full items-center gap-2 rounded-lg border px-1.5 py-1 text-left transition-colors", FOCUS, on ? "border-accent/40 bg-paper card" : "border-transparent hover:bg-raised")}>
+                        <span className="shrink-0 overflow-hidden rounded border border-line bg-paper">
+                          <MoleculeThumb molecule={m} dark={dark} width={44} height={30} className="h-[30px] w-[44px]" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[13px] font-medium leading-tight text-ink">{m.name}</span>
+                          <span className="nums block truncate text-[11.5px] leading-tight text-muted">{m.beads.length} beads</span>
+                        </span>
                       </button>
+                      {i === 0 && (
+                        <IconButton label={`Close ${file.title}`} onClick={() => onClose(file.id)} className="absolute right-1 top-1/2 size-6 -translate-y-1/2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100">
+                          <X className="size-3" />
+                        </IconButton>
+                      )}
                     </li>
-                  ))}
-              </ul>
-            </div>
-          ))}
+                  );
+                }),
+              )}
+            </ul>
+          </nav>
+        )}
+
+        <div className="space-y-0.5 px-2.5">
+          <button type="button" onClick={() => onView("guide")} aria-current={view === "guide"} className={cx(NAV, FOCUS, navTone(view === "guide"))}>
+            <BookOpen className="size-4 shrink-0" /> Bead types
+          </button>
+          <button type="button" onClick={() => onView("models")} aria-current={view === "models"} className={cx(NAV, FOCUS, navTone(view === "models"))}>
+            <Layers className="size-4 shrink-0" /> Models and validation
+          </button>
+        </div>
+
+        <div className="mt-4 px-2.5">
+          {/* the search stays in sight while the list of models scrolls under it */}
+          <div className="sticky top-0 z-10 bg-side pb-1.5 pt-1">
+            <h2 className="px-1.5 pb-1.5 text-[11.5px] font-semibold uppercase tracking-wider text-muted">Published models</h2>
+            <label className="relative block">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted" />
+              <span className="sr-only">Search the published Martini 3 models</span>
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={models.length === 0 ? "Search models" : `Search ${models.length} models`}
+                className={cx("h-8 w-full rounded-lg border border-line bg-paper pl-8 pr-2.5 text-[13px] text-ink placeholder:text-muted", FOCUS)}
+              />
+            </label>
+          </div>
+          <div>
+            {found.length === 0 && <p className="px-1.5 py-2 text-[12px] text-muted">{models.length === 0 ? "Reading published models\u2026" : "No published model matches."}</p>}
+            {ORDER.filter((src) => found.some((m) => m.src === src)).map((src) => (
+              <div key={src} className="pb-1.5">
+                <h3 className="flex items-center justify-between px-1.5 pb-0.5 pt-2 text-[11px] font-semibold uppercase tracking-wider text-muted">
+                  <span>{GROUP[src]}</span>
+                  <span className="nums font-mono font-normal">{found.filter((m) => m.src === src).length}</span>
+                </h3>
+                <ul className="space-y-px">
+                  {found
+                    .filter((m) => m.src === src)
+                    .map((m) => (
+                      <li key={m.key}>
+                        <button type="button" onClick={() => onModel(m.key)} className={cx("flex w-full items-baseline gap-2 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-raised", FOCUS)}>
+                          <span className="min-w-0 flex-1 truncate text-[13px] text-ink">{m.name || m.id}</span>
+                          <span className="nums shrink-0 font-mono text-[11.5px] text-muted">{m.beads}</span>
+                        </button>
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
-      </div>
-
-      <footer className="space-y-2 border-t border-line px-3 py-3">
-        <p className="text-[16.5px] leading-relaxed text-muted">Your files stay in this browser. Only what you ask PubChem leaves it: a name or SMILES you type, or a log P you look up.</p>
-        <div className="flex items-center gap-1">
-          <IconButton label={`Theme: ${theme}`} onClick={() => onTheme(NEXT[theme])}>
-            <ThemeIcon className="size-4" />
-          </IconButton>
-          <a href="https://github.com/strawberryHunter/barback" target="_blank" rel="noreferrer" aria-label="Barback on GitHub" title="Barback on GitHub" className={cx("inline-grid size-8 place-items-center rounded-lg text-muted hover:bg-raised hover:text-ink", FOCUS)}>
-            <Github className="size-4" />
-          </a>
+      <footer className="space-y-2 border-t border-line/70 px-3 py-2.5">
+        <p className="text-[11.5px] leading-snug text-muted">Files stay in this browser. Only a PubChem name, SMILES, or log P lookup leaves it.</p>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-0.5">
+            <IconButton label={`Theme: ${theme}`} onClick={() => onTheme(NEXT[theme])} className="size-7">
+              <ThemeIcon className="size-3.5" />
+            </IconButton>
+            <a href="https://github.com/strawberryHunter/barback" target="_blank" rel="noreferrer" aria-label="Barback on GitHub" title="Barback on GitHub" className={cx("inline-grid size-7 place-items-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-ink", FOCUS)}>
+              <Github className="size-3.5" />
+            </a>
+          </div>
+          <span className="font-mono text-[11px] capitalize text-muted">{theme}</span>
         </div>
       </footer>
     </div>

@@ -35,7 +35,7 @@ function Lookup({ molecule }: { molecule: MoleculeResult }) {
 
   if (state.found) {
     return (
-      <div className="border-t border-line px-4 py-2.5 text-[16px] text-muted">
+      <div className="border-t border-line px-4 py-2.5 text-[12px] text-muted">
         <p className="text-ink">
           Measured at PubChem, for {state.found.title}:{" "}
           <span className="nums font-semibold">{state.found.values.map((v) => (v.value >= 0 ? `+${v.value.toFixed(2)}` : `\u2212${Math.abs(v.value).toFixed(2)}`)).join(", ")}</span> log P
@@ -60,7 +60,7 @@ function Lookup({ molecule }: { molecule: MoleculeResult }) {
       <Button size="sm" icon={<Search className="size-3.5" />} onClick={() => void ask()} disabled={state.busy || !molecule.chem.atoms.length}>
         {state.busy ? "Asking PubChem…" : "Look the measured value up"}
       </Button>
-      <span className="text-[16px] text-muted">
+      <span className="text-[12px] text-muted">
         {state.found === null
           ? "PubChem holds no measured log P for this structure."
           : state.error
@@ -105,9 +105,9 @@ export function Checks({ molecule }: { molecule: MoleculeResult }) {
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-left text-[17px]">
+      <table className="w-full text-left text-[13px]">
         <thead>
-          <tr className="border-b border-line text-[16px] text-muted">
+          <tr className="border-b border-line text-[12px] text-muted">
             <th scope="col" className="px-4 py-2 font-normal">
               What
             </th>
@@ -127,7 +127,7 @@ export function Checks({ molecule }: { molecule: MoleculeResult }) {
             <tr key={row.what}>
               <th scope="row" className="px-4 py-2.5 font-normal align-top">
                 <span className="block text-ink">{row.what}</span>
-                <span className="block text-[16px] text-muted">{row.note}</span>
+                <span className="block text-[12px] text-muted">{row.note}</span>
               </th>
               <td className="nums px-3 py-2.5 text-right align-top text-ink">{row.atoms}</td>
               <td className="nums px-3 py-2.5 text-right align-top text-ink">{row.beads}</td>
@@ -136,7 +136,7 @@ export function Checks({ molecule }: { molecule: MoleculeResult }) {
           ))}
         </tbody>
       </table>
-      {molecule.logP.reference && <p className="border-t border-line px-4 py-2 text-[16px] text-muted">Measured log P from {molecule.logP.reference}.</p>}
+      {molecule.logP.reference && <p className="border-t border-line px-4 py-2 text-[12px] text-muted">Measured log P from {molecule.logP.reference}.</p>}
       {molecule.logP.measured === null && <Lookup molecule={molecule} />}
     </div>
   );
