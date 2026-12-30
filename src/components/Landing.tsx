@@ -39,19 +39,22 @@ function CliCard() {
   return (
     <section
       aria-label="Command line and MCP"
-      className="flex h-full flex-col justify-between rounded-2xl bg-[#090c12] p-6 text-white ring-1 ring-black/15 dark:ring-white/10"
+      className="studio-card flex h-full flex-col justify-between rounded-2xl p-6 text-white ring-1 ring-black/15 dark:ring-white/10"
     >
       <div>
         <div className="flex items-start justify-between gap-3">
-          <h3 className="font-display text-[30px] font-normal leading-tight text-white">
-            On the <em className="italic">command line</em>
-          </h3>
+          <div>
+            <p className="font-mono text-[11.5px] uppercase tracking-[0.08em] text-sky-400/90">CLI · MCP</p>
+            <h3 className="mt-1.5 font-display text-[28px] font-normal leading-tight text-white">
+              On the <em className="italic">command line</em>
+            </h3>
+          </div>
           <button
             type="button"
             onClick={() => void copy()}
             aria-label="Copy commands"
             className={cx(
-              "inline-flex h-7 items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.06] px-2.5 text-[16px] font-medium text-white/75 transition-colors hover:bg-white/15 hover:text-white",
+              "inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.06] px-2.5 text-[13px] font-medium text-white/75 transition-colors hover:bg-white/15 hover:text-white",
               FOCUS,
             )}
           >
@@ -69,23 +72,23 @@ function CliCard() {
           </button>
         </div>
 
-        <p className="mt-2 text-[17px] leading-relaxed text-white/60">
+        <p className="mt-2.5 text-[15px] leading-relaxed text-white/60">
           The same mapping and the same checks in a batch script, or over MCP for an AI assistant.
         </p>
 
-        <pre className="mt-5 overflow-x-auto rounded-xl border border-white/10 bg-black/35 p-4 font-mono text-[16px] leading-[1.8]">
+        <pre className="mt-5 overflow-x-auto rounded-xl border border-white/[0.08] bg-black/45 p-4 font-mono text-[13.5px] leading-[1.8]">
           <code>
-            <span className="text-white/55">{"# Atoms to Martini 3\n"}</span>
+            <span className="text-white/45">{"# Atoms to Martini 3\n"}</span>
             <span className="text-sky-400">{"barback cg"}</span>
             <span className="text-white/90">{" ibuprofen.pdb --out model/\n\n"}</span>
-            <span className="text-white/55">{"# Beads to checked atoms\n"}</span>
+            <span className="text-white/45">{"# Beads to checked atoms\n"}</span>
             <span className="text-sky-400">{"barback backmap"}</span>
             <span className="text-white/90">{" sys.gro lip.pdb lip.map"}</span>
           </code>
         </pre>
       </div>
 
-      <p className="mt-5 border-t border-white/10 pt-3.5 font-mono text-[16px] text-white/60">
+      <p className="mt-5 border-t border-white/10 pt-3.5 font-mono text-[13px] text-white/50">
         --json, exit codes 0 / 1 / 2, 6 MCP tools
       </p>
     </section>
@@ -150,15 +153,19 @@ export function Landing({
       <section className="pb-14 pt-10 sm:pb-16 sm:pt-14">
         <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,5.3fr)_minmax(0,6.7fr)] lg:gap-12">
           <div className="min-w-0">
-            <h1 className="font-display text-[60px] font-normal leading-[0.95] tracking-[-0.025em] text-ink sm:text-[84px]">
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-line/90 bg-paper/85 px-3 py-1 text-[12px] font-medium tracking-[0.04em] text-muted backdrop-blur-sm">
+              <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
+              <span className="font-mono uppercase">Martini 3 · AA ⇄ CG · Browser &amp; CLI</span>
+            </div>
+            <h1 className="font-display text-[56px] font-normal leading-[0.94] tracking-[-0.028em] text-ink sm:text-[80px]">
               Martini 3, <em className="block italic">both ways.</em>
             </h1>
-            <p className="mt-5 max-w-[30rem] text-[19px] leading-[1.5] text-ink/75">
+            <p className="mt-5 max-w-[29rem] text-[17.5px] leading-[1.55] text-ink/70 sm:text-[18.5px]">
               Map atomistic structures to Martini 3 beads or backmap coarse-grained systems to checked atoms. Runs locally in your browser.
             </p>
 
             {/* Unified Upload & SMILES Command Dock */}
-            <div className="card mt-7 space-y-2.5 rounded-2xl border border-line bg-paper p-3">
+            <div className="mt-7 space-y-2 rounded-2xl border border-line/90 bg-paper/95 p-2.5 shadow-[0_16px_42px_-18px_rgba(15,23,42,0.14)] backdrop-blur-md dark:shadow-[0_20px_48px_-18px_rgba(0,0,0,0.5)]">
               <DropZone
                 size="dock"
                 title="Drop a structure file"
@@ -171,14 +178,15 @@ export function Landing({
             </div>
 
             {error && (
-              <p role="alert" className="mt-3 rounded-lg border border-warn/40 bg-warn/10 px-3.5 py-2 text-[16px] text-warn">
+              <p role="alert" className="mt-3 rounded-lg border border-warn/40 bg-warn/10 px-3.5 py-2 text-[14.5px] text-warn">
                 {error}
               </p>
             )}
 
-            <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-[16px] text-muted">
-              <button type="button" onClick={onBrowse} className={cx("inline-flex items-center gap-1 transition-colors hover:text-ink", FOCUS)}>
-                Browse {modelCount ? `${modelCount} models` : "the models"} <span className="font-mono text-[16px] opacity-70">⌘K</span>
+            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[14px] text-muted">
+              <button type="button" onClick={onBrowse} className={cx("inline-flex items-center gap-1.5 transition-colors hover:text-ink", FOCUS)}>
+                <span>Browse {modelCount ? `${modelCount} models` : "the models"}</span>
+                <kbd className="rounded border border-line bg-paper px-1.5 py-0.5 font-mono text-[11.5px] text-muted">⌘K</kbd>
               </button>
               <button type="button" onClick={onBack} className={cx("inline-flex items-center gap-1 transition-colors hover:text-ink", FOCUS)}>
                 Backmap CG → AA <ArrowRight className="size-3" />
@@ -206,37 +214,40 @@ export function Landing({
       </section>
 
       {/* 2. Architectural Proof Strip */}
-      <section aria-label="Validation highlights" className="border-y border-line py-9">
-        <dl className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-line">
+      <section aria-label="Validation highlights" className="border-y border-line/90 py-11">
+        <dl className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-line/90">
           {PROOF.map((item, idx) => (
             <div key={item.label} className={cx("flex flex-col-reverse justify-end", idx > 0 && "lg:pl-7", idx < PROOF.length - 1 && "lg:pr-7")}>
-              <dt className="mt-3 text-[16px] leading-snug text-muted">{item.label}</dt>
-              <dd className="nums font-display text-[52px] font-normal leading-none tracking-[-0.02em] text-ink sm:text-[60px]">{item.num}</dd>
+              <dt className="mt-2.5 text-[14.5px] leading-[1.5] text-muted">{item.label}</dt>
+              <dd className="nums font-display text-[48px] font-normal leading-none tracking-[-0.025em] text-ink sm:text-[56px]">{item.num}</dd>
             </div>
           ))}
         </dl>
       </section>
 
       {/* 3. Open Editorial Workflow Strip */}
-      <section aria-label="How Barback works" className="glide border-b border-line py-12">
+      <section aria-label="How Barback works" className="glide border-b border-line/90 py-14">
         <div className="grid gap-8 md:grid-cols-3 md:gap-10">
-          {WORKFLOW.map((item) => (
+          {WORKFLOW.map((item, idx) => (
             <div key={item.tag}>
-              <span className="inline-block rounded-md border border-line bg-paper px-2 py-0.5 font-mono text-[16px] text-ink">{item.tag}</span>
-              <h2 className="mt-3.5 font-display text-[32px] font-normal leading-tight text-ink">{item.title}</h2>
-              <p className="mt-2 text-[17px] leading-relaxed text-muted">{item.body}</p>
+              <div className="flex items-center gap-2.5">
+                <span className="font-mono text-[12px] text-muted/75">{String(idx + 1).padStart(2, "0")}</span>
+                <span className="inline-block rounded-md border border-line bg-paper px-2 py-0.5 font-mono text-[12px] font-medium tracking-[0.02em] text-ink">{item.tag}</span>
+              </div>
+              <h2 className="mt-4 font-display text-[30px] font-normal leading-[1.15] text-ink">{item.title}</h2>
+              <p className="mt-2.5 text-[15.5px] leading-[1.6] text-muted">{item.body}</p>
             </div>
           ))}
         </div>
       </section>
 
       {/* 4. Benchmark & Dark Studio CLI Split */}
-      <section aria-labelledby="benchmark-heading" className="glide border-b border-line py-12">
+      <section aria-labelledby="benchmark-heading" className="glide border-b border-line/90 py-14">
         <div className="mb-6 flex flex-wrap items-baseline justify-between gap-3">
-          <h2 id="benchmark-heading" className="font-display text-[40px] font-normal leading-tight tracking-[-0.015em] text-ink sm:text-[48px]">
+          <h2 id="benchmark-heading" className="font-display text-[38px] font-normal leading-tight tracking-[-0.015em] text-ink sm:text-[46px]">
             Measured, <em className="italic">and scriptable</em>
           </h2>
-          <button type="button" onClick={onModels} className={cx("inline-flex items-center gap-1 text-[16px] font-medium text-accent hover:underline hover:underline-offset-2", FOCUS)}>
+          <button type="button" onClick={onModels} className={cx("inline-flex items-center gap-1 text-[14.5px] font-medium text-accent hover:underline hover:underline-offset-2", FOCUS)}>
             Full validation <ArrowRight className="size-3.5" />
           </button>
         </div>
@@ -251,7 +262,7 @@ export function Landing({
       </section>
 
       {/* 5. Open Editorial Comparison Matrix */}
-      <section aria-label="Tool comparison" className="glide py-12">
+      <section aria-label="Tool comparison" className="glide py-14">
         <Features />
       </section>
     </div>

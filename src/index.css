@@ -54,10 +54,24 @@ body {
 
 /* Subtle architectural elevation for cards and studio surfaces. */
 .card {
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px rgba(15, 23, 42, 0.025);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.045), 0 10px 28px -12px rgba(15, 23, 42, 0.065);
 }
 .dark .card {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 8px 24px rgba(0, 0, 0, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.055), 0 12px 32px -12px rgba(0, 0, 0, 0.45);
+}
+
+/* Dark studio card surface harmonizing with the 3D obsidian theater. */
+.studio-card {
+  background: radial-gradient(ellipse 90% 60% at 85% 0%, rgba(56, 189, 248, 0.08) 0%, transparent 60%), #090c12;
+}
+
+/* Hide scrollbars on compact horizontal tab strips while keeping scroll usable. */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Custom hairline range slider for studio 3D viewer. */

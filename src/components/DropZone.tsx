@@ -29,7 +29,7 @@ export function DropZone({
         FOCUS,
         isHeld ? "border-accent bg-accent/5" : "border-ink/20 bg-paper hover:border-ink/45 hover:bg-side/60",
         size === "large" && "card flex flex-1 flex-col items-center justify-center px-6 py-9",
-        size === "dock" && "px-4 py-3.5 text-left",
+        size === "dock" && "px-3.5 py-3 text-left",
         size === "strip" && "rounded-lg px-4 py-3 text-left",
         size === "side" && "rounded-lg px-3 py-2.5",
       )}
@@ -46,15 +46,15 @@ export function DropZone({
           </span>
         </>
       ) : size === "dock" ? (
-        <span className="flex items-center gap-3.5">
-          <span className="inline-grid size-10 shrink-0 place-items-center rounded-lg border border-line bg-side text-ink transition-colors group-hover:border-ink/30">
+        <span className="flex items-center gap-3">
+          <span className="inline-grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-side text-ink transition-colors group-hover:border-ink/30">
             <Upload className="size-4" aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[17px] font-semibold text-ink">{says}</span>
-            <span className="mt-0.5 block text-[16px] text-muted">{hint}</span>
+            <span className="block text-[15px] font-semibold tracking-[-0.01em] text-ink">{says}</span>
+            <span className="mt-0.5 block font-mono text-[13px] text-muted">{hint}</span>
           </span>
-          <span className="hidden h-10 shrink-0 items-center rounded-md bg-ink px-4 text-[16px] font-medium text-paper transition-opacity group-hover:opacity-90 sm:inline-flex">
+          <span className="hidden h-9 shrink-0 items-center rounded-lg bg-ink px-3.5 text-[13.5px] font-medium text-paper transition-opacity group-hover:opacity-90 sm:inline-flex">
             Browse
           </span>
         </span>
@@ -96,25 +96,25 @@ export function NameBox({ size, busy, onLookup, seed }: { size: "large" | "side"
       <label htmlFor={id} className="sr-only">
         Molecule name or SMILES
       </label>
-      <div className="flex items-center gap-1.5 rounded-lg border border-line bg-paper p-1 transition-colors focus-within:border-ink/50">
+      <div className="flex items-center gap-1.5 rounded-xl border border-line bg-paper p-1 transition-colors focus-within:border-ink/45 focus-within:ring-2 focus-within:ring-ink/[0.06]">
         <Search className="ml-2 size-4 shrink-0 text-muted" aria-hidden="true" />
         <input
           id={id}
           ref={field}
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
-          placeholder={size === "large" ? "Or enter a name or SMILES (e.g. caffeine)" : "Name or SMILES"}
+          placeholder={size === "large" ? "Name or SMILES (e.g. caffeine)" : "Name or SMILES"}
           spellCheck={false}
           autoCapitalize="off"
           autoCorrect="off"
           autoComplete="off"
-          className="h-8 min-w-0 flex-1 bg-transparent px-1 font-mono text-[16px] text-ink placeholder:font-sans placeholder:text-muted focus:outline-none"
+          className="h-9 min-w-0 flex-1 bg-transparent px-1 font-mono text-[14.5px] text-ink placeholder:font-sans placeholder:text-muted focus:outline-none"
         />
         <button
           type="submit"
           disabled={busy || !typed.trim()}
           className={cx(
-            "inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-ink px-3 text-[16px] font-medium text-paper transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:bg-raised disabled:text-muted disabled:opacity-100",
+            "inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-ink px-3 text-[13.5px] font-medium text-paper transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:bg-raised disabled:text-muted disabled:opacity-100",
             FOCUS,
           )}
         >

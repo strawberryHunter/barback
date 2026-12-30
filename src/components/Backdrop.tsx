@@ -19,9 +19,19 @@ interface Light {
 /** drawings in a second: the lights change slowly, so more would only cost battery */
 const RATE = 24;
 /** the shelves are drawn this many times smaller and stretched, which is what puts them out of focus in every browser */
-const SOFT = 7;
+const SOFT = 10;
 /** where the boards of the shelves lie, as shares of the height of the window */
 const BOARDS = [0.34, 0.66, 0.98];
+
+/** Convert a #rrggbb (or #rgb) colour into an rgba() string for smooth gradient fades without dark fringes. */
+function withAlpha(hex: string, alpha: number): string {
+  const clean = hex.replace("#", "");
+  const full = clean.length === 3 ? clean.split("").map((c) => c + c).join("") : clean;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
 
 /** The shelves with what stands on them, small and still: drawn once for a window and a theme. */
 function backBar(width: number, height: number, dark: boolean): HTMLCanvasElement {
@@ -36,13 +46,13 @@ function backBar(width: number, height: number, dark: boolean): HTMLCanvasElemen
   const ink = dark ? "#f4f4f6" : "#111317";
   for (const share of BOARDS) {
     const board = height * share;
-    g.globalAlpha = dark ? 0.1 : 0.07;
+    g.globalAlpha = dark ? 0.05 : 0.035;
     g.fillStyle = ink;
     g.fillRect(0, board, width, unit * 0.045);
     for (const vessel of shelf(random, width, unit)) {
       // glasses are clear, bottles carry the colour of what is in them
       g.fillStyle = vessel.kind === "bottle" ? (dark ? FAMILY[vessel.tint].fillDark : FAMILY[vessel.tint].fill) : ink;
-      g.globalAlpha = vessel.kind === "bottle" ? (dark ? 0.17 : 0.16) : dark ? 0.11 : 0.08;
+      g.globalAlpha = vessel.kind === "bottle" ? (dark ? 0.10 : 0.075) : dark ? 0.06 : 0.045;
       g.beginPath();
       silhouette(vessel).forEach(([x, y], i) => (i ? g.lineTo(vessel.x + x, board - y) : g.moveTo(vessel.x + x, board - y)));
       g.closePath();
@@ -78,16 +88,16 @@ function paint(g: CanvasRenderingContext2D, width: number, height: number, bar: 
   for (const light of discs) {
     const bright = 0.3 + 0.7 * glow(time, light.period, light.ahead);
     const x = light.x + Math.sin((2 * Math.PI * (time + light.ahead)) / (light.period * 2)) * light.sway;
+    const peak = (dark ? 0.16 : 0.085) * bright;
+    const bloom = g.createRadialGradient(x, light.y, 0, x, light.y, light.radius);
+    bloom.addColorStop(0, withAlpha(light.colour, peak));
+    bloom.addColorStop(0.45, withAlpha(light.colour, peak * 0.7));
+    bloom.addColorStop(1, withAlpha(light.colour, 0));
+    g.globalAlpha = 1;
     g.beginPath();
     g.arc(x, light.y, light.radius, 0, Math.PI * 2);
-    g.fillStyle = light.colour;
-    g.globalAlpha = (dark ? 0.22 : 0.12) * bright;
+    g.fillStyle = bloom;
     g.fill();
-    // an out-of-focus light has a brighter rim
-    g.strokeStyle = light.colour;
-    g.lineWidth = 1.4;
-    g.globalAlpha = (dark ? 0.44 : 0.24) * bright;
-    g.stroke();
   }
 }
 
@@ -156,8 +166,11 @@ export function Backdrop({ dark }: { dark: boolean }) {
   }, [dark]);
 
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-      <canvas ref={canvas} className="sticky top-0 block h-screen w-full" />
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[108vh] max-h-[980px] overflow-hidden [mask-image:linear-gradient(to_bottom,rgba(0,0,0,0.92)_0%,rgba(0,0,0,0.48)_58%,transparent_100%)]"
+    >
+      <canvas ref={canvas} className="block h-full w-full" />
     </div>
   );
 }
