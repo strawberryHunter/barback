@@ -210,7 +210,7 @@ export function Benchmark({ compact = false }: { compact?: boolean } = {}) {
           </p>
           {!compact && (
             <p className="mt-2 font-mono text-[16px] text-muted">
-              <span className="nums text-ink">{modelTotal.toLocaleString("en-US")}</span> models · <span className="nums text-ink">{ACCOUNT.checks.sasa.median.toFixed(2)}&nbsp;%</span> vs gmx sasa
+              <span className="nums text-ink">{modelTotal.toLocaleString("en-US")}</span> models · <span className="whitespace-nowrap"><span className="nums text-ink">{ACCOUNT.checks.sasa.median.toFixed(2)}&nbsp;%</span> vs gmx sasa</span>
             </p>
           )}
         </div>

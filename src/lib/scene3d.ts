@@ -1,4 +1,5 @@
 /** What the picture of beads and atoms works out before it draws: who is shown, from where, in which colour. Lengths are nm. */
+import { boxDiagonal, type Box } from "./backmap/box";
 import type { Scene } from "./backmap/job";
 
 /** nm: half the distance at which two beads of that size rest: regular 0.47, small 0.41, tiny 0.34 nm in Martini 3. A bead nothing is known about is drawn regular. */
@@ -82,7 +83,7 @@ export function span(positions: Float32Array, which: Uint32Array): { middle: [nu
  * Whether the box is worth drawing. When what is shown is small against it (one molecule in a box of 6 nm), its
  * edges would only run off the picture. `reach` is from the middle of what is shown to its edge; all lengths in nm.
  */
-export const boxFits = (box: readonly [number, number, number], reach: number): boolean => Math.hypot(box[0], box[1], box[2]) / 2 <= 2.5 * reach;
+export const boxFits = (box: Box, reach: number): boolean => boxDiagonal(box) / 2 <= 2.5 * reach;
 
 /** The bonds whose two ends are both shown, as pairs. */
 export function bondsAmong(bonds: Uint32Array, which: Uint32Array, count: number): Uint32Array {

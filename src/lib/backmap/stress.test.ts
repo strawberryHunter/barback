@@ -146,12 +146,28 @@ describe("systems that could go wrong quietly", () => {
     expect(Math.min(drugs.closest!, water.closest!)).toBeCloseTo(built.report.closest!.distance, 12);
   }, 60_000);
 
-  it("refuses a box that is not rectangular, in words, and places nothing", () => {
+  it("places a system in a triclinic (rhombic dodecahedron) box and preserves all nine box numbers", () => {
+    // Take drugInWater() and expand its rectangular box to a larger rhombic dodecahedron so molecules stay uncrushed
+    const orig = readGro(drug.text);
+    const d = 5.0;
+    const dodec: [number, number, number, number, number, number, number, number, number] = [d, d, d * Math.SQRT1_2, 0, 0, 0, 0, d / 2, d / 2];
+    const skewedGro = writeGro({ ...orig, box: dodec });
+    const { overview, built } = build([{ name: "dodec.gro", text: skewedGro }, drugAtoms, drugMap]);
+    expect(overview.troubles).toHaveLength(0);
+    expect(verdict(overview, built)).toBe("ok");
+    expect(built.report.hands.wrong).toBe(0);
+    expect(built.report.threaded.bonds).toBe(0);
+    const outBox = readGro(built.files["atoms.gro"]).box;
+    expect(outBox).toHaveLength(9);
+    outBox.forEach((v, i) => expect(v).toBeCloseTo(dodec[i], 4));
+  }, 60_000);
+
+  it("refuses a degenerate box with zero volume, in words, and places nothing", () => {
     const lines = melt.text.trimEnd().split("\n");
-    const skew = `${[...lines.slice(0, -1), "   4.31656   4.31656   3.23742   0.00000   0.00000   1.00000   0.00000   0.00000   0.00000"].join("\n")}\n`;
+    const skew = `${[...lines.slice(0, -1), "   4.31656   4.31656   0.00000   0.00000   0.00000   1.00000   0.00000   0.00000   0.00000"].join("\n")}\n`;
     const { overview, ready } = look([{ name: "skew.gro", text: skew }, chain, chainMap], "amber");
     expect(ready).toBeNull();
-    expect(overview.troubles.find(({ file }) => file === "skew.gro")?.why).toMatch(/not rectangular/);
+    expect(overview.troubles.find(({ file }) => file === "skew.gro")?.why).toMatch(/zero volume/i);
     expect(verdict(overview, null)).toBe("nothing");
   });
 

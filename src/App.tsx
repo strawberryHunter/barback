@@ -715,9 +715,9 @@ export default function App() {
                   <span className="hidden xl:inline">PDF report</span>
                 </Button>
                 {filming === null ? (
-                  <IconButton label="Film: the mapping as a short video file" className="size-8 border border-line bg-paper" onClick={() => void movie()} disabled={!molecule.beads.length}>
-                    <Film className="size-3.5" />
-                  </IconButton>
+                  <Button size="sm" icon={<Film className="size-3.5" />} onClick={() => void movie()} disabled={!molecule.beads.length} title="Film: the mapping as a short video file">
+                    Film
+                  </Button>
                 ) : (
                   <span className="nums font-mono text-[16px] text-muted" aria-live="polite">
                     Filming {Math.round(filming * 100)}%

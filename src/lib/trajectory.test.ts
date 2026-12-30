@@ -28,10 +28,20 @@ describe("readFrames", () => {
     expect(readFrames(text, "one.pdb").box).toEqual([null]);
   });
 
-  it("says what is wrong: frames of different size, a box that is not rectangular, a file that is neither", () => {
+  it("reads triclinic PDB CRYST1 (hexagonal 120 deg) and 9-number .gro boxes", () => {
+    const pdb = readFrames(["CRYST1   40.000   40.000   60.000  90.00  90.00 120.00 P 1           1", atom(1, 1, 2, 3)].join("\n"), "hex.pdb");
+    expect(pdb.box[0]).toHaveLength(9);
+    expect(pdb.box[0]![0]).toBeCloseTo(40, 6);
+    expect(pdb.box[0]![1]).toBeCloseTo(40 * Math.sin((120 * Math.PI) / 180), 6);
+    expect(pdb.box[0]![5]).toBeCloseTo(-20, 6);
+
+    const gro = readFrames(["t", "    1", groAtom(1, 0.1, 0.2, 0.3), "   3.0 4.0 5.0 0.0 0.0 1.0 0.0 0.0 0.0"].join("\n"), "skew.gro");
+    expect(gro.box[0]).toEqual([30, 40, 50, 0, 0, 10, 0, 0, 0]);
+  });
+
+  it("says what is wrong: frames of different size, an invalid triclinic box, a file that is neither", () => {
     expect(() => readFrames(["MODEL 1", atom(1, 1, 2, 3), "ENDMDL", "MODEL 2", atom(1, 1, 2, 3), atom(2, 1, 2, 3), "ENDMDL"].join("\n"), "t.pdb")).toThrow(/frame 2 .* has 2 atoms, the first one 1/);
-    expect(() => readFrames(["CRYST1   30.000   40.000   50.000  90.00  90.00 120.00 P 1           1", atom(1, 1, 2, 3)].join("\n"), "t.pdb")).toThrow(/not rectangular/);
-    expect(() => readFrames(["t", "    1", groAtom(1, 0.1, 0.2, 0.3), "   3.0 4.0 5.0 0.0 0.0 1.0 0.0 0.0 0.0"].join("\n"), "t.gro")).toThrow(/not rectangular/);
+    expect(() => readFrames(["CRYST1   30.000   40.000   50.000  90.00  90.00 180.00 P 1           1", atom(1, 1, 2, 3)].join("\n"), "t.pdb")).toThrow(/invalid triclinic/i);
     expect(() => readFrames("x,y,z\n1,2,3\n", "t.csv")).toThrow(/not read as a trajectory/);
     expect(() => readFrames("REMARK nothing\n", "t.pdb")).toThrow(/no frame/);
   });
@@ -43,6 +53,16 @@ describe("makeWhole", () => {
     const whole = makeWhole([[8, 1, 1], [9.5, 1, 1], [0.5, 1, 1]], [[0, 1], [1, 2]], [10, 10, 10]);
     expect(whole[2][0]).toBeCloseTo(10.5, 9);
     expect(whole[0]).toEqual([8, 1, 1]);
+  });
+
+  it("rejoins bonded atoms across a skewed triclinic face", () => {
+    // Hexagonal cell a=(40,0,0), b=(-20,34.641,0), c=(0,0,60): atom 1 wrapped by -b
+    const hex = [40, 40 * Math.sin((120 * Math.PI) / 180), 60, 0, 0, -20, 0, 0, 0] as const;
+    const atom0: [number, number, number] = [-18, 33.5, 10];
+    const trueAtom1: [number, number, number] = [-19.2, 34.8, 10];
+    const wrappedAtom1: [number, number, number] = [trueAtom1[0] - hex[5], trueAtom1[1] - hex[1], trueAtom1[2]];
+    const whole = makeWhole([atom0, wrappedAtom1], [[0, 1]], hex);
+    expect(Math.hypot(whole[1][0] - trueAtom1[0], whole[1][1] - trueAtom1[1], whole[1][2] - trueAtom1[2])).toBeLessThan(1e-9);
   });
 
   it("leaves a molecule that is whole as it is", () => {

@@ -1,4 +1,5 @@
 /** Reads and writes GROMACS's .gro structure files. Lengths are nm. */
+import { lattice, type Box } from "./box";
 import type { Atom } from "./shape";
 
 export interface Structure {
@@ -6,8 +7,8 @@ export interface Structure {
   atoms: Omit<Atom, "element">[];
   /** nm, three numbers per atom */
   positions: Float64Array;
-  /** nm: the sides of a straight box */
-  box: [number, number, number];
+  /** nm: three sides for a rectangular box, or nine GROMACS numbers for a triclinic box */
+  box: Box;
 }
 
 export function readGro(text: string): Structure {
@@ -30,8 +31,11 @@ export function readGro(text: string): Structure {
   });
   const box = lines[2 + count].trim().split(/\s+/).map(Number);
   if (![3, 9].includes(box.length) || !box.every(Number.isFinite)) throw new Error(`The last line of the .gro file is no box: "${lines[2 + count]}"`);
-  if (box.slice(3).some((v) => v !== 0)) throw new Error("The box of this .gro file is not rectangular. So far only rectangular boxes work.");
-  return { title: lines[0].trim(), atoms, positions, box: [box[0], box[1], box[2]] };
+  const parsed: Box = box.length === 9 && box.slice(3).some((v) => Math.abs(v) > 1e-12)
+    ? (box as Box)
+    : [box[0], box[1], box[2]];
+  lattice(parsed);
+  return { title: lines[0].trim(), atoms, positions, box: parsed };
 }
 
 export function writeGro({ title, atoms, positions, box }: Structure): string {

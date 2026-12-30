@@ -1,4 +1,5 @@
 /** Finds the molecules in a bead structure and writes the system with all its atoms. Lengths are nm. */
+import { lattice, minImage } from "./box";
 import type { Structure } from "./gro";
 import type { BeadMap } from "./map";
 import { joined, type Bead, type Copy, type Kind, type Placed } from "./place";
@@ -189,7 +190,13 @@ function whole(x: Float64Array, kind: Kind, box: readonly number[]): Float64Arra
     }
     partners.set(kind, order);
   }
-  for (const [b, to] of order) for (let axis = 0; axis < 3; axis++) x[3 * b + axis] -= box[axis] * Math.round((x[3 * b + axis] - x[3 * to + axis]) / box[axis]);
+  const lat = lattice(box);
+  for (const [b, to] of order) {
+    const [dx, dy, dz] = minImage(x[3 * b] - x[3 * to], x[3 * b + 1] - x[3 * to + 1], x[3 * b + 2] - x[3 * to + 2], lat);
+    x[3 * b] = x[3 * to] + dx;
+    x[3 * b + 1] = x[3 * to + 1] + dy;
+    x[3 * b + 2] = x[3 * to + 2] + dz;
+  }
   return x;
 }
 

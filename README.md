@@ -30,7 +30,8 @@ and PubChem sends the 3D structure, or paste the text of a structure file anywhe
   length (nm) and each angle (degrees) of the atoms beside the model's, and writes a second topology with
   the mean lengths, the angles the first one does not have, and force constants k = RT/sd² (kJ mol⁻¹ nm⁻²
   and kJ mol⁻¹ rad⁻², at the temperature of the run in K). From an `.xtc` file:
-  `gmx trjconv -s md.tpr -f md.xtc -o traj.pdb -pbc mol`. Rectangular boxes only;
+  `gmx trjconv -s md.tpr -f md.xtc -o traj.pdb -pbc mol`. Rectangular and triclinic boxes (dodecahedron,
+  octahedron, hexagonal, arbitrary `.gro` / PDB `CRYST1`) are supported;
 - **hand you a folder that runs**: one press, one zip: the molecule in a box of Martini 3 water (sodium or
   chloride if it is charged), `topol.top`, the run settings of the Martini 3 example file, the particle types
   the box needs copied line by line out of `martini_v3.0.0.itp`, and `run.sh`. Unzip, `bash run.sh`. The
@@ -93,7 +94,7 @@ v-rescale at the temperature you choose (300 K unless you say otherwise) and con
 The cut-offs follow the force field you name: CHARMM36 switches forces off between 1.0 and 1.2 nm, AMBER cuts
 off at 1.0 nm. They are a starting point: check every line against what your force field asks for.
 
-**What it does not do yet.** Only rectangular boxes. No polarizable water. One molecule per structure file. A
+**What it does not do yet.** No polarizable water. One molecule per structure file. A
 bond that runs through a ring is found and reported, not repaired: place again from another start.
 `topol.top` names what it still needs (the force field, and the topology of a molecule you gave no `.itp` for).
 
@@ -105,7 +106,7 @@ GROMACS 2024.5 itself ([`validation/backmap/gromacs.sh`](validation/backmap/grom
 as 864 TIP3P molecules, and the melt as 5,440 atoms with OPLS-AA types from `gmx x2top`. Both pass
 `gmx grompp` without a warning or a note; the minimization converges in 8 and in 171 steps; the 20 ps that
 follow run at 305 K and 304 K with no LINCS warning. Wrapped and shifted boxes, residue numbers that all say
-1, files with Windows line ends, boxes that are not rectangular and more than 99,999 atoms are tests of
+1, files with Windows line ends, triclinic boxes (rhombic dodecahedron, hexagonal), zero-volume boxes and more than 99,999 atoms are tests of
 their own (`src/lib/backmap/stress.test.ts`). So is the list by molecule: six chains folded into a box of
 2 nm, where 816 atoms have no room, are all six named, each at the residue and the atom where `atoms.gro`
 has it, and their numbers add up to those of the whole system; in the three examples no molecule is named.
@@ -186,6 +187,7 @@ point you would otherwise write by hand, and check it.
 
 ```sh
 npm install && npm run build:node          # once; then bin/barback.mjs is the program
+# (or publish to npm first: npm login && npm publish — the `barback` package name is free)
 barback cg molecule.pdb                    # atoms -> beads: what the beads are
 barback cg molecule.pdb --out model/       # ... and the files with the PDF report
 barback cg molecule.pdb --out model/ --run martini_v3.0.0.itp   # ... and model/molecule_martini3_run/: cd there, bash run.sh

@@ -1,6 +1,7 @@
 /** Beads and the atoms that came out of them, rendered with analytical WebGL2 ray-casting (Canvas2D fallback). Lengths are nm. */
 import { ChevronLeft, ChevronRight, Droplets, Minus, Plus, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { boxCorners } from "../lib/backmap/box";
 import type { Scene } from "../lib/backmap/job";
 import { FAMILY, familyColour } from "../lib/colours";
 import { fitZoom, createWebGLRenderer, hexToRgb, MAX_OCCLUDERS, projectParams, studioBeadColor, studioElementColor, type RenderFrameData, type WebGL2MolecularRenderer } from "../lib/render3d";
@@ -255,11 +256,11 @@ function buildFrameData(
   let boxSegments = new Float32Array(0);
   let boxSegmentCount = 0;
   if (showBox) {
-    const [lx, ly, lz] = scene.box;
+    const raw = boxCorners(scene.box);
     const corner = (i: number): [number, number, number] => {
-      const x = (i & 1 ? lx : 0) - mx;
-      const y = (i & 2 ? ly : 0) - my;
-      const z = (i & 4 ? lz : 0) - mz;
+      const x = raw[i][0] - mx;
+      const y = raw[i][1] - my;
+      const z = raw[i][2] - mz;
       return [m[0] * x + m[1] * y + m[2] * z, m[3] * x + m[4] * y + m[5] * z, m[6] * x + m[7] * y + m[8] * z];
     };
     const pts: number[] = [];
@@ -380,9 +381,9 @@ function paint2D(ctx: CanvasRenderingContext2D, width: number, height: number, p
   order.sort((p, q) => depth[p] - depth[q]);
 
   if (!picked.isAlone && !isSingle && boxFits(scene.box, picked.reach)) {
-    const [lx, ly, lz] = scene.box;
+    const raw = boxCorners(scene.box);
     const corner = (i: number) => {
-      const [x, y, z] = [(i & 1 ? lx : 0) - mx, (i & 2 ? ly : 0) - my, (i & 4 ? lz : 0) - mz];
+      const [x, y, z] = [raw[i][0] - mx, raw[i][1] - my, raw[i][2] - mz];
       const d = m[6] * x + m[7] * y + m[8] * z;
       const grow = eye / (eye - d);
       return [cx0 + (m[0] * x + m[1] * y + m[2] * z) * unit * grow, cy0 - (m[3] * x + m[4] * y + m[5] * z) * unit * grow];

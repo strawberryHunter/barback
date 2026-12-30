@@ -1,4 +1,5 @@
 /** From the files a person brings to the files they take home. Nothing here knows about the page. Lengths are nm. */
+import type { Box } from "./box";
 import { builtIn, type Naming } from "./builtin";
 import { breakdown, inspect, type Breakdown, type Each, type Report } from "./check";
 import { writeGro, type Structure } from "./gro";
@@ -30,7 +31,7 @@ export function tellingElement(elements: readonly number[]): number {
 
 /** What there is to draw. */
 export interface Scene {
-  box: [number, number, number];
+  box: Box;
   beads: {
     /** nm; a molecule that the edge of the box has cut is put together */
     positions: Float32Array;

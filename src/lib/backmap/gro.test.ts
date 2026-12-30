@@ -20,8 +20,17 @@ describe("readGro", () => {
     ["a file that ends early", TWO.split("\n").slice(0, 3).join("\n"), "says 2 atoms, but it ends"],
     ["a position that is no number", TWO.replace("4.567", "  nan"), "Line 3 of the .gro file has no position"],
     ["a box that is no box", TWO.replace("5.00000   6.00000   7.00000", "none"), "is no box"],
-    ["a skewed box", TWO.replace("7.00000\n", "7.00000 0 0 2.5 0 0 0\n"), "The box of this .gro file is not rectangular."],
+    ["a zero-volume box", TWO.replace("5.00000   6.00000   7.00000", "0 0 0"), "zero volume"],
+    ["a singular skewed box", TWO.replace("5.00000   6.00000   7.00000", "4 4 0 0 0 0 0 1 1"), "zero volume"],
   ])("explains %s", (_, text, message) => expect(() => readGro(text)).toThrow(message));
+  it("reads and writes a 9-number triclinic box without losing precision", () => {
+    const dodec = "   4.00000   4.00000   2.82843   0.00000   0.00000   0.00000   0.00000   2.00000   2.00000";
+    const gro = TWO.replace("   5.00000   6.00000   7.00000", dodec);
+    const parsed = readGro(gro);
+    expect(parsed.box).toHaveLength(9);
+    expect(parsed.box).toEqual([4, 4, 2.82843, 0, 0, 0, 0, 2, 2]);
+    expect(writeGro(parsed)).toBe(gro);
+  });
 });
 
 describe("writeGro", () => {

@@ -1,14 +1,18 @@
 /** The way back: a system of beads goes in, the atoms come out, checked and ready for GROMACS. Lengths are nm. */
-import { Check, CircleCheck, Copy, Download, Eye, Shuffle, TriangleAlert, Upload, X } from "lucide-react";
+import { ArrowRight, Check, CircleCheck, Copy, Download, Eye, Shuffle, TriangleAlert, Upload, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import account from "../data/provenance.json";
 import type { Breakdown } from "../lib/backmap/check";
 import { TARGETS, type Overview, type Target } from "../lib/backmap/job";
 import { calledAs, checkLines, foundAt, verdict, wrongWith, type CheckLine } from "../lib/backmap/summary";
 import { BACK_EXAMPLES, counted, headOf, kindCells, roleOf, slotOf, wasMoved, type Slot } from "../lib/backpage";
+import type { Provenance } from "../lib/provenance";
 import { zip } from "../lib/zip";
 import { SceneView } from "./SceneView";
 import { Button, cx, FOCUS, Panel, Pill } from "./ui";
 import type { BackJob, Placed } from "./useBack";
+
+const BACK_STATS = (account as Provenance).checks.backward;
 
 /** lines of a written file the page shows; the rest is in the download */
 const SHOWN_LINES = 120;
@@ -17,7 +21,7 @@ const many = (n: number) => n.toLocaleString("en-US");
 
 /** What has to be brought, for the page before any file is there. */
 const BRING: [what: string, says: string][] = [
-  ["The beads", "One .gro file of the whole coarse-grained system, as GROMACS wrote it. The box has to be rectangular."],
+  ["The beads", "One .gro file of the whole coarse-grained system, as GROMACS wrote it. Rectangular and triclinic boxes (dodecahedron, octahedron, hexagonal) work."],
   ["One copy of each molecule", "A structure with all its atoms: .pdb, .gro, .mol2 or .sdf. Water and ions of one atom need none."],
   ["Its map", "A .map file says which atoms each bead stands for. Barback writes one whenever it maps a molecule; backward reads the same format."],
   ["Its topology, if you have it", "With the .itp of the molecule the atoms come out in its order and topol.top includes it."],
@@ -44,7 +48,7 @@ function Slots({ job, isHeld, onChoose, size, put, onPut }: { job: BackJob; isHe
   const listed = job.files.map(({ name }) => ({ name, role: roleOf(name, overview), put: put[name] }));
   return (
     <div className={cx("grid gap-3", size === "large" ? "sm:grid-cols-2" : "lg:grid-cols-2")}>
-      {(["cg", "aa"] as const).map((slot) => {
+      {(["cg", "aa"] as const).map((slot, slotIdx) => {
         const here = listed.filter((file) => slotOf(file.role, file.put) === slot);
         const moved = listed.filter((file) => file.put === slot && wasMoved(file.role, file.put));
         return (
@@ -63,12 +67,15 @@ function Slots({ job, isHeld, onChoose, size, put, onPut }: { job: BackJob; isHe
               setOver(null);
             }}
             className={cx(
-              "flex flex-col rounded-lg border border-dashed bg-paper transition-colors",
-              size === "large" ? "p-5" : "p-3.5",
-              over === slot ? "border-accent bg-accent/5" : isHeld ? "border-accent/60 bg-paper" : "border-ink/20 bg-side/40 hover:border-ink/40 hover:bg-side/70",
+              "flex flex-col border border-dashed bg-paper transition-colors",
+              size === "large" ? "card rounded-2xl p-6" : "rounded-lg p-3.5",
+              over === slot ? "border-accent bg-accent/5" : isHeld ? "border-accent/60 bg-paper" : "border-ink/20 bg-paper hover:border-ink/40 hover:bg-side/50",
             )}
           >
-            <h2 className={cx("font-semibold text-ink", size === "large" ? "text-[18px]" : "text-[17px]")}>{SLOTS[slot].name}</h2>
+            <div className="flex items-center gap-2.5">
+              {size === "large" && <span className="font-mono text-[16px] text-muted">{String(slotIdx + 1).padStart(2, "0")}</span>}
+              <h2 className={cx("font-semibold text-ink", size === "large" ? "text-[18px]" : "text-[17px]")}>{SLOTS[slot].name}</h2>
+            </div>
             <p className="mt-1 text-[16px] leading-snug text-muted">{SLOTS[slot].what}</p>
             {here.length > 0 && (
               <ul className="mt-3 space-y-1.5">
@@ -479,35 +486,77 @@ export function Back({
 
   if (!job.files.length)
     return (
-      <div className="mx-auto w-full max-w-[1240px] px-5 py-9 sm:py-11">
-        <h1 className="font-display text-[44px] font-normal leading-[1.02] tracking-[-0.02em] text-ink sm:text-[60px]">
+      <div className="mx-auto w-full max-w-[1240px] px-5 py-9 sm:py-12">
+        <div className="mb-4 inline-flex max-w-full items-center gap-2 whitespace-nowrap rounded-full border border-line/90 bg-paper/85 px-3 py-1 text-[16px] font-medium tracking-[0.04em] text-muted">
+          <span className="size-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
+          <span className="font-mono uppercase">Backmapping · CG → AA · GROMACS</span>
+        </div>
+        <h1 className="font-display text-[48px] font-normal leading-[0.98] tracking-[-0.025em] text-ink sm:text-[64px]">
           Drop your beads, <em className="italic">get the atoms back</em>
         </h1>
-        <p className="mt-2 max-w-[640px] text-[18px] leading-relaxed text-muted">
+        <p className="mt-3 max-w-[660px] text-[18px] leading-relaxed text-muted">
           Barback puts the atoms back on every bead of a Martini system, checks what it made for flipped centres, bonds through rings and atoms on top of each other, and writes the folder GROMACS needs.
         </p>
+
+        {BACK_STATS && (
+          <dl aria-label="Backmapping highlights" className="mt-7 grid gap-x-6 gap-y-5 border-y border-line/90 py-6 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-line/90">
+            <div className="flex flex-col-reverse justify-end sm:pr-7">
+              <dt className="mt-1.5 text-[16px] leading-snug text-muted">
+                Stereocentres kept right ({BACK_STATS.ours.centres - BACK_STATS.ours.flipped} / {BACK_STATS.ours.centres} vs {BACK_STATS.tool} {((100 * (BACK_STATS.theirs.centres - BACK_STATS.theirs.flipped)) / BACK_STATS.theirs.centres).toFixed(0)}%)
+              </dt>
+              <dd className="nums font-display text-[44px] font-normal leading-none tracking-[-0.02em] text-ink sm:text-[50px]">
+                {((100 * (BACK_STATS.ours.centres - BACK_STATS.ours.flipped)) / BACK_STATS.ours.centres).toFixed(0)}%
+              </dd>
+            </div>
+            <div className="flex flex-col-reverse justify-end sm:px-7">
+              <dt className="mt-1.5 text-[16px] leading-snug text-muted">
+                Mean heavy-atom RMSD across {BACK_STATS.asked} shapes ({BACK_STATS.tool}: {BACK_STATS.theirs.off.toFixed(3)} nm)
+              </dt>
+              <dd className="nums font-display text-[44px] font-normal leading-none tracking-[-0.02em] text-ink sm:text-[50px]">
+                {BACK_STATS.ours.off.toFixed(3)} nm
+              </dd>
+            </div>
+            <div className="flex flex-col-reverse justify-end sm:pl-7">
+              <dt className="mt-1.5 text-[16px] leading-snug text-muted">
+                Rectangular, dodecahedron, octahedron, and hexagonal boxes
+              </dt>
+              <dd className="font-display text-[44px] font-normal leading-none tracking-[-0.02em] text-ink sm:text-[50px]">
+                Any box
+              </dd>
+            </div>
+          </dl>
+        )}
+
         <div className="mt-7">
           <Slots job={job} isHeld={isHeld} onChoose={onChoose} size="large" put={put} onPut={onPut} />
         </div>
-        <p className="mt-2.5 text-[16px] text-muted">Dropped in the wrong place, or all at once anywhere on the page? Barback reads each file and puts it where it belongs.</p>
+        <p className="mt-3 text-[16px] text-muted">Dropped in the wrong place, or all at once anywhere on the page? Barback reads each file and puts it where it belongs.</p>
         {job.error && (
           <p role="alert" className="mt-4 rounded-lg border border-warn/40 bg-warn/10 px-4 py-2.5 text-[17px] text-warn">
             {job.error}
           </p>
         )}
 
-        <h2 className="mt-9 text-[17px] font-semibold text-ink">Examples</h2>
-        <ul className="mt-2.5 grid gap-3 sm:grid-cols-3">
+        <div className="mt-10 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-display text-[30px] font-normal leading-tight text-ink">Try an example</h2>
+          <p className="text-[16px] text-muted">Runs end to end right in your browser.</p>
+        </div>
+        <ul className="mt-3 grid gap-3.5 sm:grid-cols-3">
           {BACK_EXAMPLES.map((example) => (
             <li key={example.key}>
               <button
                 type="button"
                 disabled={job.fetching !== null}
                 onClick={() => void job.open(example)}
-                className={cx("h-full w-full rounded-lg border border-line bg-paper px-3.5 py-3 text-left transition-colors hover:border-ink/30 hover:bg-side/60 disabled:opacity-40", FOCUS)}
+                className={cx("card group flex h-full w-full flex-col justify-between rounded-xl border border-line bg-paper p-4 text-left transition-colors hover:border-ink/35 hover:bg-side/50 disabled:opacity-40", FOCUS)}
               >
-                <span className="block text-[17px] font-semibold text-ink">{job.fetching === example.key ? "Opening\u2026" : example.name}</span>
-                <span className="mt-0.5 block text-[16px] leading-snug text-muted">{example.what}</span>
+                <div>
+                  <span className="block text-[17px] font-semibold text-ink">{job.fetching === example.key ? "Opening\u2026" : example.name}</span>
+                  <span className="mt-1 block text-[16px] leading-snug text-muted">{example.what}</span>
+                </div>
+                <span className="mt-3 inline-flex items-center gap-1 text-[16px] font-medium text-accent group-hover:underline group-hover:underline-offset-2">
+                  Open example <ArrowRight className="size-3.5" />
+                </span>
               </button>
             </li>
           ))}

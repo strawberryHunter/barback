@@ -185,17 +185,17 @@ export function Landing({
               </p>
             )}
 
-            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[17px] text-muted">
-              <button type="button" onClick={onBrowse} className={cx("inline-flex items-center gap-1.5 transition-colors hover:text-ink", FOCUS)}>
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[16px] text-muted">
+              <button type="button" onClick={onBrowse} className={cx("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap transition-colors hover:text-ink", FOCUS)}>
                 <span>Browse {modelCount ? `${modelCount} models` : "the models"}</span>
                 <kbd className="rounded border border-line bg-paper px-1.5 py-0.5 font-mono text-[16px] text-muted">⌘K</kbd>
               </button>
-              <button type="button" onClick={onBack} className={cx("inline-flex items-center gap-1 transition-colors hover:text-ink", FOCUS)}>
+              <button type="button" onClick={onBack} className={cx("inline-flex shrink-0 items-center gap-1 whitespace-nowrap transition-colors hover:text-ink", FOCUS)}>
                 Backmap CG → AA <ArrowRight className="size-3" />
               </button>
               {onGuide && (
-                <button type="button" onClick={onGuide} className={cx("transition-colors hover:text-ink", FOCUS)}>
-                  What the types mean
+                <button type="button" onClick={onGuide} className={cx("shrink-0 whitespace-nowrap transition-colors hover:text-ink", FOCUS)}>
+                  Type guide
                 </button>
               )}
             </div>

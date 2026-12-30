@@ -3,21 +3,22 @@
  * with several frames, as `gmx trjconv -o traj.pdb` or `-o traj.gro` writes them. Positions are in Angstrom, like
  * everywhere else in Barback; a .gro file is in nm and is converted.
  */
+import { cryst1ToBox, lattice, minImage, type Box } from "./backmap/box";
 
 export interface Frames {
   /** atoms in every frame */
   atoms: number;
   /** positions (Angstrom), frame by frame */
   xyz: [number, number, number][][];
-  /** the edges of the rectangular box of each frame (Angstrom); null where the file gives none */
-  box: ([number, number, number] | null)[];
+  /** the box of each frame (Angstrom): 3 sides for rectangular or 9 GROMACS numbers for triclinic; null where none */
+  box: (Box | null)[];
 }
 
 function fromPdb(text: string): Frames {
   const xyz: [number, number, number][][] = [];
-  const box: ([number, number, number] | null)[] = [];
+  const box: (Box | null)[] = [];
   let atoms: [number, number, number][] = [];
-  let cell: [number, number, number] | null = null;
+  let cell: Box | null = null;
   const close = () => {
     if (!atoms.length) return;
     xyz.push(atoms);
@@ -28,9 +29,13 @@ function fromPdb(text: string): Frames {
     const tag = line.slice(0, 6).trim();
     if (tag === "CRYST1") {
       const [a, b, c, alpha, beta, gamma] = [line.slice(6, 15), line.slice(15, 24), line.slice(24, 33), line.slice(33, 40), line.slice(40, 47), line.slice(47, 54)].map(Number);
-      if ([alpha, beta, gamma].some((angle) => Number.isFinite(angle) && Math.abs(angle - 90) > 1e-3)) throw new Error(`line ${n + 1}: the box is not rectangular (angles ${alpha}, ${beta}, ${gamma}); only rectangular boxes are read`);
       // a box of 1 x 1 x 1 is what programs write when there is none
-      cell = [a, b, c].every((edge) => Number.isFinite(edge) && edge > 1.5) ? [a, b, c] : null;
+      if ([a, b, c].every((edge) => Number.isFinite(edge) && edge > 1.5)) {
+        cell = cryst1ToBox(a, b, c, Number.isFinite(alpha) ? alpha : 90, Number.isFinite(beta) ? beta : 90, Number.isFinite(gamma) ? gamma : 90);
+        lattice(cell);
+      } else {
+        cell = null;
+      }
     } else if (tag === "ATOM" || tag === "HETATM") {
       const p = [line.slice(30, 38), line.slice(38, 46), line.slice(46, 54)].map(Number) as [number, number, number];
       if (p.some((v) => !Number.isFinite(v))) throw new Error(`line ${n + 1}: no position in "${line.trim()}"`);
@@ -44,7 +49,7 @@ function fromPdb(text: string): Frames {
 function fromGro(text: string): Frames {
   const lines = text.split(/\r?\n/);
   const xyz: [number, number, number][][] = [];
-  const box: ([number, number, number] | null)[] = [];
+  const box: (Box | null)[] = [];
   let at = 0;
   while (at < lines.length) {
     if (!lines[at].trim() && lines.slice(at).every((l) => !l.trim())) break;
@@ -59,9 +64,16 @@ function fromGro(text: string): Frames {
     }
     const edges = lines[at + 2 + count].trim().split(/\s+/).map(Number);
     if (edges.length !== 3 && edges.length !== 9) throw new Error(`line ${at + 3 + count}: a box line of 3 or 9 numbers is expected here, found "${lines[at + 2 + count].trim()}"`);
-    if (edges.slice(3).some((v) => Math.abs(v) > 1e-6)) throw new Error(`line ${at + 3 + count}: the box is not rectangular; only rectangular boxes are read`);
+    if (!edges.every(Number.isFinite)) throw new Error(`line ${at + 3 + count}: invalid box values in "${lines[at + 2 + count].trim()}"`);
+    let cell: Box | null = null;
+    if (edges.slice(0, 3).every((edge) => edge > 0)) {
+      cell = edges.length === 9 && edges.slice(3).some((v) => Math.abs(v) > 1e-9)
+        ? (edges.map((v) => 10 * v) as Box)
+        : [10 * edges[0], 10 * edges[1], 10 * edges[2]];
+      lattice(cell);
+    }
     xyz.push(atoms);
-    box.push(edges.slice(0, 3).every((edge) => edge > 0) ? [10 * edges[0], 10 * edges[1], 10 * edges[2]] : null);
+    box.push(cell);
     at += count + 3;
   }
   return { atoms: xyz[0]?.length ?? 0, xyz, box };
@@ -90,6 +102,7 @@ export function makeWhole(xyz: readonly (readonly number[])[], bonds: readonly (
     next.set(i, [...(next.get(i) ?? []), j]);
     next.set(j, [...(next.get(j) ?? []), i]);
   }
+  const lat = lattice(box);
   const seen = new Set<number>();
   for (const start of next.keys()) {
     if (seen.has(start)) continue;
@@ -100,7 +113,8 @@ export function makeWhole(xyz: readonly (readonly number[])[], bonds: readonly (
       for (const j of next.get(i) ?? []) {
         if (seen.has(j)) continue;
         seen.add(j);
-        for (let c = 0; c < 3; c++) out[j][c] -= box[c] * Math.round((out[j][c] - out[i][c]) / box[c]);
+        const [dx, dy, dz] = minImage(out[j][0] - out[i][0], out[j][1] - out[i][1], out[j][2] - out[i][2], lat);
+        out[j] = [out[i][0] + dx, out[i][1] + dy, out[i][2] + dz];
         queue.push(j);
       }
     }

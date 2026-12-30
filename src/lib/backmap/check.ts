@@ -1,4 +1,5 @@
 /** Numbers that say how good the atoms are: how far from the beads, which hands turned over, what runs through a ring. Lengths are nm. */
+import { fractional, lattice, minImage } from "./box";
 import { closePairs, type Copy, type Placed } from "./place";
 import { distance, neighbours, side, volume, type Molecule, type Pair } from "./shape";
 
@@ -65,15 +66,13 @@ export function stereocentres({ atoms, bonds }: Pick<Molecule, "atoms" | "bonds"
   return next.flatMap((around, i) => (around.length === 4 && new Set(around.map((k) => label[k])).size === 4 ? [i] : []));
 }
 
-const wrapped = (d: number, side: number) => d - side * Math.round(d / side);
-
 /** The checks of the whole system. */
-export function check(copies: readonly Copy[], placed: Placed, box: readonly [number, number, number]): Report {
+export function check(copies: readonly Copy[], placed: Placed, box: readonly number[]): Report {
   return inspect(copies, placed, box).report;
 }
 
 /** The checks of the whole system, and what they found for every molecule on its own. */
-export function inspect(copies: readonly Copy[], { positions, first }: Placed, box: readonly [number, number, number]): { report: Report; each: Each } {
+export function inspect(copies: readonly Copy[], { positions, first }: Placed, box: readonly number[]): { report: Report; each: Each } {
   const n = copies.length;
   const each: Each = {
     beadSquares: new Float64Array(n),
@@ -146,13 +145,15 @@ function ownerOf(copies: readonly Copy[], first: Uint32Array): Uint32Array {
  * The two closest atoms that are in different molecules or more than three bonds apart. `nearest`, when given, takes
  * the same for every molecule: the distance from one of its atoms to the closest such atom, nm.
  */
-export function closest(copies: readonly Copy[], { positions: x, first }: Placed, box: readonly [number, number, number], nearest?: Float64Array): Report["closest"] {
+export function closest(copies: readonly Copy[], { positions: x, first }: Placed, box: readonly number[], nearest?: Float64Array): Report["closest"] {
+  const lat = lattice(box);
   const owner = ownerOf(copies, first);
   const pairs = closePairs(x, box, owner, first, copies);
   let best: Report["closest"] = null;
   for (let k = 0; k < pairs.length; k += 2) {
     const [i, j] = [pairs[k], pairs[k + 1]];
-    const distance = Math.hypot(...[0, 1, 2].map((axis) => wrapped(x[3 * i + axis] - x[3 * j + axis], box[axis])));
+    const [dx, dy, dz] = minImage(x[3 * i] - x[3 * j], x[3 * i + 1] - x[3 * j + 1], x[3 * i + 2] - x[3 * j + 2], lat);
+    const distance = Math.hypot(dx, dy, dz);
     if (!best || distance < best.distance) best = { distance, atoms: [i, j] };
     if (nearest) for (const m of [owner[i], owner[j]]) nearest[m] = Math.min(nearest[m], distance);
   }
@@ -177,15 +178,19 @@ class Spread {
  * Counts bonds that pass through a ring they do not belong to. `part`, when given, takes for every molecule the bonds
  * through a ring that it has a part in: as the molecule of the ring, or as the molecule of the bond.
  */
-export function threaded(copies: readonly Copy[], { positions: x, first }: Placed, box: readonly [number, number, number], part?: Uint32Array): Report["threaded"] {
+export function threaded(copies: readonly Copy[], { positions: x, first }: Placed, box: readonly number[], part?: Uint32Array): Report["threaded"] {
   const rings = copies.flatMap(({ kind }, m) => kind.shape.rings.map((ring) => ring.map((a) => first[m] + a)));
   if (rings.length === 0) return { rings: 0, bonds: 0 };
+  const lat = lattice(box);
   const ringOwner = copies.flatMap(({ kind }, m) => kind.shape.rings.map(() => m));
   const owner = part ? ownerOf(copies, first) : null;
   // Bonds by the cell their middle is in
   const size = 0.5;
-  const cells = box.map((length) => Math.max(1, Math.floor(length / size)));
-  const cellOf = (p: readonly number[]) => p.map((v, axis) => Math.min(cells[axis] - 1, Math.floor((v / box[axis] - Math.floor(v / box[axis])) * cells[axis])));
+  const cells = lat.heights.map((h) => Math.max(1, Math.floor(h / size)));
+  const cellOf = (p: readonly number[]) => {
+    const f = fractional(p[0], p[1], p[2], lat);
+    return f.map((v, axis) => Math.min(cells[axis] - 1, Math.floor(v * cells[axis])));
+  };
   const inCell = new Map<number, Pair[]>();
   const key = (c: readonly number[]) => (c[0] * cells[1] + c[1]) * cells[2] + c[2];
   copies.forEach(({ kind }, m) => {
@@ -208,7 +213,7 @@ export function threaded(copies: readonly Copy[], { positions: x, first }: Place
       seen.add(at);
       for (const [i, j] of inCell.get(at) ?? []) {
         if (own.has(i) || own.has(j)) continue;
-        const near = (k: number) => [0, 1, 2].map((axis) => wrapped(x[3 * k + axis] - middle[axis], box[axis]));
+        const near = (k: number) => minImage(x[3 * k] - middle[0], x[3 * k + 1] - middle[1], x[3 * k + 2] - middle[2], lat);
         if (!passes(near(i), near(j), ring.map((k) => near(k)))) continue;
         count++;
         if (part && owner) {

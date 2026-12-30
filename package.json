@@ -10,7 +10,14 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc",
-    "build:node": "tsc && vite build --config vite.node.config.ts"
+    "build:node": "tsc && vite build --config vite.node.config.ts",
+    "prepublishOnly": "npm run build:node"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "dependencies": {
     "@fontsource/instrument-serif": "6.0.0",

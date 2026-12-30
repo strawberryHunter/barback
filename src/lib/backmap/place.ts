@@ -4,6 +4,7 @@
  * close push each other away (position based dynamics: M. Müller et al., J. Vis. Commun. Image Represent. 2007, 18, 109).
  * Lengths are nm.
  */
+import { fractional, lattice, minImage } from "./box";
 import { distance, side, volume, type Molecule, type Shape } from "./shape";
 
 /** The atoms of one bead with their share in its position; the shares add up to 1. */
@@ -175,7 +176,8 @@ export function strainOf(x: Float64Array, start: number, { kind, beads: wanted }
 /** Light atoms give way first. */
 const easeOf = ({ molecule }: Kind) => Float64Array.from(molecule.atoms, ({ element }) => (element === "H" ? 1 : 0.35));
 
-export function place(copies: readonly Copy[], box: readonly [number, number, number], { seed = 1, rounds = 120, progress }: Choices = {}): Placed {
+export function place(copies: readonly Copy[], box: readonly number[], { seed = 1, rounds = 120, progress }: Choices = {}): Placed {
+  const lat = lattice(box);
   const first = new Uint32Array(copies.length + 1);
   copies.forEach((copy, m) => (first[m + 1] = first[m] + copy.kind.molecule.atoms.length));
   const count = first[copies.length];
@@ -221,10 +223,7 @@ export function place(copies: readonly Copy[], box: readonly [number, number, nu
     for (let k = 0; k < close.length; k += 2) {
       const [i, j] = [close[k], close[k + 1]];
       const least = size * (polar[i] + polar[j] === 3 && polar[i] !== polar[j] ? HYDROGEN_BOND : TOUCH * (radius[i] + radius[j]));
-      let [dx, dy, dz] = [x[3 * i] - x[3 * j], x[3 * i + 1] - x[3 * j + 1], x[3 * i + 2] - x[3 * j + 2]];
-      dx -= box[0] * Math.round(dx / box[0]);
-      dy -= box[1] * Math.round(dy / box[1]);
-      dz -= box[2] * Math.round(dz / box[2]);
+      const [dx, dy, dz] = minImage(x[3 * i] - x[3 * j], x[3 * i + 1] - x[3 * j + 1], x[3 * i + 2] - x[3 * j + 2], lat);
       const d2 = dx * dx + dy * dy + dz * dz;
       if (d2 >= least * least || d2 < 1e-12) continue;
       const d = Math.sqrt(d2);
@@ -328,19 +327,20 @@ function settle(x: Float64Array, start: number, { kind, beads: wanted }: Copy, e
 }
 
 /** Pairs of atoms that may touch within the next rounds and are more than three bonds apart. */
-export function closePairs(x: Float64Array, box: readonly [number, number, number], owner: Uint32Array, first: Uint32Array, copies: readonly Copy[]): Uint32Array {
+export function closePairs(x: Float64Array, box: readonly number[], owner: Uint32Array, first: Uint32Array, copies: readonly Copy[]): Uint32Array {
+  const lat = lattice(box);
   const reach = LONGEST_TOUCH + 0.06;
-  const cells = box.map((side) => Math.max(1, Math.floor(side / reach)));
+  const cells = lat.heights.map((h) => Math.max(1, Math.floor(h / reach)));
   const total = cells[0] * cells[1] * cells[2];
   const count = owner.length;
   const cellOf = new Uint32Array(count);
   const starts = new Uint32Array(total + 1);
-  const along = (value: number, axis: number) => {
-    const inside = value / box[axis] - Math.floor(value / box[axis]);
-    return Math.min(cells[axis] - 1, Math.floor(inside * cells[axis]));
-  };
   for (let i = 0; i < count; i++) {
-    cellOf[i] = (along(x[3 * i], 0) * cells[1] + along(x[3 * i + 1], 1)) * cells[2] + along(x[3 * i + 2], 2);
+    const [fx, fy, fz] = fractional(x[3 * i], x[3 * i + 1], x[3 * i + 2], lat);
+    const c0 = Math.min(cells[0] - 1, Math.floor(fx * cells[0]));
+    const c1 = Math.min(cells[1] - 1, Math.floor(fy * cells[1]));
+    const c2 = Math.min(cells[2] - 1, Math.floor(fz * cells[2]));
+    cellOf[i] = (c0 * cells[1] + c1) * cells[2] + c2;
     starts[cellOf[i] + 1]++;
   }
   for (let c = 0; c < total; c++) starts[c + 1] += starts[c];
@@ -361,10 +361,7 @@ export function closePairs(x: Float64Array, box: readonly [number, number, numbe
         const i = sorted[p];
         for (let q = there === here ? p + 1 : starts[there]; q < starts[there + 1]; q++) {
           const j = sorted[q];
-          let [dx, dy, dz] = [x[3 * i] - x[3 * j], x[3 * i + 1] - x[3 * j + 1], x[3 * i + 2] - x[3 * j + 2]];
-          dx -= box[0] * Math.round(dx / box[0]);
-          dy -= box[1] * Math.round(dy / box[1]);
-          dz -= box[2] * Math.round(dz / box[2]);
+          const [dx, dy, dz] = minImage(x[3 * i] - x[3 * j], x[3 * i + 1] - x[3 * j + 1], x[3 * i + 2] - x[3 * j + 2], lat);
           if (dx * dx + dy * dy + dz * dz > reach * reach) continue;
           if (owner[i] === owner[j] && copies[owner[i]].kind.shape.near[i - first[owner[i]]].includes(j - first[owner[i]])) continue;
           if (size + 2 > found.length) {
