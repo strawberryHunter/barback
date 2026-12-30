@@ -149,6 +149,22 @@ the library Barback never saw; the page "Models and validation" shows both, the 
 tried and the sources, all read from [`validation/`](validation)
 (`scripts/compare_automartini.ts`, `scripts/provenance.ts`).
 
+On the way back, against the tool that exists for it: [Backward](https://github.com/Tsjerk/Backward)
+(Wassenaar et al., 2014) was run as it is published, with its own relaxation (`initram.sh`, GROMACS 2024.5),
+on the eight test molecules of the way back, ten shapes each, from the same beads. It needs a map written for
+each molecule; it got one written by one rule in the style of its own maps (each atom between its bead and
+the bead beside it), without the hand-written lines on stereocentres and double bonds that its maps can
+carry, and a topology from OpenFF Sage 2.1.0 for its relaxation. 79 of 80 runs gave atoms within three
+tries. Judged by the same checks as Barback's own atoms: 299 of 586 stereocentres have the right hand
+(Barback 610 of 610), 227 of 300 double bonds, amides and acids are on the right side (Barback 300 of 300),
+and the heavy atoms are 0.109 nm from the answer (Barback 0.087 nm; root mean square per shape, mean of the
+molecules). Backward's bond lengths are the closer ones, 0.006 nm at worst against 0.015 nm, because it ends
+with a force-field relaxation. What this shows is what each tool gives from the beads alone: with a map
+written by hand for the molecule, Backward can keep the hands too. The numbers are in
+[`validation/backward.json`](validation/backward.json) (`scripts/compare_backward.ts`,
+`scripts/run_backward.py`). CG2AT2 and cg2all were not run on these molecules: CG2AT2 needs a fragment entry
+for each residue and cg2all is for proteins; what each does is in the table on the first screen.
+
 The written files were checked against the sources they came from: 88 of 90 index files hold exactly the
 groups of atoms the published ones do, 89 of 89 comparable topologies make exactly the virtual sites the
 published ones do, and 130 topologies pass `gmx grompp` with no warning. The surfaces agree with `gmx sasa`
@@ -262,7 +278,7 @@ and checks the atoms and writes the folder only when it is given one (`out`).
 
 ```sh
 npm install
-npm test          # 611 tests; six of them call Python (pypdf to read a PDF back, PyTorch and
+npm test          # 630 tests; six of them call Python (pypdf to read a PDF back, PyTorch and
                   # scikit-learn for the kept models) and are skipped by name where it lacks
                   # them: BARBACK_PYTHON=/path/to/python npm test
 npm run build     # the page, into dist/

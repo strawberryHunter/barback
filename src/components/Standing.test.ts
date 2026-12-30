@@ -3,7 +3,7 @@ import account from "../data/provenance.json";
 import { ANSWER, type ComparisonRow, type Provenance } from "../lib/provenance";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { FEATURES, Features, flow, PROOF, proof, ranking, shortlist, shortName, standing, tiles, TOOLS } from "./Standing";
+import { BackBenchmark, backPairs, FEATURES, Features, flow, PROOF, proof, ranking, shortlist, shortName, standing, tiles, TOOLS } from "./Standing";
 
 const row = (model: string, similar: number, other: number | null): ComparisonRow => ({ model, ships: model === ANSWER, random: 88, similar, other });
 
@@ -67,6 +67,7 @@ describe("tiles", () => {
     logp: { molecules: 27, estimate: 2.03, simulations: 2.47 },
     speed: { machine: "a machine", rows: [] },
     bonded: null,
+    backward: null,
   };
 
   it("gives one number for each check, with what it was measured on", () => {
@@ -116,12 +117,13 @@ describe("the table of features", () => {
     }
   });
 
-  it("gives the other tools what they do: each goes one way, both have a command line", () => {
+  it("gives the other tools what they do: each goes one way, all have a command line, none takes any molecule back from one structure", () => {
     const row = (word: string) => FEATURES.find((f) => f.what.includes(word))!.has;
-    expect(row("Atoms to Martini 3")).toEqual([true, true, false]);
-    expect(row("back to atoms")).toEqual([true, false, true]);
-    expect(row("Command line")).toEqual([true, true, true]);
-    expect(TOOLS[1].name).toBe((account as Provenance).against.tool);
+    expect(TOOLS.map((t) => t.name)).toEqual(["Barback", (account as Provenance).against.tool, "Backward", "CG2AT2", "cg2all"]);
+    expect(row("Atoms to Martini 3")).toEqual([true, true, false, false, false]);
+    expect(row("Beads back to atoms")).toEqual([true, false, true, true, true]);
+    expect(row("from one structure")).toEqual([true, false, false, false, false]);
+    expect(row("Command line")).toEqual([true, true, true, true, true]);
   });
 
   it("draws a row for each feature and says yes or no in words too", () => {
@@ -155,5 +157,34 @@ describe("proof", () => {
     expect(mapping.label).toContain(`on ${shipped.against.answered.molecules} molecules left out in turn`);
     expect(surface.num).toBe("1.23%");
     expect(centres).toEqual({ num: "3 / 40", label: "Stereocentres flipped after backmapping, over 2 test molecules." });
+  });
+});
+
+describe("the benchmark on the way back", () => {
+  const side = (flipped: number, turned: number, off: number, bond: number) => ({ centres: 100, flipped, doubles: 40, turned, threaded: 0, off, bond });
+  const versus = { tool: "Backward", url: "https://github.com/Tsjerk/Backward", version: "abc", molecules: 8, asked: 80, came: 79, tries: 3, forcefield: "a force field (file)", theirs: side(49, 10, 0.11, 0.006), ours: side(0, 0, 0.088, 0.014) };
+
+  it("turns the counts into the share that came out right, and keeps the distance in nm on a scale of the larger one", () => {
+    const [hands, torsions, off] = backPairs(versus);
+    expect([hands.ours, hands.theirs, hands.of]).toEqual([100, 51, 100]);
+    expect(hands.note).toBe("100 of 100 against 51 of 100. Longer bar is better.");
+    expect([torsions.oursText, torsions.theirsText]).toEqual(["100.0\u00a0%", "75.0\u00a0%"]);
+    expect([off.ours, off.theirs, off.of]).toEqual([0.088, 0.11, 0.11]);
+    expect(off.theirsText).toBe("0.110\u00a0nm");
+    expect(off.note).toMatch(/Shorter bar is better/);
+  });
+
+  it("refuses a comparison that counted no stereocentre", () => {
+    expect(() => backPairs({ ...versus, theirs: { ...versus.theirs, centres: 0 } })).toThrow(/counts no stereocentres/);
+  });
+
+  it("draws the card from the measured file: both tools, the runs that gave atoms, and the number where the other tool is better", () => {
+    const measured = (account as Provenance).checks.backward;
+    if (!measured) throw new Error("src/data/provenance.json holds no comparison on the way back");
+    const html = renderToStaticMarkup(createElement(BackBenchmark));
+    expect(html).toContain(`>${measured.tool}</a>`);
+    expect(html).toContain(`>${measured.came}</span>`);
+    expect(html).toContain(`>${measured.theirs.bond.toFixed(3)}</span>`);
+    expect(html).toContain(`${measured.ours.centres - measured.ours.flipped} of ${measured.ours.centres}`);
   });
 });

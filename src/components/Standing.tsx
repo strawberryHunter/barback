@@ -7,7 +7,7 @@
 import { ArrowDown, ArrowRight, Check } from "lucide-react";
 import type { ReactNode } from "react";
 import account from "../data/provenance.json";
-import { ANSWER, type Checks, type ComparisonRow, type Provenance, type TrainedModel } from "../lib/provenance";
+import { ANSWER, type BackVersus, type Checks, type ComparisonRow, type Provenance, type TrainedModel } from "../lib/provenance";
 import { leaders } from "./Models";
 import { cx, FOCUS } from "./ui";
 
@@ -140,15 +140,15 @@ const width = (value: number, of = 100) => `${Math.max(0, Math.min(100, (100 * v
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const LINK = cx("text-ink underline decoration-line underline-offset-2 hover:decoration-accent", FOCUS);
 
-function DuelBar({ name, value, mark, mine }: { name: string; value: number; mark?: number; mine: boolean }) {
+function DuelBar({ name, value, mark, mine, text, of }: { name: string; value: number; mark?: number; mine: boolean; text?: string; of?: number }) {
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
         <span className={cx("text-[16px]", mine ? "font-semibold text-ink" : "text-muted")}>{name}</span>
-        <span className={cx("nums leading-none", mine ? "font-display text-[40px] text-ink" : "font-mono text-[17px] text-muted")}>{pct(value)}</span>
+        <span className={cx("nums leading-none", mine ? "font-display text-[40px] text-ink" : "font-mono text-[17px] text-muted")}>{text ?? pct(value)}</span>
       </div>
       <div className="relative mt-2 h-2.5 overflow-hidden rounded-full bg-raised">
-        <div className={cx("h-full rounded-full", mine ? "bg-accent" : "bg-muted/35")} style={{ width: width(value) }} />
+        <div className={cx("h-full rounded-full", mine ? "bg-accent" : "bg-muted/35")} style={{ width: width(value, of) }} />
         {mark !== undefined && <div aria-hidden="true" className="absolute -bottom-0.5 -top-0.5 w-[2px] bg-accent" style={{ left: width(mark) }} />}
       </div>
     </div>
@@ -250,22 +250,113 @@ export function proof(account: Provenance): ProofItem[] {
 /** The figures of the first screen as the shipped account gives them. */
 export const PROOF: ProofItem[] = proof(ACCOUNT);
 
+/** One pair of bars of the comparison on the way back: the number for each tool, what the bar says and how it is to be read. */
+export interface BackPair {
+  measure: string;
+  /** the length of each bar and what the longest bar stands for */
+  ours: number;
+  theirs: number;
+  of: number;
+  /** the number in words beside each bar */
+  oursText: string;
+  theirsText: string;
+  /** what stands under the bars: the counts, or how to read a bar where less is better */
+  note: string;
+}
+
+/** The three pairs of bars for another tool of the way back: right hands and rigid torsions in %, and the distance from the answer in nm. */
+export function backPairs(versus: BackVersus): BackPair[] {
+  const kept = (wrong: number, count: number, what: string) => {
+    if (count <= 0) throw new Error(`the comparison with ${versus.tool} on the way back counts no ${what}`);
+    return (100 * (count - wrong)) / count;
+  };
+  const share = (side: BackVersus["ours"], part: "hands" | "torsions") => (part === "hands" ? kept(side.flipped, side.centres, "stereocentres") : kept(side.turned, side.doubles, "rigid torsions"));
+  const counts = (side: BackVersus["ours"], part: "hands" | "torsions") => (part === "hands" ? `${side.centres - side.flipped} of ${side.centres}` : `${side.doubles - side.turned} of ${side.doubles}`);
+  const nm = (v: number) => `${v.toFixed(3)}\u00a0nm`;
+  return [
+    ...(["hands", "torsions"] as const).map((part) => ({
+      measure: part === "hands" ? "Stereocentres with the right hand" : "Double bonds, amides and acids on the right side",
+      ours: share(versus.ours, part),
+      theirs: share(versus.theirs, part),
+      of: 100,
+      oursText: pct(share(versus.ours, part)),
+      theirsText: pct(share(versus.theirs, part)),
+      note: `${counts(versus.ours, part)} against ${counts(versus.theirs, part)}. Longer bar is better.`,
+    })),
+    {
+      measure: "Heavy atoms, distance from the answer",
+      ours: versus.ours.off,
+      theirs: versus.theirs.off,
+      of: Math.max(versus.ours.off, versus.theirs.off),
+      oursText: nm(versus.ours.off),
+      theirsText: nm(versus.theirs.off),
+      note: "Root mean square per shape, mean of the molecules. Shorter bar is better.",
+    },
+  ];
+}
+
+/**
+ * The benchmark on the way back against the tool that exists for it: the same beads of the same test molecules in,
+ * the atoms that come out judged by the same checks. Draws nothing until that comparison was run.
+ */
+export function BackBenchmark() {
+  const versus = ACCOUNT.checks.backward;
+  if (!versus) return null;
+  return (
+    <section aria-label={`Benchmark against ${versus.tool}`} className="card flex flex-col gap-5 rounded-2xl border border-line bg-paper p-6 sm:p-7">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,17rem)_repeat(3,minmax(0,1fr))] lg:items-stretch">
+        <div>
+          <h3 className="font-display text-[30px] font-normal leading-tight text-ink">
+            Barback vs{" "}
+            <a href={versus.url} target="_blank" rel="noreferrer" className={cx(LINK, "whitespace-nowrap")}>
+              {versus.tool}
+            </a>
+          </h3>
+          <p className="mt-1.5 text-[17px] leading-snug text-muted">
+            Beads back to atoms: <span className="nums font-mono font-medium text-ink">{versus.molecules}</span> test molecules, <span className="nums font-mono font-medium text-ink">{versus.asked / versus.molecules}</span> shapes each, the same beads in.
+          </p>
+        </div>
+        {backPairs(versus).map((pair) => (
+          <figure key={pair.measure} className="flex flex-col justify-between rounded-xl border border-line bg-side/40 p-4">
+            <figcaption className="text-[16px] font-semibold text-ink">{pair.measure}</figcaption>
+            <div className="mt-3 space-y-2.5">
+              <DuelBar name="Barback" value={pair.ours} of={pair.of} text={pair.oursText} mine />
+              <DuelBar name={versus.tool} value={pair.theirs} of={pair.of} text={pair.theirsText} mine={false} />
+            </div>
+            <p className="mt-2.5 text-[16px] leading-snug text-muted">{pair.note}</p>
+          </figure>
+        ))}
+      </div>
+      <p className="border-t border-line pt-4 text-[16px] leading-snug text-muted">
+        {versus.tool} got a map written by one rule in the style of its own maps, without the hand-written lines on stereocentres and double bonds that its maps can carry: Barback reads those from the one structure it is given. <span className="nums font-mono text-ink">{versus.came}</span> of{" "}
+        <span className="nums font-mono text-ink">{versus.asked}</span> {versus.tool} runs gave atoms within {versus.tries} tries. Its bond lengths are the closer ones, <span className="nums font-mono text-ink">{versus.theirs.bond.toFixed(3)}</span> nm at worst against{" "}
+        <span className="nums font-mono text-ink">{versus.ours.bond.toFixed(3)}</span> nm, because it ends with a force-field relaxation ({versus.forcefield.split(" (")[0]} here).
+      </p>
+    </section>
+  );
+}
+
 /** The tools of the table of features, Barback first. */
 export const TOOLS = [
   { name: "Barback", url: null },
   { name: ACCOUNT.against.tool, url: ACCOUNT.against.url },
-  { name: "backward.py", url: "https://doi.org/10.1021/ct400617g" },
+  { name: "Backward", url: "https://github.com/Tsjerk/Backward" },
+  { name: "CG2AT2", url: "https://github.com/owenvickery/cg2at" },
+  { name: "cg2all", url: "https://github.com/huhlim/cg2all" },
 ] as const;
 
-/** What each tool does as its public version stands, in the order of TOOLS. A yes says the tool does it, not how well. */
-export const FEATURES: readonly { what: string; has: readonly [boolean, boolean, boolean] }[] = [
-  { what: "Atoms to Martini 3: mapping and bead types", has: [true, true, false] },
-  { what: "Beads back to atoms", has: [true, false, true] },
-  { what: "Runs in the browser, nothing to install", has: [true, false, false] },
-  { what: "Command line", has: [true, true, true] },
-  { what: "MCP server for AI assistants", has: [true, false, false] },
-  { what: "GROMACS folder that runs as it is", has: [true, false, false] },
-  { what: "Checks each result: geometry, bonds through rings", has: [true, false, false] },
+type Has = readonly [boolean, boolean, boolean, boolean, boolean];
+
+/** What each tool does as its public version and its README stand, in the order of TOOLS. A yes says the tool does it, not how well. */
+export const FEATURES: readonly { what: string; has: Has }[] = [
+  { what: "Atoms to Martini 3: mapping and bead types", has: [true, true, false, false, false] },
+  { what: "Beads back to atoms", has: [true, false, true, true, true] },
+  { what: "Back to atoms for any molecule, from one structure of it", has: [true, false, false, false, false] },
+  { what: "Runs in the browser, nothing to install", has: [true, false, false, false, false] },
+  { what: "Command line", has: [true, true, true, true, true] },
+  { what: "MCP server for AI assistants", has: [true, false, false, false, false] },
+  { what: "GROMACS folder that runs as it is", has: [true, false, false, true, false] },
+  { what: "Checks each result: geometry, bonds through rings", has: [true, false, false, true, false] },
 ];
 
 /** What Barback does beside the tools that exist already, as a table of ticks. */
@@ -277,19 +368,19 @@ export function Features() {
           Beside <em className="italic">the other tools</em>
         </h3>
         <p className="text-[16px] text-muted">
-          A tick says the tool does it, not how well. {TOOLS[1].name} 0.0.0 and backward.py (Wassenaar et al., 2014).
+          A tick says the tool does it, not how well. Read from each tool's public version and README.
         </p>
       </div>
       {/* relative: the words for screen readers in the cells are placed out of the flow, and must stay inside this scroller */}
       <div className="relative overflow-x-auto border-y border-line">
-        <table className="w-full min-w-[42rem] border-collapse text-[17px]">
+        <table className="w-full min-w-[62rem] border-collapse text-[17px]">
           <thead>
             <tr className="border-b border-line">
               <th scope="col" className="py-3 pr-4 text-left text-[16px] font-medium text-muted">
                 What it does
               </th>
               {TOOLS.map((tool, k) => (
-                <th key={tool.name} scope="col" className={cx("w-[9.5rem] whitespace-nowrap px-3 py-3 text-center text-[16px]", k === 0 ? "bg-side/60 font-semibold text-ink" : "font-medium text-muted")}>
+                <th key={tool.name} scope="col" className={cx("w-[8.75rem] whitespace-nowrap px-3 py-3 text-center text-[16px]", k === 0 ? "bg-side/60 font-semibold text-ink" : "font-medium text-muted")}>
                   {tool.url ? (
                     <a href={tool.url} target="_blank" rel="noreferrer" className={cx("text-muted hover:text-ink hover:underline hover:underline-offset-2", FOCUS)}>
                       {tool.name}
@@ -322,6 +413,9 @@ export function Features() {
           </tbody>
         </table>
       </div>
+      <p className="mt-3 text-[16px] leading-snug text-muted">
+        On the way back, Backward needs a map written for each molecule and CG2AT2 a fragment entry for each residue; cg2all is for proteins, and has a demo page that runs on a server.
+      </p>
     </section>
   );
 }

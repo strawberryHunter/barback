@@ -11,8 +11,9 @@ import { Backdrop } from "./components/Backdrop";
 import { EXAMPLES, Landing } from "./components/Landing";
 import { ModelPicker } from "./components/ModelPicker";
 import { SceneView } from "./components/SceneView";
-import { Benchmark, Built, Checked, Sources } from "./components/Standing";
+import { BackBenchmark, Benchmark, Built, Checked, Sources } from "./components/Standing";
 import { Wordmark, type View } from "./components/Sidebar";
+import { comesFrom, screenOf, type Screen } from "./lib/turn";
 import { MoleculeThumb, Structure } from "./components/Structure";
 import { Button, cx, FOCUS, Formula, IconButton, manyWays, Panel, Pill } from "./components/ui";
 import { useBack } from "./components/useBack";
@@ -311,6 +312,11 @@ export default function App() {
   const current = opened.find((o) => o.id === active?.file) ?? null;
   const which = active?.molecule ?? 0;
   const molecule = current?.analysis.molecules[which] ?? null;
+  /** the screen shown, and the side it came in from: a later one in the menu from the right, an earlier one from the left */
+  const screen = screenOf(view, Boolean(current && molecule));
+  const [turn, setTurn] = useState<{ screen: Screen; side: "left" | "right" | null }>({ screen, side: null });
+  if (turn.screen !== screen) setTurn({ screen, side: comesFrom(turn.screen, screen) });
+  const slide = turn.side === "right" ? "screen-from-right" : turn.side === "left" ? "screen-from-left" : "";
 
   /** Asks the worker again with what the person chose for this molecule. */
   const choose = useCallback(
@@ -601,17 +607,18 @@ export default function App() {
         )}
 
         {view === "guide" ? (
-          <main className="mx-auto w-full max-w-[1240px] px-5 py-10">
+          <main key="guide" className={cx("mx-auto w-full max-w-[1240px] px-5 py-10", slide)}>
             <h1 className="font-display text-[40px] font-normal leading-[1.06] tracking-[-0.015em] text-ink sm:text-[48px]">Bead types</h1>
             <p className="mb-7 mt-2 text-[18px] text-muted">Interactive Martini 3 type decoder, bead sizes, polarity spectrum, and chemical group reference.</p>
             <Guide counts={catalogue.counts} dark={dark} beads={molecule ? molecule.beads.map((b, k) => ({ type: b.type, name: beadName(b, k, molecule.chem) })) : []} />
           </main>
         ) : view === "models" ? (
-          <main className="mx-auto w-full min-w-0 max-w-[1240px] px-5 py-10">
+          <main key="models" className={cx("mx-auto w-full min-w-0 max-w-[1240px] px-5 py-10", slide)}>
             <h1 className="font-display text-[40px] font-normal leading-[1.06] tracking-[-0.015em] text-ink sm:text-[48px]">Models &amp; validation</h1>
             <p className="mb-7 mt-2 text-[18px] text-muted">Benchmarks, training sets, model comparisons, and GROMACS checks.</p>
             <div className="space-y-8">
               <Benchmark />
+              <BackBenchmark />
               <Built />
               <Checked />
               <Sources />
@@ -620,11 +627,11 @@ export default function App() {
             <Models />
           </main>
         ) : view === "back" ? (
-          <main className="min-w-0">
+          <main key="back" className={cx("min-w-0", slide)}>
             <Back job={back} dark={dark} isHeld={isHeld} onChoose={() => picker.current?.click()} onDownload={download} />
           </main>
         ) : !current || !molecule ? (
-          <main className="relative isolate min-w-0">
+          <main key="landing" className={cx("relative isolate min-w-0", slide)}>
             <Backdrop dark={dark} />
             <Landing
               onOpenFiles={() => picker.current?.click()}
@@ -643,7 +650,7 @@ export default function App() {
             />
           </main>
         ) : (
-          <main className="mx-auto w-full min-w-0 max-w-[1240px] px-5 py-7">
+          <main key="work" className={cx("mx-auto w-full min-w-0 max-w-[1240px] px-5 py-7", slide)}>
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
               <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-ink">{molecule.name}</h1>
               <Formula text={molecule.formula} />

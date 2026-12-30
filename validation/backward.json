@@ -1,0 +1,490 @@
+{
+ "units": "nm; seconds per shape for the other tool with its relaxation",
+ "tool": "Backward",
+ "version": "ea200cc of 2023-09-27",
+ "map": "written by one rule for every molecule, in the way of the maps that come with Backward: the beads of Barback's own map, each atom leaning towards the bead beside it, the molecule as one residue; no lines about hands or double bonds, which are written by hand for Backward",
+ "tries": 3,
+ "runs": {
+  "asked": 80,
+  "came": 79
+ },
+ "relaxation": "initram.sh with its defaults: 500 steps of steepest descent twice (the first is meant for bonded terms only, but with GROMACS 5 or later the script no longer switches the others off), then 500 steps of molecular dynamics at each of 0.2, 0.5, 1 and 2 fs with position restraints",
+ "forcefield": "OpenFF Sage 2.1.0 (openff_unconstrained-2.1.0.offxml), AM1-BCC charges from NAGL (openff-gnn-am1bcc-0.1.0-rc.3.pt); position restraints of 1000 kJ mol-1 nm-2 on heavy atoms",
+ "gromacs": "2024.5-conda_forge",
+ "molecules": [
+  {
+   "name": "cholesterol",
+   "atoms": 74,
+   "beads": 9,
+   "shapes": 10,
+   "off": {
+    "mean": 0.0962,
+    "most": 0.111
+   },
+   "bond": 0.0059,
+   "hands": {
+    "count": 80,
+    "wrong": 31
+   },
+   "doubles": {
+    "count": 0,
+    "wrong": 0
+   },
+   "threaded": 0,
+   "asked": 10,
+   "retries": 3,
+   "seconds": 1,
+   "projected": {
+    "off": {
+     "mean": 0.0954,
+     "most": 0.0978
+    },
+    "bond": 0.1388,
+    "hands": {
+     "count": 80,
+     "wrong": 38
+    },
+    "doubles": {
+     "count": 0,
+     "wrong": 0
+    },
+    "threaded": 5
+   }
+  },
+  {
+   "name": "ibuprofen",
+   "atoms": 33,
+   "beads": 6,
+   "shapes": 10,
+   "off": {
+    "mean": 0.0921,
+    "most": 0.1259
+   },
+   "bond": 0.0027,
+   "hands": {
+    "count": 10,
+    "wrong": 2
+   },
+   "doubles": {
+    "count": 20,
+    "wrong": 20
+   },
+   "threaded": 0,
+   "asked": 10,
+   "retries": 1,
+   "seconds": 0.7,
+   "projected": {
+    "off": {
+     "mean": 0.0839,
+     "most": 0.0883
+    },
+    "bond": 0.1367,
+    "hands": {
+     "count": 10,
+     "wrong": 4
+    },
+    "doubles": {
+     "count": 20,
+     "wrong": 1
+    },
+    "threaded": 0
+   }
+  },
+  {
+   "name": "oleate",
+   "atoms": 57,
+   "beads": 5,
+   "shapes": 10,
+   "off": {
+    "mean": 0.1304,
+    "most": 0.1509
+   },
+   "bond": 0.0044,
+   "hands": {
+    "count": 0,
+    "wrong": 0
+   },
+   "doubles": {
+    "count": 60,
+    "wrong": 36
+   },
+   "threaded": 0,
+   "asked": 10,
+   "retries": 0,
+   "seconds": 0.8,
+   "projected": {
+    "off": {
+     "mean": 0.1117,
+     "most": 0.1242
+    },
+    "bond": 0.1237,
+    "hands": {
+     "count": 0,
+     "wrong": 0
+    },
+    "doubles": {
+     "count": 60,
+     "wrong": 20
+    },
+    "threaded": 0
+   }
+  },
+  {
+   "name": "peptide",
+   "atoms": 93,
+   "beads": 14,
+   "shapes": 10,
+   "off": {
+    "mean": 0.1034,
+    "most": 0.1352
+   },
+   "bond": 0.0034,
+   "hands": {
+    "count": 50,
+    "wrong": 28
+   },
+   "doubles": {
+    "count": 80,
+    "wrong": 4
+   },
+   "threaded": 0,
+   "asked": 10,
+   "retries": 3,
+   "seconds": 1.3,
+   "projected": {
+    "off": {
+     "mean": 0.1039,
+     "most": 0.1056
+    },
+    "bond": 0.1346,
+    "hands": {
+     "count": 50,
+     "wrong": 13
+    },
+    "doubles": {
+     "count": 80,
+     "wrong": 29
+    },
+    "threaded": 0
+   }
+  },
+  {
+   "name": "polyhydroxybutyrate6",
+   "atoms": 83,
+   "beads": 13,
+   "shapes": 10,
+   "off": {
+    "mean": 0.1223,
+    "most": 0.1427
+   },
+   "bond": 0.0041,
+   "hands": {
+    "count": 60,
+    "wrong": 27
+   },
+   "doubles": {
+    "count": 140,
+    "wrong": 13
+   },
+   "threaded": 0,
+   "asked": 10,
+   "retries": 0,
+   "seconds": 0.9,
+   "projected": {
+    "off": {
+     "mean": 0.0995,
+     "most": 0.1029
+    },
+    "bond": 0.1316,
+    "hands": {
+     "count": 60,
+     "wrong": 37
+    },
+    "doubles": {
+     "count": 140,
+     "wrong": 106
+    },
+    "threaded": 0
+   }
+  },
+  {
+   "name": "polypropylene24",
+   "atoms": 227,
+   "beads": 24,
+   "shapes": 9,
+   "off": {
+    "mean": 0.1376,
+    "most": 0.1518
+   },
+   "bond": 0.0035,
+   "hands": {
+    "count": 216,
+    "wrong": 114
+   },
+   "doubles": {
+    "count": 0,
+    "wrong": 0
+   },
+   "threaded": 0,
+   "asked": 10,
+   "retries": 7,
+   "seconds": 0.9,
+   "projected": {
+    "off": {
+     "mean": 0.1156,
+     "most": 0.1189
+    },
+    "bond": 0.1414,
+    "hands": {
+     "count": 216,
+     "wrong": 111
+    },
+    "doubles": {
+     "count": 0,
+     "wrong": 0
+    },
+    "threaded": 0
+   }
+  },
+  {
+   "name": "polystyrene8",
+   "atoms": 136,
+   "beads": 29,
+   "shapes": 10,
+   "off": {
+    "mean": 0.0775,
+    "most": 0.1026
+   },
+   "bond": 0.0037,
+   "hands": {
+    "count": 80,
+    "wrong": 44
+   },
+   "doubles": {
+    "count": 0,
+    "wrong": 0
+   },
+   "threaded": 0,
+   "asked": 10,
+   "retries": 0,
+   "seconds": 1,
+   "projected": {
+    "off": {
+     "mean": 0.0944,
+     "most": 0.097
+    },
+    "bond": 0.1292,
+    "hands": {
+     "count": 80,
+     "wrong": 45
+    },
+    "doubles": {
+     "count": 0,
+     "wrong": 0
+    },
+    "threaded": 0
+   }
+  },
+  {
+   "name": "sucrose",
+   "atoms": 45,
+   "beads": 9,
+   "shapes": 10,
+   "off": {
+    "mean": 0.1121,
+    "most": 0.1314
+   },
+   "bond": 0.0035,
+   "hands": {
+    "count": 90,
+    "wrong": 41
+   },
+   "doubles": {
+    "count": 0,
+    "wrong": 0
+   },
+   "threaded": 0,
+   "asked": 10,
+   "retries": 0,
+   "seconds": 0.8,
+   "projected": {
+    "off": {
+     "mean": 0.1106,
+     "most": 0.1181
+    },
+    "bond": 0.1311,
+    "hands": {
+     "count": 90,
+     "wrong": 42
+    },
+    "doubles": {
+     "count": 0,
+     "wrong": 0
+    },
+    "threaded": 0
+   }
+  }
+ ],
+ "barback": [
+  {
+   "name": "cholesterol",
+   "atoms": 74,
+   "beads": 9,
+   "shapes": 10,
+   "off": {
+    "mean": 0.0695,
+    "most": 0.1068
+   },
+   "bond": 0.0088,
+   "hands": {
+    "count": 80,
+    "wrong": 0
+   },
+   "doubles": {
+    "count": 0,
+    "wrong": 0
+   },
+   "threaded": 0
+  },
+  {
+   "name": "ibuprofen",
+   "atoms": 33,
+   "beads": 6,
+   "shapes": 10,
+   "off": {
+    "mean": 0.0901,
+    "most": 0.1227
+   },
+   "bond": 0.0053,
+   "hands": {
+    "count": 10,
+    "wrong": 0
+   },
+   "doubles": {
+    "count": 20,
+    "wrong": 0
+   },
+   "threaded": 0
+  },
+  {
+   "name": "oleate",
+   "atoms": 57,
+   "beads": 5,
+   "shapes": 10,
+   "off": {
+    "mean": 0.1135,
+    "most": 0.1532
+   },
+   "bond": 0.0022,
+   "hands": {
+    "count": 0,
+    "wrong": 0
+   },
+   "doubles": {
+    "count": 60,
+    "wrong": 0
+   },
+   "threaded": 0
+  },
+  {
+   "name": "peptide",
+   "atoms": 93,
+   "beads": 14,
+   "shapes": 10,
+   "off": {
+    "mean": 0.0992,
+    "most": 0.1167
+   },
+   "bond": 0.0112,
+   "hands": {
+    "count": 50,
+    "wrong": 0
+   },
+   "doubles": {
+    "count": 80,
+    "wrong": 0
+   },
+   "threaded": 0
+  },
+  {
+   "name": "polyhydroxybutyrate6",
+   "atoms": 83,
+   "beads": 13,
+   "shapes": 10,
+   "off": {
+    "mean": 0.0947,
+    "most": 0.1184
+   },
+   "bond": 0.0119,
+   "hands": {
+    "count": 60,
+    "wrong": 0
+   },
+   "doubles": {
+    "count": 140,
+    "wrong": 0
+   },
+   "threaded": 0
+  },
+  {
+   "name": "polypropylene24",
+   "atoms": 227,
+   "beads": 24,
+   "shapes": 10,
+   "off": {
+    "mean": 0.1137,
+    "most": 0.1326
+   },
+   "bond": 0.0111,
+   "hands": {
+    "count": 240,
+    "wrong": 0
+   },
+   "doubles": {
+    "count": 0,
+    "wrong": 0
+   },
+   "threaded": 0
+  },
+  {
+   "name": "polystyrene8",
+   "atoms": 136,
+   "beads": 29,
+   "shapes": 10,
+   "off": {
+    "mean": 0.0191,
+    "most": 0.0415
+   },
+   "bond": 0.0145,
+   "hands": {
+    "count": 80,
+    "wrong": 0
+   },
+   "doubles": {
+    "count": 0,
+    "wrong": 0
+   },
+   "threaded": 0
+  },
+  {
+   "name": "sucrose",
+   "atoms": 45,
+   "beads": 9,
+   "shapes": 10,
+   "off": {
+    "mean": 0.096,
+    "most": 0.1283
+   },
+   "bond": 0.0135,
+   "hands": {
+    "count": 90,
+    "wrong": 0
+   },
+   "doubles": {
+    "count": 0,
+    "wrong": 0
+   },
+   "threaded": 0
+  }
+ ]
+}

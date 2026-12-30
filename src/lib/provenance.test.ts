@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bondedOf, checksOf, gather, OTHER_DATA, versus, type Shipped } from "./provenance";
+import { backVersus, bondedOf, checksOf, gather, OTHER_DATA, versus, type BackRow, type Shipped } from "./provenance";
 
 /** A library of three molecules from two sources, with made-up test results. */
 function small(): Shipped {
@@ -190,6 +190,7 @@ describe("checksOf", () => {
       logp: { molecules: 27, estimate: 2.03, simulations: 2.47 },
       speed: { machine: "a laptop", rows: [{ molecule: "ibuprofen (15)", ms: 38.4 }] },
       bonded: null,
+      backward: null,
     });
   });
 
@@ -230,5 +231,34 @@ describe("the data that is in no model", () => {
       expect(d.use.length).toBeGreaterThan(40);
       expect(d.url).toMatch(/^https:\/\/github\.com\//);
     }
+  });
+});
+
+describe("backVersus", () => {
+  const line = (name: string, off: number, bond: number, hands: [number, number], doubles: [number, number], threaded = 0): BackRow => ({ name, off: { mean: off }, bond, hands: { count: hands[0], wrong: hands[1] }, doubles: { count: doubles[0], wrong: doubles[1] }, threaded });
+  const file = (): NonNullable<Shipped["backward"]> => ({
+    tool: "Backward",
+    version: "abc of 2023-09-27",
+    tries: 3,
+    forcefield: "a force field",
+    runs: { asked: 20, came: 19 },
+    molecules: [line("ibuprofen", 0.092, 0.003, [10, 2], [20, 20]), line("sucrose", 0.112, 0.004, [81, 40], [0, 0], 1)],
+    barback: [line("ibuprofen", 0.09, 0.005, [10, 0], [20, 0]), line("sucrose", 0.096, 0.013, [90, 0], [0, 0])],
+  });
+
+  it("adds up both sides over the molecules, with the mean distance from the answer and the largest bond error in nm", () => {
+    const made = backVersus(file());
+    expect(made.theirs).toEqual({ centres: 91, flipped: 42, doubles: 20, turned: 20, threaded: 1, off: 0.102, bond: 0.004 });
+    expect(made.ours).toEqual({ centres: 100, flipped: 0, doubles: 20, turned: 0, threaded: 0, off: 0.093, bond: 0.013 });
+    expect(made).toMatchObject({ tool: "Backward", molecules: 2, asked: 20, came: 19, tries: 3, forcefield: "a force field" });
+    expect(made.url).toMatch(/^https:\/\/github\.com\//);
+  });
+
+  it("reaches the checks only when the file is there, and refuses sides that do not cover the same molecules", () => {
+    const { sasa, backmap, measured, timing } = small();
+    expect(checksOf(sasa, backmap, measured, timing, undefined, file()).backward?.came).toBe(19);
+    expect(() => backVersus({ ...file(), barback: file().barback.slice(1) })).toThrow(/Backward on "ibuprofen, sucrose" and Barback on "sucrose"/);
+    expect(() => backVersus({ ...file(), molecules: [], barback: [] })).toThrow(/holds no molecule/);
+    expect(() => backVersus({ ...file(), runs: { asked: 20, came: 21 } })).toThrow(/21 of 20 runs/);
   });
 });

@@ -3,7 +3,7 @@ import { ArrowRight, Check, Copy } from "lucide-react";
 import { useState } from "react";
 import { DropZone, NameBox } from "./DropZone";
 import { Preview } from "./Preview";
-import { Benchmark, Features, PROOF } from "./Standing";
+import { BackBenchmark, Benchmark, Features, PROOF } from "./Standing";
 import { cx, FOCUS } from "./ui";
 
 export interface ExampleFile {
@@ -218,7 +218,7 @@ export function Landing({
       </section>
 
       {/* 3. Open Editorial Workflow Strip */}
-      <section aria-label="How Barback works" className="border-b border-line py-12">
+      <section aria-label="How Barback works" className="glide border-b border-line py-12">
         <div className="grid gap-8 md:grid-cols-3 md:gap-10">
           {WORKFLOW.map((item) => (
             <div key={item.tag}>
@@ -231,7 +231,7 @@ export function Landing({
       </section>
 
       {/* 4. Benchmark & Dark Studio CLI Split */}
-      <section aria-labelledby="benchmark-heading" className="border-b border-line py-12">
+      <section aria-labelledby="benchmark-heading" className="glide border-b border-line py-12">
         <div className="mb-6 flex flex-wrap items-baseline justify-between gap-3">
           <h2 id="benchmark-heading" className="font-display text-[40px] font-normal leading-tight tracking-[-0.015em] text-ink sm:text-[48px]">
             Measured, <em className="italic">and scriptable</em>
@@ -245,10 +245,13 @@ export function Landing({
           <Benchmark compact />
           <CliCard />
         </div>
+        <div className="mt-5">
+          <BackBenchmark />
+        </div>
       </section>
 
       {/* 5. Open Editorial Comparison Matrix */}
-      <section aria-label="Tool comparison" className="py-12">
+      <section aria-label="Tool comparison" className="glide py-12">
         <Features />
       </section>
     </div>

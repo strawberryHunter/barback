@@ -74,6 +74,35 @@ export interface UnseenRow {
   ours: number;
 }
 
+/** One side of the comparison on the way back, over the test molecules: what came out wrong, and lengths in nm. */
+export interface BackSide {
+  centres: number;
+  flipped: number;
+  doubles: number;
+  turned: number;
+  threaded: number;
+  /** How far the heavy atoms are from the answer, root mean square per shape, mean over the molecules, nm. */
+  off: number;
+  /** The largest error of a bond length, nm. */
+  bond: number;
+}
+
+/** Another tool that puts atoms back on beads and Barback, given the same beads, from validation/backward.json. */
+export interface BackVersus {
+  tool: string;
+  url: string;
+  version: string;
+  molecules: number;
+  /** Runs asked of the other tool, runs that gave atoms, and how often a run was tried at most. */
+  asked: number;
+  came: number;
+  tries: number;
+  /** The force field of the other tool's relaxation. */
+  forcefield: string;
+  theirs: BackSide;
+  ours: BackSide;
+}
+
 /** What was checked against GROMACS, against the atoms that went in and against experiment. */
 export interface Checks {
   /** Surface area against gmx sasa on the same atoms, difference in %. */
@@ -86,6 +115,8 @@ export interface Checks {
   speed: { machine: string; rows: { molecule: string; ms: number }[] };
   /** Bond lengths (nm) and angles (degrees) of a coarse-grained run against the atomistic run of the same molecule: how far off, with the topology as written and with the measured one. Null until it was run. */
   bonded: BondedCheck | null;
+  /** Another tool for the way back on the same beads of the same test molecules; null until that was run. */
+  backward: BackVersus | null;
 }
 
 /** How far a coarse-grained run is from the atomistic one, as means over the molecules: lengths in nm, angles and their spread in degrees. */
@@ -128,6 +159,16 @@ export interface Source {
   cite: string;
 }
 
+/** A test molecule of validation/backward.json as one tool put its atoms back. */
+export interface BackRow {
+  name: string;
+  off: { mean: number };
+  bond: number;
+  hands: { count: number; wrong: number };
+  doubles: { count: number; wrong: number };
+  threaded: number;
+}
+
 export interface Shipped {
   /** src/data/library.json; a bead is its type, its atoms and sometimes a note. A bead without atoms is a site placed from other beads. */
   library: { sources: Record<string, Source>; molecules: { src: string; beads: [string, number[], unknown?][] }[] };
@@ -150,6 +191,8 @@ export interface Shipped {
   timing: { machine: string; rows: { molecule: string; medianMs: number }[] };
   /** The molecules of validation/bonded.json, where it exists. */
   bonded?: BondedRun[];
+  /** validation/backward.json, where it exists: the other tool's atoms and Barback's own, a line per test molecule. */
+  backward?: { tool: string; version: string; tries: number; forcefield: string; runs: { asked: number; came: number }; molecules: BackRow[]; barback: BackRow[] };
   /** The size of each shipped file in kB. */
   kB: Record<"library" | "typenet" | "weights" | "logp", number>;
 }
@@ -285,8 +328,29 @@ export function bondedOf(runs: BondedRun[]): BondedCheck {
   return { molecules: runs.map((r) => r.molecule), plain: mean(PLAIN), measured: mean(MEASURED) };
 }
 
-/** What was checked outside the published models, from validation/{sasa,backmap,logp,timing,bonded}.json. */
-export function checksOf(sasa: Shipped["sasa"], backmap: Shipped["backmap"], measured: Shipped["measured"], timing: Shipped["timing"], bonded?: Shipped["bonded"]): Checks {
+const BACKWARD_URL = "https://github.com/Tsjerk/Backward";
+
+/** Backward and Barback on the same beads, from validation/backward.json. Throws when the two do not cover the same molecules. */
+export function backVersus(file: NonNullable<Shipped["backward"]>): BackVersus {
+  if (file.molecules.length === 0) throw new Error(`the comparison with ${file.tool} on the way back holds no molecule`);
+  const theirs = file.molecules.map((m) => m.name).join(", ");
+  const ours = file.barback.map((m) => m.name).join(", ");
+  if (theirs !== ours) throw new Error(`the comparison with ${file.tool} on the way back has ${file.tool} on "${theirs}" and Barback on "${ours}"`);
+  if (file.runs.came > file.runs.asked || file.runs.came <= 0) throw new Error(`${file.tool} is said to have given atoms in ${file.runs.came} of ${file.runs.asked} runs`);
+  const side = (rows: BackRow[]): BackSide => ({
+    centres: rows.reduce((t, m) => t + m.hands.count, 0),
+    flipped: rows.reduce((t, m) => t + m.hands.wrong, 0),
+    doubles: rows.reduce((t, m) => t + m.doubles.count, 0),
+    turned: rows.reduce((t, m) => t + m.doubles.wrong, 0),
+    threaded: rows.reduce((t, m) => t + m.threaded, 0),
+    off: Number((rows.reduce((t, m) => t + m.off.mean, 0) / rows.length).toFixed(4)),
+    bond: Math.max(...rows.map((m) => m.bond)),
+  });
+  return { tool: file.tool, url: BACKWARD_URL, version: file.version, molecules: file.molecules.length, asked: file.runs.asked, came: file.runs.came, tries: file.tries, forcefield: file.forcefield, theirs: side(file.molecules), ours: side(file.barback) };
+}
+
+/** What was checked outside the published models, from validation/{sasa,backmap,logp,timing,bonded,backward}.json. */
+export function checksOf(sasa: Shipped["sasa"], backmap: Shipped["backmap"], measured: Shipped["measured"], timing: Shipped["timing"], bonded?: Shipped["bonded"], backward?: Shipped["backward"]): Checks {
   // the page draws surfaces with 960 points per sphere, on atoms
   const atoms = sasa["aa 960 points"];
   if (!atoms) throw new Error('the surface check has no "aa 960 points"');
@@ -300,6 +364,7 @@ export function checksOf(sasa: Shipped["sasa"], backmap: Shipped["backmap"], mea
     logp: { molecules: measured.experiment.molecules, estimate: measured.experiment.rmse, simulations: measured.simulationsAgainstExperiment.rmse },
     speed: { machine: timing.machine, rows: timing.rows.map((r) => ({ molecule: r.molecule, ms: r.medianMs })) },
     bonded: bonded ? bondedOf(bonded) : null,
+    backward: backward ? backVersus(backward) : null,
   };
 }
 
@@ -410,6 +475,6 @@ export function gather(shipped: Shipped): Provenance {
       other: folds.external ? asked(external, "same mapping, % of molecules", "external") : null,
     },
     against: versus(shipped.automartini),
-    checks: checksOf(shipped.sasa, shipped.backmap, shipped.measured, shipped.timing, shipped.bonded),
+    checks: checksOf(shipped.sasa, shipped.backmap, shipped.measured, shipped.timing, shipped.bonded, shipped.backward),
   };
 }
