@@ -3,16 +3,7 @@ import { ChevronLeft, ChevronRight, Droplets, Minus, Plus, RotateCcw } from "luc
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Scene } from "../lib/backmap/job";
 import { FAMILY, familyColour } from "../lib/colours";
-import {
-  createWebGLRenderer,
-  hexToRgb,
-  MAX_OCCLUDERS,
-  projectParams,
-  studioBeadColor,
-  studioElementColor,
-  type RenderFrameData,
-  type WebGL2MolecularRenderer,
-} from "../lib/render3d";
+import { fitZoom, createWebGLRenderer, hexToRgb, MAX_OCCLUDERS, projectParams, studioBeadColor, studioElementColor, type RenderFrameData, type WebGL2MolecularRenderer } from "../lib/render3d";
 import { atomRadius, beadRadius, blend, bondsAmong, boxFits, ease, elementColour, moleculeColour, moleculesOf, shown, span, turned } from "../lib/scene3d";
 import { cx, FOCUS, IconButton } from "./ui";
 
@@ -518,11 +509,18 @@ export function SceneView({
   const hasAtoms = scene.atoms !== null;
   const beadCount = scene.beads.positions.length / 3;
   const isSingle = alone !== null || (!hasWater && molecules.length === 1);
-  const defaultView = useMemo<View>(
-    () => (compact ? { yaw: 0.18, pitch: 0.22, zoom: 1.32 } : { yaw: START.yaw, pitch: START.pitch, zoom: isSingle ? 1.18 : 1 }),
-    [compact, isSingle],
-  );
+  const defaultView = useMemo<View>(() => {
+    const wanted = compact ? { yaw: 0.18, pitch: 0.22, zoom: 1.32 } : { yaw: START.yaw, pitch: START.pitch, zoom: isSingle ? 1.18 : 1 };
+    return { ...wanted, zoom: fitZoom(wanted.zoom, size.width, size.height) };
+  }, [compact, isSingle, size.width, size.height]);
   const [view, setView] = useState<View>(defaultView);
+  // a view that nobody has turned yet follows the stage when its size changes, so that a narrow stage does not cut the system
+  const untouched = useRef(defaultView);
+  useEffect(() => {
+    const before = untouched.current;
+    untouched.current = defaultView;
+    setView((v) => (v === before ? defaultView : v));
+  }, [defaultView]);
 
   // another system starts from the whole of it
   useEffect(() => setAlone(null), [beadCount, molecules.length]);

@@ -488,7 +488,7 @@ export default function App() {
               <Wordmark className="text-[22px]" />
             </button>
             <span className="hidden h-4 w-px bg-line sm:inline" aria-hidden="true" />
-            <span className="hidden font-mono text-[13px] text-muted sm:inline">v{__APP_VERSION__}</span>
+            <span className="hidden font-mono text-[16px] text-muted sm:inline">v{__APP_VERSION__}</span>
           </div>
 
           <nav aria-label="Primary navigation" className="hidden items-center gap-1 md:flex">
@@ -499,7 +499,7 @@ export default function App() {
                 aria-current={item.active ? "page" : undefined}
                 onClick={item.onClick}
                 className={cx(
-                  "whitespace-nowrap rounded-lg px-3 py-1.5 text-[14.5px] transition-colors",
+                  "whitespace-nowrap rounded-lg px-3 py-1.5 text-[17px] transition-colors",
                   FOCUS,
                   item.active ? "bg-side font-medium text-ink shadow-[inset_0_0_0_1px_rgb(var(--line)/0.85)]" : "font-normal text-muted hover:bg-side/60 hover:text-ink",
                 )}
@@ -515,12 +515,12 @@ export default function App() {
               type="button"
               onClick={() => setPickerOpen(true)}
               aria-label="Search published models"
-              className={cx("inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-paper px-3 text-[14px] text-muted transition-colors hover:bg-raised hover:text-ink", FOCUS)}
+              className={cx("inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-paper px-3 text-[17px] text-muted transition-colors hover:bg-raised hover:text-ink", FOCUS)}
             >
               <Search className="size-3.5" />
               <span className="hidden lg:inline">Models</span>
-              {catalogue.models.length > 0 && <span className="nums hidden font-mono text-[13px] text-ink/70 lg:inline">{catalogue.models.length}</span>}
-              <kbd className="hidden rounded border border-line bg-side px-1.5 py-0.5 font-mono text-[11.5px] text-muted sm:inline">⌘K</kbd>
+              {catalogue.models.length > 0 && <span className="nums hidden font-mono text-[16px] text-ink/70 lg:inline">{catalogue.models.length}</span>}
+              <kbd className="hidden rounded border border-line bg-side px-1.5 py-0.5 font-mono text-[16px] text-muted sm:inline">⌘K</kbd>
             </button>
             <IconButton label={`Theme: ${mode}`} onClick={() => setMode(NEXT_THEME[mode])} className="size-9 rounded-lg border border-transparent hover:border-line">
               <ThemeIcon className="size-[17px]" />
@@ -539,7 +539,7 @@ export default function App() {
               aria-current={item.active ? "page" : undefined}
               onClick={item.onClick}
               className={cx(
-                "flex-1 whitespace-nowrap border-b-2 px-1 py-2.5 text-center text-[14px] transition-colors",
+                "flex-1 whitespace-nowrap border-b-2 px-1 py-2.5 text-center text-[17px] transition-colors",
                 FOCUS,
                 item.active ? "border-ink font-medium text-ink" : "border-transparent text-muted hover:text-ink",
               )}
@@ -883,7 +883,7 @@ export default function App() {
       </div>
 
       <footer className="border-t border-line/90 bg-paper/90">
-        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-3 px-5 py-6 text-[14px] text-muted">
+        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-3 px-5 py-6 text-[17px] text-muted">
           <span>Runs locally in your browser. Only PubChem lookups leave this machine.</span>
           <div className="flex flex-wrap items-center gap-4">
             <button
@@ -905,7 +905,7 @@ export default function App() {
             <a href="https://github.com/strawberryHunter/barback" target="_blank" rel="noreferrer" className={cx("hover:text-ink", FOCUS)}>
               Star on GitHub
             </a>
-            <span className="font-mono text-[13px]">MIT</span>
+            <span className="font-mono text-[16px]">MIT</span>
           </div>
         </div>
       </footer>

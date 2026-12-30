@@ -144,8 +144,8 @@ function DuelBar({ name, value, mark, mine, text, of, lowerBetter = false }: { n
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
-        <span className={cx("text-[14px]", mine ? "font-semibold text-ink" : "text-muted")}>{name}</span>
-        <span className={cx("nums leading-none", mine ? "font-display text-[36px] tracking-[-0.02em] text-ink" : "font-mono text-[15px] text-muted")}>{text ?? pct(value)}</span>
+        <span className={cx("text-[17px]", mine ? "font-semibold text-ink" : "text-muted")}>{name}</span>
+        <span className={cx("nums leading-none", mine ? "font-display text-[36px] tracking-[-0.02em] text-ink" : "font-mono text-[18px] text-muted")}>{text ?? pct(value)}</span>
       </div>
       <div className="relative mt-2 h-2 overflow-hidden rounded-full bg-raised/90">
         <div
@@ -161,13 +161,13 @@ function DuelBar({ name, value, mark, mine, text, of, lowerBetter = false }: { n
 function Duel({ measure, tool, ours, theirs, mark }: { measure: string; tool: string; ours: number; theirs: number; mark?: number }) {
   return (
     <figure className="flex flex-col justify-between rounded-xl border border-line/85 bg-side/45 p-4">
-      <figcaption className="text-[14.5px] font-semibold leading-snug text-ink">{measure}</figcaption>
+      <figcaption className="text-[17px] font-semibold leading-snug text-ink">{measure}</figcaption>
       <div className="mt-3 space-y-2.5">
         <DuelBar name="Barback" value={ours} mark={mark} mine />
         <DuelBar name={tool} value={theirs} mine={false} />
       </div>
       {mark !== undefined && (
-        <p className="mt-2.5 text-[13.5px] leading-snug text-muted">
+        <p className="mt-2.5 text-[17px] leading-snug text-muted">
           Line: similar molecules left out, <span className="nums font-mono">{pct(mark)}</span>.
         </p>
       )}
@@ -190,14 +190,14 @@ export function Benchmark({ compact = false }: { compact?: boolean } = {}) {
     <section aria-label={`Benchmark against ${against.tool}`} className="card flex h-full flex-col justify-between gap-6 rounded-2xl border border-line bg-paper p-6 sm:p-7">
       <div className={cx("grid gap-6", compact ? "grid-cols-1" : "lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_minmax(0,1fr)] lg:items-stretch")}>
         <div>
-          <p className="font-mono text-[11.5px] uppercase tracking-[0.08em] text-muted">Forward · AA → CG</p>
+          <p className="font-mono text-[16px] uppercase tracking-[0.08em] text-muted">Forward · AA → CG</p>
           <h3 className="mt-1.5 font-display text-[28px] font-normal leading-tight text-ink">
             Barback vs{" "}
             <a href={against.url} target="_blank" rel="noreferrer" className={cx(LINK, "whitespace-nowrap")}>
               {against.tool}
             </a>
           </h3>
-          <p className="mt-2 text-[15px] leading-relaxed text-muted">
+          <p className="mt-2 text-[18px] leading-relaxed text-muted">
             {unseen ? (
               <>
                 <span className="nums font-mono font-medium text-ink">{unseen.answered.molecules}</span> published models Barback never saw. Agreement with them, not simulation quality.
@@ -209,7 +209,7 @@ export function Benchmark({ compact = false }: { compact?: boolean } = {}) {
             )}
           </p>
           {!compact && (
-            <p className="mt-2 font-mono text-[13px] text-muted">
+            <p className="mt-2 font-mono text-[16px] text-muted">
               <span className="nums text-ink">{modelTotal.toLocaleString("en-US")}</span> models · <span className="nums text-ink">{ACCOUNT.checks.sasa.median.toFixed(2)}&nbsp;%</span> vs gmx sasa
             </p>
           )}
@@ -217,7 +217,7 @@ export function Benchmark({ compact = false }: { compact?: boolean } = {}) {
         {compact ? <div className="grid gap-4 sm:grid-cols-2">{bars}</div> : bars}
       </div>
       {compact && unseen && (
-        <p className="border-t border-line/85 pt-4 text-[13.5px] leading-relaxed text-muted">
+        <p className="border-t border-line/85 pt-4 text-[17px] leading-relaxed text-muted">
           Counted where {against.tool} gave a model: <span className="nums font-mono text-ink">{unseen.answered.molecules}</span> of <span className="nums font-mono text-ink">{unseen.all.molecules}</span> molecules. Longer bar is better.
         </p>
       )}
@@ -310,14 +310,14 @@ export function BackBenchmark() {
     <section aria-label={`Benchmark against ${versus.tool}`} className="card flex flex-col gap-5 rounded-2xl border border-line bg-paper p-6 sm:p-7">
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,17rem)_repeat(3,minmax(0,1fr))] lg:items-stretch">
         <div>
-          <p className="font-mono text-[11.5px] uppercase tracking-[0.08em] text-muted">Backmap · CG → AA</p>
+          <p className="font-mono text-[16px] uppercase tracking-[0.08em] text-muted">Backmap · CG → AA</p>
           <h3 className="mt-1.5 font-display text-[28px] font-normal leading-tight text-ink">
             Barback vs{" "}
             <a href={versus.url} target="_blank" rel="noreferrer" className={cx(LINK, "whitespace-nowrap")}>
               {versus.tool}
             </a>
           </h3>
-          <p className="mt-2 text-[15px] leading-relaxed text-muted">
+          <p className="mt-2 text-[18px] leading-relaxed text-muted">
             Beads back to atoms: <span className="nums font-mono font-medium text-ink">{versus.molecules}</span> test molecules, <span className="nums font-mono font-medium text-ink">{versus.asked / versus.molecules}</span> shapes each, the same beads in.
           </p>
         </div>
@@ -327,9 +327,9 @@ export function BackBenchmark() {
             <figure key={pair.measure} className="flex flex-col justify-between rounded-xl border border-line/85 bg-side/45 p-4">
               <div>
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <figcaption className="text-[14.5px] font-semibold leading-snug text-ink">{pair.measure}</figcaption>
+                  <figcaption className="text-[17px] font-semibold leading-snug text-ink">{pair.measure}</figcaption>
                   {lowerBetter && (
-                    <span className="shrink-0 rounded-full bg-emerald-500/10 px-2 py-0.5 font-mono text-[11.5px] font-medium text-emerald-700 dark:text-emerald-300">
+                    <span className="shrink-0 rounded-full bg-emerald-500/10 px-2 py-0.5 font-mono text-[16px] font-medium text-emerald-700 dark:text-emerald-300">
                       Lower is better
                     </span>
                   )}
@@ -339,12 +339,12 @@ export function BackBenchmark() {
                   <DuelBar name={versus.tool} value={pair.theirs} of={pair.of} text={pair.theirsText} mine={false} />
                 </div>
               </div>
-              <p className="mt-2.5 text-[13.5px] leading-snug text-muted">{pair.note}</p>
+              <p className="mt-2.5 text-[17px] leading-snug text-muted">{pair.note}</p>
             </figure>
           );
         })}
       </div>
-      <p className="border-t border-line/85 pt-4 text-[14px] leading-relaxed text-muted">
+      <p className="border-t border-line/85 pt-4 text-[17px] leading-relaxed text-muted">
         {versus.tool} got a map written by one rule in the style of its own maps, without the hand-written lines on stereocentres and double bonds that its maps can carry: Barback reads those from the one structure it is given. <span className="nums font-mono text-ink">{versus.came}</span> of{" "}
         <span className="nums font-mono text-ink">{versus.asked}</span> {versus.tool} runs gave atoms within {versus.tries} tries. Its bond lengths are the closer ones, <span className="nums font-mono text-ink">{versus.theirs.bond.toFixed(3)}</span> nm at worst against{" "}
         <span className="nums font-mono text-ink">{versus.ours.bond.toFixed(3)}</span> nm, because it ends with a force-field relaxation ({versus.forcefield.split(" (")[0]} here).
@@ -384,20 +384,20 @@ export function Features() {
         <h3 className="font-display text-[38px] font-normal leading-tight tracking-[-0.015em] text-ink sm:text-[46px]">
           Beside <em className="italic">the other tools</em>
         </h3>
-        <p className="text-[14.5px] text-muted">
+        <p className="text-[17px] text-muted">
           A tick says the tool does it, not how well. Read from each tool's public version and README.
         </p>
       </div>
       {/* relative: the words for screen readers in the cells are placed out of the flow, and must stay inside this scroller */}
       <div className="card relative overflow-x-auto rounded-2xl border border-line bg-paper">
-        <table className="w-full min-w-[62rem] border-collapse text-[15px]">
+        <table className="w-full min-w-[62rem] border-collapse text-[18px]">
           <thead>
             <tr className="border-b border-line bg-side/45">
-              <th scope="col" className="px-5 py-3.5 text-left text-[13.5px] font-medium text-muted">
+              <th scope="col" className="px-5 py-3.5 text-left text-[17px] font-medium text-muted">
                 What it does
               </th>
               {TOOLS.map((tool, k) => (
-                <th key={tool.name} scope="col" className={cx("w-[8.75rem] whitespace-nowrap px-4 py-3.5 text-center text-[13.5px]", k === 0 ? "bg-accent/[0.06] font-semibold text-ink" : "font-medium text-muted")}>
+                <th key={tool.name} scope="col" className={cx("w-[8.75rem] whitespace-nowrap px-4 py-3.5 text-center text-[17px]", k === 0 ? "bg-accent/[0.06] font-semibold text-ink" : "font-medium text-muted")}>
                   {tool.url ? (
                     <a href={tool.url} target="_blank" rel="noreferrer" className={cx("text-muted hover:text-ink hover:underline hover:underline-offset-2", FOCUS)}>
                       {tool.name}
@@ -436,7 +436,7 @@ export function Features() {
           </tbody>
         </table>
       </div>
-      <p className="mt-3.5 text-[14px] leading-relaxed text-muted">
+      <p className="mt-3.5 text-[17px] leading-relaxed text-muted">
         On the way back, Backward needs a map written for each molecule and CG2AT2 a fragment entry for each residue; cg2all is for proteins, and has a demo page that runs on a server.
       </p>
     </section>

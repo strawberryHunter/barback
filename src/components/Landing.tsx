@@ -44,7 +44,7 @@ function CliCard() {
       <div>
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="font-mono text-[11.5px] uppercase tracking-[0.08em] text-sky-400/90">CLI · MCP</p>
+            <p className="font-mono text-[16px] uppercase tracking-[0.08em] text-sky-400/90">CLI · MCP</p>
             <h3 className="mt-1.5 font-display text-[28px] font-normal leading-tight text-white">
               On the <em className="italic">command line</em>
             </h3>
@@ -54,7 +54,7 @@ function CliCard() {
             onClick={() => void copy()}
             aria-label="Copy commands"
             className={cx(
-              "inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.06] px-2.5 text-[13px] font-medium text-white/75 transition-colors hover:bg-white/15 hover:text-white",
+              "inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.06] px-2.5 text-[16px] font-medium text-white/75 transition-colors hover:bg-white/15 hover:text-white",
               FOCUS,
             )}
           >
@@ -72,11 +72,11 @@ function CliCard() {
           </button>
         </div>
 
-        <p className="mt-2.5 text-[15px] leading-relaxed text-white/60">
+        <p className="mt-2.5 text-[18px] leading-relaxed text-white/60">
           The same mapping and the same checks in a batch script, or over MCP for an AI assistant.
         </p>
 
-        <pre className="mt-5 overflow-x-auto rounded-xl border border-white/[0.08] bg-black/45 p-4 font-mono text-[13.5px] leading-[1.8]">
+        <pre className="mt-5 overflow-x-auto rounded-xl border border-white/[0.08] bg-black/45 p-4 font-mono text-[17px] leading-[1.8]">
           <code>
             <span className="text-white/45">{"# Atoms to Martini 3\n"}</span>
             <span className="text-sky-400">{"barback cg"}</span>
@@ -88,7 +88,7 @@ function CliCard() {
         </pre>
       </div>
 
-      <p className="mt-5 border-t border-white/10 pt-3.5 font-mono text-[13px] text-white/50">
+      <p className="mt-5 border-t border-white/10 pt-3.5 font-mono text-[16px] text-white/50">
         --json, exit codes 0 / 1 / 2, 6 MCP tools
       </p>
     </section>
@@ -153,9 +153,11 @@ export function Landing({
       <section className="pb-14 pt-10 sm:pb-16 sm:pt-14">
         <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,5.3fr)_minmax(0,6.7fr)] lg:gap-12">
           <div className="min-w-0">
-            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-line/90 bg-paper/85 px-3 py-1 text-[12px] font-medium tracking-[0.04em] text-muted backdrop-blur-sm">
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-line/90 bg-paper/85 px-3 py-1 text-[16px] font-medium tracking-[0.04em] text-muted backdrop-blur-sm">
               <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
-              <span className="font-mono uppercase">Martini 3 · AA ⇄ CG · Browser &amp; CLI</span>
+              <span className="whitespace-nowrap font-mono uppercase">
+                Martini 3 · AA ⇄ CG<span className="hidden sm:inline"> · Browser &amp; CLI</span>
+              </span>
             </div>
             <h1 className="font-display text-[56px] font-normal leading-[0.94] tracking-[-0.028em] text-ink sm:text-[80px]">
               Martini 3, <em className="block italic">both ways.</em>
@@ -178,15 +180,15 @@ export function Landing({
             </div>
 
             {error && (
-              <p role="alert" className="mt-3 rounded-lg border border-warn/40 bg-warn/10 px-3.5 py-2 text-[14.5px] text-warn">
+              <p role="alert" className="mt-3 rounded-lg border border-warn/40 bg-warn/10 px-3.5 py-2 text-[17px] text-warn">
                 {error}
               </p>
             )}
 
-            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[14px] text-muted">
+            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[17px] text-muted">
               <button type="button" onClick={onBrowse} className={cx("inline-flex items-center gap-1.5 transition-colors hover:text-ink", FOCUS)}>
                 <span>Browse {modelCount ? `${modelCount} models` : "the models"}</span>
-                <kbd className="rounded border border-line bg-paper px-1.5 py-0.5 font-mono text-[11.5px] text-muted">⌘K</kbd>
+                <kbd className="rounded border border-line bg-paper px-1.5 py-0.5 font-mono text-[16px] text-muted">⌘K</kbd>
               </button>
               <button type="button" onClick={onBack} className={cx("inline-flex items-center gap-1 transition-colors hover:text-ink", FOCUS)}>
                 Backmap CG → AA <ArrowRight className="size-3" />
@@ -218,7 +220,7 @@ export function Landing({
         <dl className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-line/90">
           {PROOF.map((item, idx) => (
             <div key={item.label} className={cx("flex flex-col-reverse justify-end", idx > 0 && "lg:pl-7", idx < PROOF.length - 1 && "lg:pr-7")}>
-              <dt className="mt-2.5 text-[14.5px] leading-[1.5] text-muted">{item.label}</dt>
+              <dt className="mt-2.5 text-[17px] leading-[1.5] text-muted">{item.label}</dt>
               <dd className="nums font-display text-[48px] font-normal leading-none tracking-[-0.025em] text-ink sm:text-[56px]">{item.num}</dd>
             </div>
           ))}
@@ -231,11 +233,11 @@ export function Landing({
           {WORKFLOW.map((item, idx) => (
             <div key={item.tag}>
               <div className="flex items-center gap-2.5">
-                <span className="font-mono text-[12px] text-muted/75">{String(idx + 1).padStart(2, "0")}</span>
-                <span className="inline-block rounded-md border border-line bg-paper px-2 py-0.5 font-mono text-[12px] font-medium tracking-[0.02em] text-ink">{item.tag}</span>
+                <span className="font-mono text-[16px] text-muted/75">{String(idx + 1).padStart(2, "0")}</span>
+                <span className="inline-block rounded-md border border-line bg-paper px-2 py-0.5 font-mono text-[16px] font-medium tracking-[0.02em] text-ink">{item.tag}</span>
               </div>
               <h2 className="mt-4 font-display text-[30px] font-normal leading-[1.15] text-ink">{item.title}</h2>
-              <p className="mt-2.5 text-[15.5px] leading-[1.6] text-muted">{item.body}</p>
+              <p className="mt-2.5 text-[18px] leading-[1.6] text-muted">{item.body}</p>
             </div>
           ))}
         </div>
@@ -247,7 +249,7 @@ export function Landing({
           <h2 id="benchmark-heading" className="font-display text-[38px] font-normal leading-tight tracking-[-0.015em] text-ink sm:text-[46px]">
             Measured, <em className="italic">and scriptable</em>
           </h2>
-          <button type="button" onClick={onModels} className={cx("inline-flex items-center gap-1 text-[14.5px] font-medium text-accent hover:underline hover:underline-offset-2", FOCUS)}>
+          <button type="button" onClick={onModels} className={cx("inline-flex items-center gap-1 text-[17px] font-medium text-accent hover:underline hover:underline-offset-2", FOCUS)}>
             Full validation <ArrowRight className="size-3.5" />
           </button>
         </div>

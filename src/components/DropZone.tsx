@@ -51,10 +51,10 @@ export function DropZone({
             <Upload className="size-4" aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-semibold tracking-[-0.01em] text-ink">{says}</span>
-            <span className="mt-0.5 block font-mono text-[13px] text-muted">{hint}</span>
+            <span className="block text-[18px] font-semibold tracking-[-0.01em] text-ink">{says}</span>
+            <span className="mt-0.5 block font-mono text-[16px] text-muted">{hint}</span>
           </span>
-          <span className="hidden h-9 shrink-0 items-center rounded-lg bg-ink px-3.5 text-[13.5px] font-medium text-paper transition-opacity group-hover:opacity-90 sm:inline-flex">
+          <span className="hidden h-9 shrink-0 items-center rounded-lg bg-ink px-3.5 text-[17px] font-medium text-paper transition-opacity group-hover:opacity-90 sm:inline-flex">
             Browse
           </span>
         </span>
@@ -108,13 +108,13 @@ export function NameBox({ size, busy, onLookup, seed }: { size: "large" | "side"
           autoCapitalize="off"
           autoCorrect="off"
           autoComplete="off"
-          className="h-9 min-w-0 flex-1 bg-transparent px-1 font-mono text-[14.5px] text-ink placeholder:font-sans placeholder:text-muted focus:outline-none"
+          className="h-9 min-w-0 flex-1 bg-transparent px-1 font-mono text-[17px] text-ink placeholder:font-sans placeholder:text-muted focus:outline-none"
         />
         <button
           type="submit"
           disabled={busy || !typed.trim()}
           className={cx(
-            "inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-ink px-3 text-[13.5px] font-medium text-paper transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:bg-raised disabled:text-muted disabled:opacity-100",
+            "inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-ink px-3 text-[17px] font-medium text-paper transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:bg-raised disabled:text-muted disabled:opacity-100",
             FOCUS,
           )}
         >

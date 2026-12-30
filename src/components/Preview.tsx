@@ -87,7 +87,7 @@ export function Preview({
                     aria-selected={active}
                     onClick={() => onSelectFile(ex.file)}
                     className={cx(
-                      "shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-[13px] transition-colors",
+                      "shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-[16px] transition-colors",
                       FOCUS,
                       active ? "bg-white/[0.15] font-medium text-white" : "text-white/55 hover:text-white",
                     )}
@@ -98,10 +98,10 @@ export function Preview({
               })}
             </div>
           ) : (
-            <span className="truncate text-[14px] font-semibold text-white">{name}</span>
+            <span className="truncate text-[17px] font-semibold text-white">{name}</span>
           )}
           {molecule && (
-            <span className="nums hidden shrink-0 font-mono text-[12.5px] text-white/40 xl:inline">
+            <span className="nums hidden shrink-0 font-mono text-[16px] text-white/40 xl:inline">
               {molecule.chem.atoms.length}→{molecule.beads.length}b
             </span>
           )}
@@ -114,7 +114,7 @@ export function Preview({
                 type="button"
                 aria-pressed={mode === "3d"}
                 onClick={() => setMode("3d")}
-                className={cx("rounded px-2 py-0.5 text-[13px] font-medium transition-colors", FOCUS, mode === "3d" ? "bg-white/[0.16] text-white" : "text-white/55 hover:text-white")}
+                className={cx("rounded px-2 py-0.5 text-[16px] font-medium transition-colors", FOCUS, mode === "3d" ? "bg-white/[0.16] text-white" : "text-white/55 hover:text-white")}
               >
                 3D
               </button>
@@ -122,7 +122,7 @@ export function Preview({
                 type="button"
                 aria-pressed={mode === "2d"}
                 onClick={() => setMode("2d")}
-                className={cx("rounded px-2 py-0.5 text-[13px] font-medium transition-colors", FOCUS, mode === "2d" ? "bg-white/[0.16] text-white" : "text-white/55 hover:text-white")}
+                className={cx("rounded px-2 py-0.5 text-[16px] font-medium transition-colors", FOCUS, mode === "2d" ? "bg-white/[0.16] text-white" : "text-white/55 hover:text-white")}
               >
                 2D
               </button>
@@ -132,7 +132,7 @@ export function Preview({
             type="button"
             disabled={busy}
             onClick={onOpen}
-            className={cx("inline-flex shrink-0 items-center gap-1 rounded px-1 py-1 text-[13.5px] font-medium text-sky-400 transition-colors hover:text-sky-300 disabled:opacity-40", FOCUS)}
+            className={cx("inline-flex shrink-0 items-center gap-1 rounded px-1 py-1 text-[17px] font-medium text-sky-400 transition-colors hover:text-sky-300 disabled:opacity-40", FOCUS)}
           >
             Open <ArrowRight className="size-3" />
           </button>
@@ -162,7 +162,7 @@ export function Preview({
               </p>
             )}
           </div>
-          <figcaption className="truncate border-t border-white/[0.08] bg-[#0c1018] px-4 py-2 text-[13.5px] text-white/55">
+          <figcaption className="truncate border-t border-white/[0.08] bg-[#0c1018] px-4 py-2 text-[17px] text-white/55">
             {molecule && selected !== null ? (
               <span className="text-white">{typeLine(molecule.beads[selected].type)}</span>
             ) : molecule ? (

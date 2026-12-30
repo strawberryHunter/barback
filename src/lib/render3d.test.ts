@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { familyColour } from "./colours";
-import { hexToRgb, projectParams, studioBeadColor, studioElementColor } from "./render3d";
+import { fitZoom, hexToRgb, projectParams, studioBeadColor, studioElementColor } from "./render3d";
 import { elementColour, waterColour } from "./scene3d";
 
 describe("hexToRgb", () => {
@@ -58,5 +58,23 @@ describe("projectParams", () => {
     expect(p.fy).toBeCloseTo((2 * p.eye * p.unit) / 600, 6);
     expect(p.near).toBeGreaterThan(0);
     expect(p.far).toBeGreaterThan(p.eye);
+  });
+});
+
+describe("fitZoom", () => {
+  it("keeps the zoom that is wanted on a wide stage", () => {
+    expect(fitZoom(1.32, 680, 400)).toBe(1.32);
+    expect(fitZoom(1, 720, 420)).toBe(1);
+  });
+
+  it("draws back on a stage that is taller than wide, so that the reach of the system stays inside its width", () => {
+    const zoom = fitZoom(1.32, 350, 380);
+    expect(zoom).toBeLessThan(1);
+    const { unit } = projectParams(350, 380, 1.5, zoom);
+    expect(unit * 1.5).toBeLessThanOrEqual(350 / 2);
+  });
+
+  it("gives a number for a stage without a size yet", () => {
+    expect(Number.isFinite(fitZoom(1.32, 0, 0))).toBe(true);
   });
 });

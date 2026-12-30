@@ -78,6 +78,17 @@ export interface ProjectionParams {
 }
 
 /**
+ * The zoom a view starts with on a stage of this size: the one that is wanted, unless a system lying across the
+ * stage would then be cut at the sides, as on a phone where the stage is taller than wide. Sizes in pixels.
+ */
+export function fitZoom(wanted: number, width: number, height: number): number {
+  const safeW = Math.max(1, width);
+  const safeH = Math.max(1, height);
+  // projectParams draws the reach of the system as 0.46 of the shorter side times the zoom; 0.45 of the width leaves a margin
+  return Math.min(wanted, (0.45 * safeW) / (0.46 * Math.min(safeW, safeH)));
+}
+
+/**
  * Camera projection parameters matching SceneView's turned(yaw, pitch) projection:
  *   grow = eye / (eye - z)
  *   ndcX = fx * x / (eye - z),  ndcY = fy * y / (eye - z)
