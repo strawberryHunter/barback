@@ -3,12 +3,12 @@ import { previewLine, typeLine } from "./Preview";
 import { beadDelay } from "./Structure";
 
 describe("previewLine", () => {
-  it("names the molecule with its heavy atoms and its beads", () => {
-    expect(previewLine("Ibuprofen", { chem: { atoms: new Array(15) }, beads: new Array(6) })).toBe("Ibuprofen: 15 heavy atoms in 6 beads");
+  it("counts the heavy atoms of the molecule and its beads", () => {
+    expect(previewLine({ chem: { atoms: new Array(15) }, beads: new Array(6) })).toBe("15 heavy atoms in 6 beads");
   });
 
   it("says one atom and one bead in the singular", () => {
-    expect(previewLine("Water", { chem: { atoms: [0] }, beads: [0] })).toBe("Water: 1 heavy atom in 1 bead");
+    expect(previewLine({ chem: { atoms: [0] }, beads: [0] })).toBe("1 heavy atom in 1 bead");
   });
 });
 

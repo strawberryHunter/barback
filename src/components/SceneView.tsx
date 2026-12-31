@@ -1,9 +1,11 @@
 /** Beads and the atoms that came out of them, rendered with analytical WebGL2 ray-casting (Canvas2D fallback). Lengths are nm. */
 import { ChevronLeft, ChevronRight, Droplets, Minus, Plus, RotateCcw } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { boxCorners } from "../lib/backmap/box";
 import type { Scene } from "../lib/backmap/job";
 import { FAMILY, familyColour } from "../lib/colours";
+import { pour, POUR } from "../lib/menu";
+import { nicheView } from "../lib/niche";
 import { fitZoom, createWebGLRenderer, hexToRgb, MAX_OCCLUDERS, projectParams, studioBeadColor, studioElementColor, type RenderFrameData, type WebGL2MolecularRenderer } from "../lib/render3d";
 import { atomRadius, beadRadius, blend, bondsAmong, boxFits, ease, elementColour, moleculeColour, moleculesOf, shown, span, turned } from "../lib/scene3d";
 import { cx, FOCUS, IconButton } from "./ui";
@@ -11,6 +13,8 @@ import { cx, FOCUS, IconButton } from "./ui";
 /** Points the picture draws at most; beyond that one molecule in so many is shown, and the page says so. */
 const BUDGET = 60000;
 const START = { yaw: 0.6, pitch: 0.32, zoom: 1 };
+/** nm added to the reach of a molecule shown on its own */
+const SINGLE_PAD = 0.14;
 /** ms the atoms take to come out of their beads once they are placed */
 const REVEAL = 1500;
 /** radians/sec gentle hero rotation until the user interacts */
@@ -74,7 +78,7 @@ function buildFrameData(
   const m = turned(view.yaw, view.pitch);
   const [mx, my, mz] = picked.middle;
   const proj = projectParams(width, height, picked.reach, view.zoom);
-  const bg = hexToRgb(dark ? "#0f1217" : "#ffffff");
+  const bg = hexToRgb(dark ? "#071914" : "#ffffff");
 
   const nb = picked.beads.length;
   const na = atoms && e > 0.02 ? picked.atoms.length : 0;
@@ -483,6 +487,8 @@ export function SceneView({
   autoRotate = false,
   initialMix,
   stage = "auto",
+  behind,
+  bothWays = false,
 }: {
   scene: Scene;
   dark: boolean;
@@ -491,6 +497,10 @@ export function SceneView({
   autoRotate?: boolean;
   initialMix?: number;
   stage?: "auto" | "dark";
+  /** what stands behind the molecule, under the drawing */
+  behind?: ReactNode;
+  /** a new molecule goes from its atoms to its beads and back once, before it rests at `initialMix` */
+  bothWays?: boolean;
 }) {
   const isDarkStage = stage === "dark" || dark;
   const isDarkTheater = stage === "dark";
@@ -498,12 +508,17 @@ export function SceneView({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<WebGL2MolecularRenderer | null>(null);
   const userMovedRef = useRef(false);
+  const mixedRef = useRef(false);
   const [engine, setEngine] = useState<"webgl" | "2d">("webgl");
   const [size, setSize] = useState({ width: compact ? 680 : 720, height: isDarkTheater ? 400 : compact ? 340 : 420 });
   const [mix, setMix] = useState(() => (scene.atoms !== null && initialMix !== undefined ? initialMix : 0));
   const [water, setWater] = useState(false);
   const [alone, setAlone] = useState<number | null>(null);
   const drag = useRef<{ x: number; y: number } | null>(null);
+  const mixTo = (value: number) => {
+    mixedRef.current = true;
+    setMix(value);
+  };
 
   const molecules = useMemo(() => moleculesOf(scene), [scene]);
   const hasWater = useMemo(() => scene.beads.water.some((w) => w === 1), [scene]);
@@ -511,17 +526,21 @@ export function SceneView({
   const beadCount = scene.beads.positions.length / 3;
   const isSingle = alone !== null || (!hasWater && molecules.length === 1);
   const defaultView = useMemo<View>(() => {
+    const { positions, heavy } = scene.beads;
+    if (isDarkTheater) return nicheView(positions, (i) => beadRadius(heavy[i]), { ...size, pitch: 0.22, wanted: 1.32, pad: SINGLE_PAD });
     const wanted = compact ? { yaw: 0.18, pitch: 0.22, zoom: 1.32 } : { yaw: START.yaw, pitch: START.pitch, zoom: isSingle ? 1.18 : 1 };
     return { ...wanted, zoom: fitZoom(wanted.zoom, size.width, size.height) };
-  }, [compact, isSingle, size.width, size.height]);
+  }, [scene, isDarkTheater, compact, isSingle, size]);
   const [view, setView] = useState<View>(defaultView);
   // a view that nobody has turned yet follows the stage when its size changes, so that a narrow stage does not cut the system
-  const untouched = useRef(defaultView);
+  // (one that turns by itself keeps its turn and takes the zoom); in the niche another molecule starts from its own view
+  const untouched = useRef({ view: defaultView, scene });
   useEffect(() => {
     const before = untouched.current;
-    untouched.current = defaultView;
-    setView((v) => (v === before ? defaultView : v));
-  }, [defaultView]);
+    untouched.current = { view: defaultView, scene };
+    if (isDarkTheater && before.scene !== scene) setView(defaultView);
+    else setView((v) => (v === before.view ? defaultView : isDarkTheater && v.zoom === before.view.zoom ? { ...v, zoom: defaultView.zoom } : v));
+  }, [defaultView, scene, isDarkTheater]);
 
   // another system starts from the whole of it
   useEffect(() => setAlone(null), [beadCount, molecules.length]);
@@ -541,11 +560,24 @@ export function SceneView({
       setMix(0);
       return;
     }
+    const still = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (initialMix !== undefined) {
       setMix(initialMix);
-      return;
+      if (!bothWays || still) return;
+      mixedRef.current = false;
+      let next = 0;
+      const from = performance.now();
+      const go = (now: number) => {
+        // whoever takes the slider has it
+        if (mixedRef.current) return;
+        const t = (now - from) / POUR;
+        setMix(pour(t, initialMix));
+        if (t < 1) next = requestAnimationFrame(go);
+      };
+      next = requestAnimationFrame(go);
+      return () => cancelAnimationFrame(next);
     }
-    if (typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (still) {
       setMix(1);
       return;
     }
@@ -558,7 +590,7 @@ export function SceneView({
     };
     handle = requestAnimationFrame(step);
     return () => cancelAnimationFrame(handle);
-  }, [hasAtoms, scene.atoms, initialMix]);
+  }, [hasAtoms, scene.atoms, initialMix, bothWays]);
 
   // Gentle auto-rotation for hero showcase until user interacts
   useEffect(() => {
@@ -586,7 +618,7 @@ export function SceneView({
       beadBonds: bondsAmong(scene.beads.bonds, beads, beadCount),
       atomBonds: scene.atoms ? bondsAmong(scene.atoms.bonds, atoms, scene.atoms.positions.length / 3) : new Uint32Array(0),
       middle,
-      reach: reach + (isSingle ? 0.14 : 0.3),
+      reach: reach + (isSingle ? SINGLE_PAD : 0.3),
       every,
       isAlone: alone !== null,
       byMolecule: alone === null && molecules.length > 1,
@@ -694,13 +726,20 @@ export function SceneView({
     return (["P", "N", "C", "X", "Q", "D"] as const).filter((k) => seen.has(k));
   }, [isSingle, scene.beads.types]);
 
+  const legend = presentFamilies.map((fam) => (
+    <span key={fam} className="inline-flex items-center gap-1.5">
+      <span className="size-2.5 rounded-full" style={{ background: isDarkStage ? FAMILY[fam].fillDark : FAMILY[fam].fill }} aria-hidden="true" />
+      <span className="capitalize text-ink">{FAMILY[fam].name}</span>
+    </span>
+  ));
+
   return (
     <div className={cx(compact && "flex h-full flex-col")}>
       <div
         ref={frame}
         className={cx(
           "relative w-full overflow-hidden",
-          isDarkTheater ? "studio-stage min-h-[380px] flex-1 sm:min-h-[420px]" : compact && "min-h-[330px] flex-1",
+          isDarkTheater ? "bg-canvas min-h-[340px] flex-1" : compact && "min-h-[330px] flex-1",
         )}
         style={
           isDarkTheater
@@ -708,18 +747,19 @@ export function SceneView({
             : {
                 ...(compact ? undefined : { height: size.height }),
                 background: isDarkStage
-                  ? "radial-gradient(circle at 50% 44%, #151922 0%, #0d1016 100%)"
-                  : "radial-gradient(circle at 50% 44%, #ffffff 0%, #f6f7f9 100%)",
+                  ? "radial-gradient(circle at 50% 44%, #103126 0%, #071914 100%)"
+                  : "radial-gradient(circle at 50% 44%, #ffffff 0%, #f5f8f2 100%)",
               }
         }
       >
+        {behind}
         <canvas
           key={engine}
           ref={canvasRef}
           tabIndex={0}
           role="img"
           aria-label={`${beadCount.toLocaleString("en-US")} beads${hasAtoms ? ` and the ${atomCount.toLocaleString("en-US")} atoms that were placed on them` : ""}. Drag to turn, or use the arrow keys.`}
-          className={cx("block cursor-grab touch-pan-y active:cursor-grabbing", FOCUS)}
+          className={cx("relative block cursor-grab touch-pan-y active:cursor-grabbing", FOCUS)}
           style={compact ? { width: "100%", height: "100%" } : { width: size.width, height: size.height }}
           onPointerDown={(e) => {
             userMovedRef.current = true;
@@ -754,14 +794,14 @@ export function SceneView({
         />
         <div
           className={cx(
-            "absolute right-2.5 top-2.5 flex gap-0.5 rounded-md border p-0.5 backdrop-blur-sm",
-            isDarkTheater ? "border-white/10 bg-white/[0.06]" : "border-line/80 bg-paper/85",
+            "absolute flex gap-0.5 rounded-md border p-0.5",
+            isDarkTheater ? "bottom-3 right-3 border-line bg-canvas" : "right-2.5 top-2.5 border-line/80 bg-paper/85 backdrop-blur-sm",
           )}
         >
-          <IconButton label="Closer" onClick={() => zoom(1.25)} className={cx("size-7", isDarkTheater && "text-white/70 hover:bg-white/15 hover:text-white")}>
+          <IconButton label="Closer" onClick={() => zoom(1.25)} className={isDarkTheater ? "size-9" : "size-7"}>
             <Plus className="size-3.5" />
           </IconButton>
-          <IconButton label="Further away" onClick={() => zoom(1 / 1.25)} className={cx("size-7", isDarkTheater && "text-white/70 hover:bg-white/15 hover:text-white")}>
+          <IconButton label="Further away" onClick={() => zoom(1 / 1.25)} className={isDarkTheater ? "size-9" : "size-7"}>
             <Minus className="size-3.5" />
           </IconButton>
           <IconButton
@@ -770,30 +810,14 @@ export function SceneView({
               userMovedRef.current = true;
               setView(defaultView);
             }}
-            className={cx("size-7", isDarkTheater && "text-white/70 hover:bg-white/15 hover:text-white")}
+            className={isDarkTheater ? "size-9" : "size-7"}
           >
             <RotateCcw className="size-3.5" />
           </IconButton>
         </div>
 
-        {presentFamilies.length > 0 && (
-          <div
-            className={cx(
-              "pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-md border px-2.5 py-1 text-[12px] backdrop-blur-sm",
-              isDarkTheater ? "border-white/10 bg-[#090d12]/75 text-[#d7e0e8]" : "border-line/70 bg-paper/85 text-muted",
-            )}
-          >
-            {presentFamilies.map((fam) => (
-              <span key={fam} className="inline-flex items-center gap-1.5">
-                <span
-                  className="size-2 rounded-full"
-                  style={{ background: isDarkStage ? FAMILY[fam].fillDark : FAMILY[fam].fill }}
-                  aria-hidden="true"
-                />
-                <span className={cx("capitalize", isDarkTheater ? "text-[#e5ebf0]" : "text-ink/85")}>{FAMILY[fam].name}</span>
-              </span>
-            ))}
-          </div>
+        {!isDarkTheater && presentFamilies.length > 0 && (
+          <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-line/70 bg-paper/85 px-2.5 py-1 text-[16px] text-muted backdrop-blur-sm">{legend}</div>
         )}
       </div>
 
@@ -801,22 +825,22 @@ export function SceneView({
         className={cx(
           "flex flex-wrap items-center gap-x-4 gap-y-2 border-t",
           isDarkTheater
-            ? "border-white/10 bg-[#0c1219] px-4 py-2.5 text-[#c4d0db]"
+            ? "border-line bg-side px-4 py-3 text-muted"
             : compact
               ? "border-line bg-side/50 px-4 py-2"
               : "border-line px-4 py-2.5",
         )}
       >
-        <div className={cx("flex min-w-[180px] flex-1 items-center gap-2.5 font-medium", isDarkTheater ? "text-[13px] text-[#c4d0db]" : cx("text-[13px]", hasAtoms ? "text-muted" : "text-muted/60"))}>
+        <div className={cx("flex min-w-[180px] flex-1 items-center gap-2.5 font-medium", "text-[16px]", hasAtoms ? "text-muted" : "text-muted/60")}>
           <button
             type="button"
             disabled={!hasAtoms}
-            onClick={() => setMix(0)}
+            onClick={() => mixTo(0)}
             className={cx(
               "shrink-0 rounded px-1 py-0.5 transition-colors disabled:cursor-not-allowed",
               FOCUS,
-              isDarkTheater ? "hover:text-[#f2f5f7]" : "hover:text-ink",
-              hasAtoms && mix <= 0.05 && (isDarkTheater ? "text-[#f2f5f7]" : "text-ink"),
+              "hover:text-ink",
+              hasAtoms && mix <= 0.05 && "text-ink",
             )}
           >
             Beads
@@ -828,26 +852,26 @@ export function SceneView({
             step={0.01}
             value={mix}
             disabled={!hasAtoms}
-            onChange={(e) => setMix(Number(e.target.value))}
+            onChange={(e) => mixTo(Number(e.target.value))}
             aria-label="From the beads to the atoms"
             className={cx(isDarkTheater ? "studio-range-dark" : "studio-range", "min-w-0 flex-1 disabled:cursor-not-allowed disabled:opacity-40")}
           />
           <button
             type="button"
             disabled={!hasAtoms}
-            onClick={() => setMix(1)}
+            onClick={() => mixTo(1)}
             className={cx(
               "shrink-0 rounded px-1 py-0.5 transition-colors disabled:cursor-not-allowed",
               FOCUS,
-              isDarkTheater ? "hover:text-[#f2f5f7]" : "hover:text-ink",
-              hasAtoms && mix >= 0.95 && (isDarkTheater ? "text-[#f2f5f7]" : "text-ink"),
+              "hover:text-ink",
+              hasAtoms && mix >= 0.95 && "text-ink",
             )}
           >
             Atoms
           </button>
         </div>
 
-        {compact && <span className={cx("hidden text-[12px] sm:inline", isDarkTheater ? "text-[#b4c2cf]" : "text-muted")}>Drag to orbit</span>}
+        {isDarkTheater && presentFamilies.length > 0 && <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 text-[16px]">{legend}</div>}
 
         {!compact &&
           (alone === null ? (

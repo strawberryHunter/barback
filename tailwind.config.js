@@ -5,10 +5,12 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ['"IBM Plex Sans"', "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+        display: ["Limelight", "Georgia", "serif"],
         sans: ['"IBM Plex Sans"', "-apple-system", "BlinkMacSystemFont", "sans-serif"],
         mono: ['"IBM Plex Mono"', "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
+      // printed things have corners: one small radius for everything that is not a circle
+      borderRadius: { DEFAULT: "2px", md: "2px", lg: "3px", xl: "3px", "2xl": "3px" },
       colors: {
         paper: "rgb(var(--paper) / <alpha-value>)",
         canvas: "rgb(var(--canvas) / <alpha-value>)",

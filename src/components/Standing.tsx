@@ -141,16 +141,16 @@ const width = (value: number, of = 100) => `${Math.max(0, Math.min(100, (100 * v
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const LINK = cx("text-ink underline decoration-line underline-offset-2 hover:decoration-accent", FOCUS);
 
-function DuelBar({ name, value, mark, mine, text, of, lowerBetter = false }: { name: string; value: number; mark?: number; mine: boolean; text?: string; of?: number; lowerBetter?: boolean }) {
+function DuelBar({ name, value, mark, mine, text, of }: { name: string; value: number; mark?: number; mine: boolean; text?: string; of?: number }) {
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
-        <span className={cx("text-[14px]", mine ? "font-semibold text-ink" : "text-muted")}>{name}</span>
-        <span className={cx("nums leading-none", mine ? "font-display text-[28px] font-semibold tracking-[-0.03em] text-ink" : "font-mono text-[14px] text-muted")}>{text ?? pct(value)}</span>
+        <span className={cx("text-[16px]", mine ? "font-semibold text-ink" : "text-muted")}>{name}</span>
+        <span className={cx("nums leading-none", mine ? "font-display text-[28px] text-ink" : "font-mono text-[16px] text-muted")}>{text ?? pct(value)}</span>
       </div>
       <div className="relative mt-2 h-2 overflow-hidden rounded-sm bg-raised">
         <div
-          className={cx("h-full rounded-sm", mine ? (lowerBetter ? "bg-emerald-600 dark:bg-emerald-400" : "bg-accent") : "bg-muted/35")}
+          className={cx("h-full rounded-sm", mine ? "bg-accent" : "bg-muted/45")}
           style={{ width: width(value, of) }}
         />
         {mark !== undefined && <div aria-hidden="true" className="absolute -bottom-0.5 -top-0.5 w-[2px] bg-accent" style={{ left: width(mark) }} />}
@@ -162,13 +162,13 @@ function DuelBar({ name, value, mark, mine, text, of, lowerBetter = false }: { n
 function Duel({ measure, tool, ours, theirs, mark }: { measure: string; tool: string; ours: number; theirs: number; mark?: number }) {
   return (
     <figure className="flex flex-col justify-between border-t border-line pt-4 sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0">
-      <figcaption className="text-[14px] font-semibold leading-snug text-ink">{measure}</figcaption>
+      <figcaption className="text-[16px] font-semibold leading-snug text-ink">{measure}</figcaption>
       <div className="mt-3 space-y-2.5">
         <DuelBar name="Barback" value={ours} mark={mark} mine />
         <DuelBar name={tool} value={theirs} mine={false} />
       </div>
       {mark !== undefined && (
-        <p className="mt-2.5 text-[13px] leading-snug text-muted">
+        <p className="mt-2.5 text-[16px] leading-snug text-muted">
           Line: similar molecules left out, <span className="nums font-mono">{pct(mark)}</span>.
         </p>
       )}
@@ -188,16 +188,16 @@ export function Benchmark({ compact = false }: { compact?: boolean } = {}) {
     ? unseen.answered.rows.map((row) => <Duel key={row.measure} measure={row.measure} tool={against.tool} ours={row.ours} theirs={row.theirs} />)
     : answered.rows.map((row) => <Duel key={row.measure} measure={row.measure} tool={against.tool} ours={row.random} theirs={row.theirs} mark={row.similar} />);
   return (
-    <section aria-label={`Benchmark against ${against.tool}`} className="flex h-full flex-col justify-between gap-5 rounded-xl border border-line bg-paper p-6 shadow-[0_2px_10px_rgba(12,18,20,0.03)]">
+    <section aria-label={`Benchmark against ${against.tool}`} className="flex h-full flex-col justify-between gap-5 rounded-xl border border-line bg-paper p-6">
       <div className={cx("grid gap-6", compact ? "grid-cols-1 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] lg:items-start" : "lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_minmax(0,1fr)] lg:items-stretch")}>
         <div>
-          <h3 className="font-display text-[22px] font-semibold leading-tight tracking-[-0.025em] text-ink">
+          <h3 className="font-display text-[22px] leading-tight text-ink">
             Barback vs{" "}
             <a href={against.url} target="_blank" rel="noreferrer" className={cx(LINK, "whitespace-nowrap")}>
               {against.tool}
             </a>
           </h3>
-          <p className="mt-2 max-w-[44ch] text-[14px] leading-relaxed text-muted">
+          <p className="mt-2 max-w-[44ch] text-[16px] leading-relaxed text-muted">
             {unseen ? (
               <>
                 <span className="nums font-mono font-medium text-ink">{unseen.answered.molecules}</span> published models Barback never saw. Agreement with them, not simulation quality.
@@ -209,7 +209,7 @@ export function Benchmark({ compact = false }: { compact?: boolean } = {}) {
             )}
           </p>
           {!compact && (
-            <p className="mt-2 font-mono text-[13px] text-muted">
+            <p className="mt-2 font-mono text-[16px] text-muted">
               <span className="nums text-ink">{modelTotal.toLocaleString("en-US")}</span> models · <span className="whitespace-nowrap"><span className="nums text-ink">{ACCOUNT.checks.sasa.median.toFixed(2)}&nbsp;%</span> vs gmx sasa</span>
             </p>
           )}
@@ -217,7 +217,7 @@ export function Benchmark({ compact = false }: { compact?: boolean } = {}) {
         {compact ? <div className="grid gap-5 border-t border-line pt-5 sm:grid-cols-2 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0 sm:[&>*:first-child]:border-l-0 sm:[&>*:first-child]:pl-0">{bars}</div> : bars}
       </div>
       {compact && unseen && (
-        <p className="max-w-[58ch] border-t border-line pt-4 text-[13px] leading-relaxed text-muted">
+        <p className="border-t border-line pt-4 text-[16px] leading-relaxed text-muted">
           Counted where {against.tool} gave a model: <span className="nums font-mono text-ink">{unseen.answered.molecules}</span> of <span className="nums font-mono text-ink">{unseen.all.molecules}</span> molecules. Longer bar is better.
         </p>
       )}
@@ -307,47 +307,46 @@ export function BackBenchmark() {
   const versus = ACCOUNT.checks.backward;
   if (!versus) return null;
   return (
-    <section aria-label={`Benchmark against ${versus.tool}`} className="flex flex-col gap-5 rounded-xl border border-line bg-paper p-6 shadow-[0_2px_10px_rgba(12,18,20,0.03)]">
+    <section aria-label={`Benchmark against ${versus.tool}`} className="flex flex-col gap-5 rounded-xl border border-line bg-paper p-6">
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,17rem)_repeat(3,minmax(0,1fr))] lg:items-stretch">
         <div>
-          <h3 className="font-display text-[22px] font-semibold leading-tight tracking-[-0.025em] text-ink">
+          <h3 className="font-display text-[22px] leading-tight text-ink">
             Barback vs{" "}
             <a href={versus.url} target="_blank" rel="noreferrer" className={cx(LINK, "whitespace-nowrap")}>
               {versus.tool}
             </a>
           </h3>
-          <p className="mt-2 max-w-[36ch] text-[14px] leading-relaxed text-muted">
+          <p className="mt-2 max-w-[36ch] text-[16px] leading-relaxed text-muted">
             Beads back to atoms: <span className="nums font-mono font-medium text-ink">{versus.molecules}</span> test molecules, <span className="nums font-mono font-medium text-ink">{versus.asked / versus.molecules}</span> shapes each, the same beads in.
           </p>
         </div>
         {backPairs(versus).map((pair) => {
-          const lowerBetter = pair.note.includes("Shorter");
           return (
             <figure key={pair.measure} className="flex flex-col justify-between border-t border-line pt-4 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
               <div>
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <figcaption className="text-[14px] font-semibold leading-snug text-ink">{pair.measure}</figcaption>
-                  {lowerBetter && (
-                    <span className="shrink-0 rounded bg-accent/10 px-1.5 py-0.5 font-mono text-[12px] font-medium text-accent">
-                      Lower is better
-                    </span>
-                  )}
+                  <figcaption className="text-[16px] font-semibold leading-snug text-ink">{pair.measure}</figcaption>
                 </div>
                 <div className="mt-3 space-y-2.5">
-                  <DuelBar name="Barback" value={pair.ours} of={pair.of} text={pair.oursText} mine lowerBetter={lowerBetter} />
+                  <DuelBar name="Barback" value={pair.ours} of={pair.of} text={pair.oursText} mine />
                   <DuelBar name={versus.tool} value={pair.theirs} of={pair.of} text={pair.theirsText} mine={false} />
                 </div>
               </div>
-              <p className="mt-2.5 text-[13px] leading-snug text-muted">{pair.note}</p>
+              <p className="mt-2.5 text-[16px] leading-snug text-muted">{pair.note}</p>
             </figure>
           );
         })}
       </div>
-      <p className="max-w-[60ch] border-t border-line pt-4 text-[13px] leading-relaxed text-muted">
-        {versus.tool} got a map written by one rule in the style of its own maps, without the hand-written lines on stereocentres and double bonds that its maps can carry: Barback reads those from the one structure it is given. <span className="nums font-mono text-ink">{versus.came}</span> of{" "}
+      <div className="grid gap-x-10 gap-y-3 border-t border-line pt-4 text-[16px] leading-relaxed text-muted lg:grid-cols-2">
+        <p>
+          {versus.tool} got a map written by one rule in the style of its own maps, without the hand-written lines on stereocentres and double bonds that its maps can carry: Barback reads those from the one structure it is given.
+        </p>
+        <p>
+          <span className="nums font-mono text-ink">{versus.came}</span> of{" "}
         <span className="nums font-mono text-ink">{versus.asked}</span> {versus.tool} runs gave atoms within {versus.tries} tries. Its bond lengths are the closer ones, <span className="nums font-mono text-ink">{versus.theirs.bond.toFixed(3)}</span> nm at worst against{" "}
         <span className="nums font-mono text-ink">{versus.ours.bond.toFixed(3)}</span> nm, because it ends with a force-field relaxation ({versus.forcefield.split(" (")[0]} here).
-      </p>
+        </p>
+      </div>
     </section>
   );
 }
@@ -380,23 +379,23 @@ export function Features() {
   return (
     <section aria-label="What each tool does">
       <div className="mb-6 flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="font-display text-[30px] font-semibold leading-tight tracking-[-0.03em] text-ink sm:text-[38px]">
+        <h3 className="font-display text-[30px] leading-tight text-ink sm:text-[38px]">
           Beside the other tools
         </h3>
-        <p className="text-[13.5px] text-muted">
+        <p className="text-[16px] text-muted">
           A tick says the tool does it, not how well. Read from each tool&apos;s public version and README.
         </p>
       </div>
       {/* relative: the words for screen readers in the cells are placed out of the flow, and must stay inside this scroller */}
-      <div className="relative overflow-x-auto rounded-xl border border-line bg-paper shadow-[0_2px_10px_rgba(12,18,20,0.03)]">
-        <table className="w-full min-w-[58rem] border-collapse text-[14px]">
+      <div className="relative overflow-x-auto rounded-xl border border-line bg-paper">
+        <table className="w-full min-w-[58rem] border-collapse text-[16px]">
           <thead>
             <tr className="border-b border-line bg-side/70">
-              <th scope="col" className="px-5 py-3.5 text-left text-[13px] font-semibold text-ink">
+              <th scope="col" className="px-5 py-3.5 text-left text-[16px] font-semibold text-ink">
                 What it does
               </th>
               {TOOLS.map((tool, k) => (
-                <th key={tool.name} scope="col" className={cx("w-[8.5rem] whitespace-nowrap px-4 py-3.5 text-center text-[13px]", k === 0 ? "bg-accent/[0.08] font-semibold text-accent" : "font-medium text-muted")}>
+                <th key={tool.name} scope="col" className={cx("w-[8.5rem] whitespace-nowrap px-4 py-3.5 text-center text-[16px]", k === 0 ? "bg-accent/[0.08] font-semibold text-accent" : "font-medium text-muted")}>
                   {tool.url ? (
                     <a href={tool.url} target="_blank" rel="noreferrer" className={cx("text-muted hover:text-ink hover:underline hover:underline-offset-2", FOCUS)}>
                       {tool.name}
@@ -435,7 +434,7 @@ export function Features() {
           </tbody>
         </table>
       </div>
-      <p className="mt-3.5 max-w-[60ch] text-[13.5px] leading-relaxed text-muted">
+      <p className="mt-3.5 max-w-[92ch] text-[16px] leading-relaxed text-muted">
         On the way back, Backward needs a map written for each molecule and CG2AT2 a fragment entry for each residue; cg2all is for proteins, and has a demo page that runs on a server.
       </p>
     </section>
@@ -480,7 +479,7 @@ function DataFigure() {
               <span className="nums font-mono text-[16px] text-ink">{d.count.molecules}</span>
             </div>
             <div className="mt-1 h-2 overflow-hidden rounded-sm bg-raised">
-              <div className="h-full rounded-sm bg-ink" style={{ width: width(d.count.molecules, most) }} />
+              <div className="h-full rounded-sm bg-accent" style={{ width: width(d.count.molecules, most) }} />
             </div>
           </li>
         ))}
@@ -541,7 +540,7 @@ function TestBar({ name, value }: { name: string; value: number }) {
     <div className="grid grid-cols-[5.5rem_1fr_3.5rem] items-center gap-x-2">
       <span className="text-[16px] text-muted">{name}</span>
       <span className="h-2 overflow-hidden rounded-sm bg-raised">
-        <span className="block h-full rounded-sm bg-ink" style={{ width: width(value) }} />
+        <span className="block h-full rounded-sm bg-accent" style={{ width: width(value) }} />
       </span>
       <span className="nums text-right font-mono text-[16px] font-semibold text-ink">{pct(value)}</span>
     </div>
@@ -674,7 +673,7 @@ export function Checked() {
                   <td className="nums px-3 py-2.5 text-right font-mono text-muted">{r.water.toLocaleString("en-US")}</td>
                   <td className="nums px-3 py-2.5 text-right font-mono text-muted">{r.boxNm.toFixed(2)}</td>
                   <td className="nums px-3 py-2.5 text-right font-mono text-ink">{r.emFmax !== null ? r.emFmax.toFixed(1) : "–"}</td>
-                  <td className="px-3 py-2.5 text-right font-medium text-emerald-700 dark:text-emerald-300">{r.mdFinished ? "ok" : "fail"}</td>
+                  <td className="px-3 py-2.5 text-right font-medium text-accent">{r.mdFinished ? "ok" : "fail"}</td>
                   <td className="nums px-5 py-2.5 text-right font-mono font-medium text-ink">{r.lincsWarnings}</td>
                 </tr>
               ))}

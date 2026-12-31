@@ -7,7 +7,8 @@ import { FileViewer } from "./components/Files";
 import { Guide } from "./components/Guide";
 import { Models } from "./components/Models";
 import { Bonded } from "./components/Bonded";
-import { EXAMPLES, Landing } from "./components/Landing";
+import { Landing } from "./components/Landing";
+import { EXAMPLES } from "./lib/menu";
 import { ModelPicker } from "./components/ModelPicker";
 import { SceneView } from "./components/SceneView";
 import { BackBenchmark, Benchmark, Built, Checked, Sources } from "./components/Standing";
@@ -472,8 +473,8 @@ export default function App() {
 
       <ModelPicker open={pickerOpen} models={catalogue.models} onClose={() => setPickerOpen(false)} onPick={(key) => void openModel(key)} />
 
-      <header className="sticky top-0 z-30 shrink-0 border-b border-line/80 bg-canvas/90 backdrop-blur-md">
-        <div className="mx-auto flex h-[60px] max-w-[1240px] items-center justify-between gap-3 px-5">
+      <header className="house sticky top-0 z-30 shrink-0 border-b border-line">
+        <div className="mx-auto flex h-[64px] max-w-[1320px] items-center justify-between gap-3 px-5">
           <div className="flex min-w-0 items-center gap-2.5">
             <button
               type="button"
@@ -484,10 +485,10 @@ export default function App() {
               className={cx("flex items-center gap-2 rounded-md py-1", FOCUS)}
               aria-label="Barback home"
             >
-              <Wordmark className="text-[20px]" />
+              <Wordmark className="text-[23px]" />
             </button>
             <span className="hidden h-4 w-px bg-line sm:inline" aria-hidden="true" />
-            <span className="hidden font-mono text-[12px] text-muted sm:inline">v{__APP_VERSION__}</span>
+            <span className="hidden font-mono text-[16px] text-muted sm:inline">v{__APP_VERSION__}</span>
           </div>
 
           <nav aria-label="Primary navigation" className="hidden items-center gap-1 md:flex">
@@ -498,9 +499,9 @@ export default function App() {
                 aria-current={item.active ? "page" : undefined}
                 onClick={item.onClick}
                 className={cx(
-                  "whitespace-nowrap rounded-md px-3 py-1.5 text-[14px] transition-colors",
+                  "whitespace-nowrap rounded-md px-3 py-1.5 text-[16px] transition-colors",
                   FOCUS,
-                  item.active ? "bg-paper font-medium text-ink shadow-[0_1px_2px_rgba(12,18,20,0.06)] ring-1 ring-line" : "font-normal text-muted hover:bg-side/70 hover:text-ink",
+                  item.active ? "bg-accent font-semibold text-on-accent" : "font-normal text-ink hover:bg-raised",
                 )}
               >
                 <span className="lg:hidden">{item.short}</span>
@@ -514,12 +515,12 @@ export default function App() {
               type="button"
               onClick={() => setPickerOpen(true)}
               aria-label="Search published models"
-              className={cx("inline-flex h-8 items-center gap-2 rounded-md border border-line bg-paper px-2.5 text-[13px] text-muted transition-colors hover:bg-raised hover:text-ink", FOCUS)}
+              className={cx("inline-flex h-8 items-center gap-2 rounded-md border border-line bg-paper px-2.5 text-[16px] text-muted transition-colors hover:bg-raised hover:text-ink", FOCUS)}
             >
               <Search className="size-3.5" />
               <span className="hidden lg:inline">Models</span>
-              {catalogue.models.length > 0 && <span className="nums hidden font-mono text-[12px] text-ink/80 lg:inline">{catalogue.models.length}</span>}
-              <kbd className="hidden rounded border border-line bg-side px-1.5 py-0.5 font-mono text-[12px] leading-none text-muted sm:inline">⌘K</kbd>
+              {catalogue.models.length > 0 && <span className="nums hidden font-mono text-[16px] text-ink/80 lg:inline">{catalogue.models.length}</span>}
+              <kbd className="hidden rounded border border-line bg-side px-1.5 py-0.5 font-mono text-[16px] leading-none text-muted sm:inline">⌘K</kbd>
             </button>
             <IconButton label={`Theme: ${mode}`} onClick={() => setMode(NEXT_THEME[mode])} className="size-8 rounded-md border border-transparent hover:border-line">
               <ThemeIcon className="size-4" />
@@ -538,7 +539,7 @@ export default function App() {
               aria-current={item.active ? "page" : undefined}
               onClick={item.onClick}
               className={cx(
-                "flex-1 whitespace-nowrap border-b-2 px-1 py-2.5 text-center text-[13px] transition-colors",
+                "flex-1 whitespace-nowrap border-b-2 px-1 py-2.5 text-center text-[16px] transition-colors",
                 FOCUS,
                 item.active ? "border-accent font-medium text-ink" : "border-transparent text-muted hover:text-ink",
               )}
@@ -607,13 +608,13 @@ export default function App() {
 
         {view === "guide" ? (
           <main key="guide" className={cx("mx-auto w-full max-w-[1240px] px-5 py-10", slide)}>
-            <h1 className="font-display text-[36px] font-semibold leading-[1.06] tracking-[-0.035em] text-ink sm:text-[44px]">Bead types</h1>
+            <h1 className="font-display text-[36px] leading-[1.06] text-ink sm:text-[44px]">Bead types</h1>
             <p className="mb-7 mt-2 text-[18px] text-muted">Interactive Martini 3 type decoder, bead sizes, polarity spectrum, and chemical group reference.</p>
             <Guide counts={catalogue.counts} dark={dark} beads={molecule ? molecule.beads.map((b, k) => ({ type: b.type, name: beadName(b, k, molecule.chem) })) : []} />
           </main>
         ) : view === "models" ? (
           <main key="models" className={cx("mx-auto w-full min-w-0 max-w-[1240px] px-5 py-10", slide)}>
-            <h1 className="font-display text-[36px] font-semibold leading-[1.06] tracking-[-0.035em] text-ink sm:text-[44px]">Models &amp; validation</h1>
+            <h1 className="font-display text-[36px] leading-[1.06] text-ink sm:text-[44px]">Models &amp; validation</h1>
             <p className="mb-7 mt-2 text-[18px] text-muted">Benchmarks, training sets, model comparisons, and GROMACS checks.</p>
             <div className="space-y-8">
               <Benchmark />
@@ -622,7 +623,7 @@ export default function App() {
               <Checked />
               <Sources />
             </div>
-            <h2 className="mb-3 mt-10 font-display text-[26px] font-semibold tracking-[-0.025em] text-ink">In full</h2>
+            <h2 className="mb-3 mt-10 font-display text-[26px] text-ink">In full</h2>
             <Models />
           </main>
         ) : view === "back" ? (
@@ -638,13 +639,11 @@ export default function App() {
               seed={seed}
               onBack={() => setView("back")}
               onModels={() => setView("models")}
-              onGuide={() => setView("guide")}
               onBrowse={() => setPickerOpen(true)}
               modelCount={catalogue.models.length}
               busy={busy}
               isHeld={isHeld}
               error={error}
-              dark={dark}
             />
           </main>
         ) : (
@@ -796,7 +795,7 @@ export default function App() {
                           type="button"
                           aria-pressed={structView === "2d"}
                           onClick={() => setStructView("2d")}
-                          className={cx("rounded px-2.5 py-0.5 text-[16px] font-medium transition-colors", FOCUS, structView === "2d" ? "bg-ink text-paper" : "text-muted hover:text-ink")}
+                          className={cx("rounded px-2.5 py-0.5 text-[16px] font-medium transition-colors", FOCUS, structView === "2d" ? "bg-accent text-on-accent" : "text-muted hover:text-ink")}
                         >
                           2D Map
                         </button>
@@ -804,7 +803,7 @@ export default function App() {
                           type="button"
                           aria-pressed={structView === "3d"}
                           onClick={() => setStructView("3d")}
-                          className={cx("rounded px-2.5 py-0.5 text-[16px] font-medium transition-colors", FOCUS, structView === "3d" ? "bg-ink text-paper" : "text-muted hover:text-ink")}
+                          className={cx("rounded px-2.5 py-0.5 text-[16px] font-medium transition-colors", FOCUS, structView === "3d" ? "bg-accent text-on-accent" : "text-muted hover:text-ink")}
                         >
                           3D Beads
                         </button>
@@ -870,7 +869,7 @@ export default function App() {
                         role="tab"
                         aria-selected={panel === tab}
                         onClick={() => setPanel(tab)}
-                        className={cx("flex-1 rounded-md px-2 py-1 text-[16px] font-medium transition-colors", FOCUS, panel === tab ? "bg-ink text-paper" : "text-muted hover:bg-raised hover:text-ink")}
+                        className={cx("flex-1 rounded-md px-2 py-1 text-[16px] font-medium transition-colors", FOCUS, panel === tab ? "bg-accent text-on-accent" : "text-muted hover:bg-raised hover:text-ink")}
                       >
                         {tab === "beads" ? `${molecule.beads.length} ${name.toLowerCase()}` : name}
                       </button>
@@ -904,8 +903,8 @@ export default function App() {
         )}
       </div>
 
-      <footer className="border-t border-line/90 bg-canvas">
-        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-3 px-5 py-7 text-[13px] text-muted">
+      <footer className="house border-t border-line">
+        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-3 px-5 py-7 text-[16px] text-muted">
           <span>Runs locally in your browser. Only PubChem lookups leave this machine.</span>
           <div className="flex flex-wrap items-center gap-4">
             <button
@@ -927,7 +926,7 @@ export default function App() {
             <a href="https://github.com/strawberryHunter/barback" target="_blank" rel="noreferrer" className={cx("transition-colors hover:text-ink", FOCUS)}>
               Star on GitHub
             </a>
-            <span className="font-mono text-[12px]">MIT</span>
+            <span className="font-mono text-[16px]">MIT</span>
           </div>
         </div>
       </footer>

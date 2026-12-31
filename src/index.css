@@ -2,32 +2,90 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Daylight: cool paper under bottle green ink. */
 :root {
-  --paper: 253 253 252;
-  --canvas: 250 250 248;
-  --side: 243 244 240;
-  --raised: 234 236 230;
-  --line: 221 224 218;
-  --ink: 12 18 20;
-  --muted: 78 88 92;
-  --accent: 13 116 92;
-  --on-accent: 253 253 252;
-  --warn: 180 83 9;
+  --paper: 255 255 252;
+  --canvas: 245 248 242;
+  --side: 234 241 231;
+  --raised: 221 232 219;
+  --line: 194 210 196;
+  --ink: 11 36 28;
+  --muted: 66 90 79;
+  --accent: 14 88 66;
+  --on-accent: 250 252 244;
+  --warn: 170 52 24;
   color-scheme: light;
 }
 
+/* After hours: the same bar with the lights down, and brass for what can be pressed. */
 .dark {
-  --paper: 14 19 26;
-  --canvas: 8 11 15;
-  --side: 20 26 36;
-  --raised: 28 36 48;
-  --line: 39 49 64;
-  --ink: 242 245 247;
-  --muted: 158 170 182;
-  --accent: 45 212 167;
-  --on-accent: 8 11 15;
-  --warn: 245 158 11;
+  --paper: 11 35 28;
+  --canvas: 7 25 20;
+  --side: 14 42 34;
+  --raised: 24 60 49;
+  --line: 42 82 69;
+  --ink: 238 245 230;
+  --muted: 168 194 177;
+  --accent: 231 205 92;
+  --on-accent: 11 36 28;
+  --warn: 255 163 122;
   color-scheme: dark;
+}
+
+/* The house colours: bottle green, ice and brass, in both modes. The header, the menu of the first screen, the output
+   window and the footer stand in them; everything inside takes its colours from the same names as elsewhere. */
+.house,
+.dark .house {
+  --paper: 15 66 52;
+  --canvas: 10 54 42;
+  --side: 13 60 47;
+  --raised: 25 84 67;
+  --line: 62 118 98;
+  --ink: 241 247 232;
+  --muted: 190 213 196;
+  --accent: 231 205 92;
+  --on-accent: 11 36 28;
+  --warn: 255 178 140;
+  background: rgb(var(--canvas));
+  color: rgb(var(--ink));
+  color-scheme: dark;
+}
+
+/* The bill under the menu: green ink on brass. */
+.brass,
+.dark .brass {
+  --ink: 11 36 28;
+  --muted: 38 58 40;
+  --line: 158 135 44;
+  background: rgb(231 205 92);
+  color: rgb(var(--ink));
+}
+/* its upper edge is torn off the pad */
+.torn {
+  -webkit-mask: radial-gradient(circle at 8px 0, transparent 4.5px, #000 5px) 0 0 / 16px 100% repeat-x;
+  mask: radial-gradient(circle at 8px 0, transparent 4.5px, #000 5px) 0 0 / 16px 100% repeat-x;
+}
+
+/* The sign over the door. The face has one weight and its own spacing. */
+.font-display {
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  font-synthesis: none;
+}
+
+/* The frame of the menu card: two rules, the outer one heavier. */
+.menu-card {
+  border: 3px double rgb(var(--accent));
+}
+
+/* The dots between a name and its price. */
+.leader {
+  flex: 1 1 auto;
+  min-width: 0.75rem;
+  height: 0.35em;
+  align-self: baseline;
+  background: radial-gradient(circle, currentColor 1px, transparent 1.4px) 0 100% / 7px 3px repeat-x;
+  opacity: 0.7;
 }
 
 html,
@@ -40,7 +98,7 @@ body {
   background: rgb(var(--canvas));
   color: rgb(var(--ink));
   font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-  font-size: 15px;
+  font-size: 17px;
   line-height: 1.55;
   letter-spacing: 0;
   caret-color: rgb(var(--accent));
@@ -78,25 +136,6 @@ figcaption {
 }
 .dark .card {
   box-shadow: inset 0 1px 0 rgba(242, 245, 247, 0.05);
-}
-
-/* Full-bleed obsidian showcase band harmonizing with the 3D theater. */
-.obsidian-band {
-  background: #090d12;
-  color: #f2f5f7;
-}
-
-/* Dark studio card surface harmonizing with the 3D obsidian theater. */
-.studio-card {
-  background: #0d131c;
-}
-
-/* Subtle optical emerald/slate ambient lift behind the hero 3D theater. */
-.hero-ambient {
-  background: radial-gradient(ellipse 68% 60% at 54% 50%, rgb(var(--accent) / 0.09) 0%, transparent 72%);
-}
-.dark .hero-ambient {
-  background: radial-gradient(ellipse 68% 60% at 54% 50%, rgb(var(--accent) / 0.14) 0%, transparent 72%);
 }
 
 /* Hide scrollbars on compact horizontal tab strips while keeping scroll usable. */
@@ -161,12 +200,7 @@ figcaption {
   box-shadow: 0 0 0 2px rgb(var(--paper)), 0 0 0 4px rgb(var(--accent));
 }
 
-/* Deep obsidian-teal radial theater backdrop for 3D hero showcase. */
-.studio-stage {
-  background: radial-gradient(ellipse 80% 70% at 50% 42%, #13222b 0%, #090d12 72%);
-}
-
-/* Range slider variant for the always-dark obsidian 3D theater. */
+/* Range slider variant for the house colours. */
 .studio-range-dark {
   -webkit-appearance: none;
   appearance: none;
@@ -180,7 +214,7 @@ figcaption {
 .studio-range-dark::-webkit-slider-runnable-track {
   height: 3px;
   border-radius: 9999px;
-  background: rgba(242, 245, 247, 0.22);
+  background: rgb(var(--ink) / 0.3);
 }
 .studio-range-dark::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -188,9 +222,9 @@ figcaption {
   width: 12px;
   height: 12px;
   border-radius: 9999px;
-  background: #f2f5f7;
-  border: 2px solid #090d12;
-  box-shadow: 0 0 0 1px rgba(242, 245, 247, 0.35);
+  background: rgb(var(--ink));
+  border: 2px solid rgb(var(--canvas));
+  box-shadow: 0 0 0 1px rgb(var(--ink) / 0.35);
   margin-top: -4.5px;
   cursor: pointer;
   transition: transform 0.12s ease;
@@ -199,20 +233,20 @@ figcaption {
   transform: scale(1.12);
 }
 .studio-range-dark:focus-visible::-webkit-slider-thumb {
-  box-shadow: 0 0 0 2px #090d12, 0 0 0 4px #2dd4a7;
+  box-shadow: 0 0 0 2px rgb(var(--canvas)), 0 0 0 4px rgb(var(--accent));
 }
 .studio-range-dark::-moz-range-track {
   height: 3px;
   border-radius: 9999px;
-  background: rgba(242, 245, 247, 0.22);
+  background: rgb(var(--ink) / 0.3);
 }
 .studio-range-dark::-moz-range-thumb {
   width: 12px;
   height: 12px;
   border-radius: 9999px;
-  background: #f2f5f7;
-  border: 2px solid #090d12;
-  box-shadow: 0 0 0 1px rgba(242, 245, 247, 0.35);
+  background: rgb(var(--ink));
+  border: 2px solid rgb(var(--canvas));
+  box-shadow: 0 0 0 1px rgb(var(--ink) / 0.35);
   cursor: pointer;
 }
 
@@ -266,6 +300,28 @@ figcaption {
 .screen-from-left {
   --screen-from: -40px;
   animation: screen-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* The lower parts of the first screen glide up as the page brings them in: tied to the scroll, not to a clock, and
+   only where the browser can do that. Without it they simply stand there. */
+@keyframes glide-in {
+  from {
+    opacity: 0.4;
+    transform: translate3d(0, 44px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@supports (animation-timeline: view()) {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .glide {
+      animation: glide-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0px entry 220px;
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

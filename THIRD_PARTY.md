@@ -26,7 +26,8 @@ Barback from their SMILES with RDKit 2026.09.3 and relaxed with MMFF94.
 | react, react-dom | MIT | the page |
 | tailwindcss, postcss, autoprefixer | MIT | its styling |
 | lucide-react | ISC | its icons |
-| @fontsource-variable/atkinson-hyperlegible-next | OFL-1.1 | its typeface, drawn so that letters and figures cannot be mistaken for each other (C1 against Cl) |
+| @fontsource/ibm-plex-sans, @fontsource/ibm-plex-mono | OFL-1.1 | its text, and its code and figures |
+| @fontsource/limelight | OFL-1.1 | its headings (Limelight, by Sorkin Type) |
 | vite, @vitejs/plugin-react, vite-node, vitest | MIT | building and testing |
 | typescript | Apache-2.0 | the language |
 | mp4-muxer | MIT | the MP4 container the film is written into |

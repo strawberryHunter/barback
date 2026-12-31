@@ -19,8 +19,8 @@ export function Button({ variant = "plain", size = "md", icon, className, childr
       className={cx(
         "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-40",
         FOCUS,
-        size === "sm" ? "h-8 px-3 text-[13px]" : "h-9 px-3.5 text-[14px]",
-        variant === "primary" && "bg-ink text-paper hover:opacity-90",
+        size === "sm" ? "h-8 px-3 text-[16px]" : "h-9 px-3.5 text-[16px]",
+        variant === "primary" && "bg-accent text-on-accent hover:opacity-90",
         variant === "accent" && "bg-accent text-on-accent hover:opacity-90",
         variant === "plain" && "border border-line bg-paper text-ink hover:bg-raised",
         variant === "quiet" && "text-muted hover:bg-raised hover:text-ink",
@@ -78,7 +78,7 @@ export function Pill({ children, tone = "plain" }: { children: ReactNode; tone?:
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[12px] font-medium leading-none",
+        "inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[16px] font-medium leading-none",
         tone === "accent" && "border-accent/35 bg-accent/10 text-accent",
         tone === "warn" && "border-warn/35 bg-warn/10 text-warn",
         tone === "plain" && "border-line bg-side text-muted",

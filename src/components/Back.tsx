@@ -109,7 +109,7 @@ function Slots({ job, isHeld, onChoose, size, put, onPut }: { job: BackJob; isHe
                   onPut(slot);
                   onChoose();
                 }}
-                className={cx("inline-flex h-9 items-center gap-2 rounded-md px-3.5 text-[16px] font-medium transition-colors", FOCUS, here.length ? "border border-line bg-paper text-ink hover:bg-raised" : "bg-ink text-paper hover:opacity-90")}
+                className={cx("inline-flex h-9 items-center gap-2 rounded-md px-3.5 text-[16px] font-medium transition-colors", FOCUS, here.length ? "border border-line bg-paper text-ink hover:bg-raised" : "bg-accent text-on-accent hover:opacity-90")}
               >
                 <Upload className="size-4" /> {here.length ? (slot === "cg" ? "Choose another" : "Add more") : SLOTS[slot].choose}
               </button>
@@ -487,8 +487,8 @@ export function Back({
   if (!job.files.length)
     return (
       <div className="mx-auto w-full max-w-[1240px] px-5 py-10 sm:py-14">
-        <h1 className="font-display text-[44px] font-semibold leading-[1.0] tracking-[-0.04em] text-ink sm:text-[58px]">
-          Drop your beads, <span className="block text-muted">get the atoms back.</span>
+        <h1 className="font-display text-[44px] leading-[1.0] text-ink sm:text-[58px]">
+          Drop your beads, <span className="block">get the atoms back.</span>
         </h1>
         <p className="mt-4 max-w-[65ch] text-[18px] leading-relaxed text-ink/75">
           Barback puts the atoms back on every bead of a Martini system, checks what it made for flipped centres, bonds through rings and atoms on top of each other, and writes the folder GROMACS needs.
@@ -500,7 +500,7 @@ export function Back({
               <dt className="mt-2 text-[16px] leading-snug text-muted">
                 Stereocentres kept right ({BACK_STATS.ours.centres - BACK_STATS.ours.flipped} / {BACK_STATS.ours.centres} vs {BACK_STATS.tool} {((100 * (BACK_STATS.theirs.centres - BACK_STATS.theirs.flipped)) / BACK_STATS.theirs.centres).toFixed(0)}%)
               </dt>
-              <dd className="nums font-display text-[38px] font-semibold leading-none tracking-[-0.035em] text-ink sm:text-[46px]">
+              <dd className="nums font-display text-[38px] leading-none text-ink sm:text-[46px]">
                 {((100 * (BACK_STATS.ours.centres - BACK_STATS.ours.flipped)) / BACK_STATS.ours.centres).toFixed(0)}%
               </dd>
             </div>
@@ -508,7 +508,7 @@ export function Back({
               <dt className="mt-2 text-[16px] leading-snug text-muted">
                 Mean heavy-atom RMSD across {BACK_STATS.asked} shapes ({BACK_STATS.tool}: {BACK_STATS.theirs.off.toFixed(3)} nm)
               </dt>
-              <dd className="nums font-display text-[38px] font-semibold leading-none tracking-[-0.035em] text-ink sm:text-[46px]">
+              <dd className="nums font-display text-[38px] leading-none text-ink sm:text-[46px]">
                 {BACK_STATS.ours.off.toFixed(3)} nm
               </dd>
             </div>
@@ -516,7 +516,7 @@ export function Back({
               <dt className="mt-2 text-[16px] leading-snug text-muted">
                 Rectangular, dodecahedron, octahedron, and hexagonal boxes
               </dt>
-              <dd className="font-display text-[38px] font-semibold leading-none tracking-[-0.035em] text-ink sm:text-[46px]">
+              <dd className="font-display text-[38px] leading-none text-ink sm:text-[46px]">
                 Any box
               </dd>
             </div>
@@ -534,7 +534,7 @@ export function Back({
         )}
 
         <div className="mt-10 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-display text-[26px] font-semibold leading-tight tracking-[-0.025em] text-ink">Try an example</h2>
+          <h2 className="font-display text-[26px] leading-tight text-ink">Try an example</h2>
           <p className="text-[16px] text-muted">Runs end to end right in your browser.</p>
         </div>
         <ul className="mt-3 grid gap-3.5 sm:grid-cols-3">
@@ -688,7 +688,7 @@ export function Back({
                     <span className="nums">{Math.round(100 * (job.progress ?? 0))}%</span>
                   </div>
                   <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-raised">
-                    <div className="h-full rounded-full bg-ink transition-[width] duration-150" style={{ width: `${Math.round(100 * (job.progress ?? 0))}%` }} />
+                    <div className="h-full rounded-full bg-accent transition-[width] duration-150" style={{ width: `${Math.round(100 * (job.progress ?? 0))}%` }} />
                   </div>
                 </div>
               ) : (

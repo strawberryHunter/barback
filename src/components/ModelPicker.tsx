@@ -77,7 +77,7 @@ export function ModelPicker({
           <button
             type="button"
             onClick={() => setCategory("all")}
-            className={cx("rounded-full px-2.5 py-1 text-[16px] font-medium transition-colors", FOCUS, category === "all" ? "bg-ink text-paper" : "text-muted hover:bg-raised hover:text-ink")}
+            className={cx("rounded-full px-2.5 py-1 text-[16px] font-medium transition-colors", FOCUS, category === "all" ? "bg-accent text-on-accent" : "text-muted hover:bg-raised hover:text-ink")}
           >
             All <span className="nums ml-0.5 opacity-70">{models.length}</span>
           </button>
@@ -89,7 +89,7 @@ export function ModelPicker({
                 key={src}
                 type="button"
                 onClick={() => setCategory(src)}
-                className={cx("rounded-full px-2.5 py-1 text-[16px] font-medium transition-colors", FOCUS, category === src ? "bg-ink text-paper" : "text-muted hover:bg-raised hover:text-ink")}
+                className={cx("rounded-full px-2.5 py-1 text-[16px] font-medium transition-colors", FOCUS, category === src ? "bg-accent text-on-accent" : "text-muted hover:bg-raised hover:text-ink")}
               >
                 {GROUP[src]} <span className="nums ml-0.5 opacity-70">{count}</span>
               </button>

@@ -3,54 +3,48 @@
 Visual system for Barback, guided by `PRODUCT.md` and Impeccable's craft floor.
 
 ## Aesthetic Direction
-**Light + Dark Alternating Rhythm** — inspired by precision scientific instruments and high-trust developer/science tools (Stripe / Rowan Science cadence). Warm archival laboratory stone surfaces frame dense controls and measured data, alternating against a deep obsidian-teal theater band that puts the 3D molecular renderer, real Martini 3 topology output, and CLI/MCP engine front and center.
+**The menu card of a bar.** Barback is named after the person who works behind the bar, so the first screen is the card a guest picks up: the house list on the left, the molecule in an arched niche of the back bar in the middle, the order on the right, and the measured numbers on a torn brass bill underneath. The bar stays on the first screen, the header, the output window and the footer. The working screens are quiet paper in the same colours.
 
 ## Surface & Color Roles
+All colours are CSS variables in `src/index.css`; components use the token names only.
 
-### Light Mode (Default)
-| Token | RGB / Hex | Role |
-|---|---|---|
-| `--canvas` | `250 250 248` (`#fafaf8`) | Primary archival stone page canvas |
-| `--paper` | `253 253 252` (`#fdfdfc`) | Elevated card surfaces, header pill, proof strip |
-| `--side` | `243 244 240` (`#f3f4f0`) | Secondary fills, table headers, subtle wells |
-| `--raised` | `234 236 230` (`#eaece6`) | Hover wells and track backgrounds |
-| `--line` | `221 224 218` (`#dde0da`) | Structural hairlines and dividers |
-| `--ink` | `12 18 20` (`#0c1214`) | Primary text (deep obsidian-teal charcoal) |
-| `--muted` | `78 88 92` (`#4e585c`) | Secondary text (>6.5:1 on `--paper` & `--canvas`) |
-| `--accent` | `13 116 92` (`#0d745c`) | **Deep Martini Emerald** — primary actions, active bars, key metrics (>5.5:1 on `--paper`) |
-| `--on-accent` | `253 253 252` (`#fdfdfc`) | Text on `--accent` buttons |
-| `--warn` | `180 83 9` (`#b45309`) | Alerts and cautions |
+| Token | Light | Dark | `.house` (both modes) | Role |
+|---|---|---|---|---|
+| `--canvas` | `#f5f8f2` | `#071914` | `#0a362a` | Page ground |
+| `--paper` | `#fffffc` | `#0b231c` | `#0f4234` | Panels and tables |
+| `--side` | `#eaf1e7` | `#0e2a22` | `#0d3c2f` | Secondary fills, table heads |
+| `--raised` | `#dde8db` | `#183c31` | `#195443` | Hover, bar tracks |
+| `--line` | `#c2d2c4` | `#2a5245` | `#3e7662` | Hairlines |
+| `--ink` | `#0b241c` | `#eef5e6` | `#f1f7e8` | Text |
+| `--muted` | `#425a4f` | `#a8c2b1` | `#bed5c4` | Secondary text |
+| `--accent` | `#0e5842` bottle green | `#e7cd5c` brass | `#e7cd5c` brass | What can be pressed, and Barback's own bar in a chart |
+| `--on-accent` | `#fafcf4` | `#0b241c` | `#0b241c` | Text on the accent |
+| `--warn` | `#aa3418` | `#ffa37a` | `#ffb28c` | Cautions |
 
-### Dark Mode & Full-Bleed Obsidian Theater Bands
-| Token | RGB / Hex | Role |
-|---|---|---|
-| `--canvas` | `8 11 15` (`#080b0f`) | Deep slate-obsidian canvas |
-| `--paper` | `14 19 26` (`#0e131a`) | Elevated dark cards |
-| `--side` | `20 26 36` (`#141a24`) | Secondary fills |
-| `--raised` | `28 36 48` (`#1c2430`) | Hover wells and bar tracks |
-| `--line` | `39 49 64` (`#273140`) | Dark hairlines |
-| `--ink` | `242 245 247` (`#f2f5f7`) | Primary dark-mode ink |
-| `--muted` | `158 170 182` (`#9eaab6`) | Secondary dark-mode ink |
-| `--accent` | `45 212 167` (`#2dd4a7`) | Luminous emerald accent on dark |
-| `.obsidian-band` | `#090d12` | Full-bleed dark interactive showcase & closing banner |
-| `.studio-stage` | `#13222b → #090d12` | Subtle deep-teal radial theater behind WebGL2 3D molecules |
+- `.house`: bottle green, for the header, the menu card, the output window and the footer.
+- `.brass` with `.torn`: the bill, green ink on brass, its upper edge perforated. Used once on a page.
+- `.menu-card`: the double brass rule around the menu.
+- Bead and element colours belong to the chemistry (`src/lib/colours.ts`) and do not follow the theme.
 
 ## Typography
-- **Display & Body:** `IBM Plex Sans` (self-hosted `@fontsource/ibm-plex-sans`, weights 400 / 500 / 600 / 700)
-- **Code, Measurements & Topologies:** `IBM Plex Mono` (self-hosted `@fontsource/ibm-plex-mono`, weights 400 / 500 / 600) — reserved strictly for code, file formats, topology lines, keyboard shortcuts, and aligned data.
-- **Scale & Hierarchy:**
-  - Hero display `h1`: `44px` mobile / `64px` desktop (`leading: 1.0`, `tracking: -0.038em`, `weight: 600`)
-  - Section display `h2`: `30px`–`40px` (`leading: 1.1`, `tracking: -0.03em`, `weight: 600`)
-  - Body prose: `15px`–`17px` (`leading: 1.55–1.6`, measure `45–68ch`)
-  - Navigation & primary controls: `13px`–`14px`
-  - Dense metadata, badges, legends, file format hints: `12px` minimum floor
-  - All quantitative figures use `tabular-nums` (`.nums`).
-  - `text-wrap: balance` on headings; `text-wrap: pretty` on body copy, `dt`, `dd`, and `figcaption`.
+- **Display:** `Limelight` (self-hosted, one weight), for `h1`, section `h2` and large measured numbers only, from 22 px up. Never with tracking or a synthetic bold.
+- **Body and controls:** `IBM Plex Sans` (400 / 500 / 600 / 700).
+- **Code, file names, topology lines and aligned figures:** `IBM Plex Mono`.
+- **Scale:** first `h1` 44 / 64 / 76 px; other `h1` 36 to 58 px; section `h2` 34 / 44 px; body 17 px, lede 18 px.
+- **Floor: 16 px** for every piece of HTML text, badges, legends and hints included.
+- Figures in tables use `.nums`; headings balance, prose wraps pretty.
+
+## Shape, Space and Motion
+- Corners are square to the eye (2 to 3 px). The one large curve is the arch of the niche.
+- The menu card has three columns from 1280 px, the list above niche and order from 1024 px, and one column below, always in the order list, molecule, order.
+- A molecule starts broadside and drawn back until it stays inside the arch through a whole turn (`src/lib/niche.ts`).
+- One authored movement: a chosen molecule goes from its atoms to its beads and back, once. Screens slide in from the side of their name in the menu. With reduced motion nothing moves.
 
 ## Craft Floor & Rules
 - No decorative kickers or eyebrows above headings.
 - No nested bordered cards; separate interior sections with single hairlines (`divide-y` / `border-t`).
 - No one-sided thick accent bars on rounded boxes.
-- No CSS grid wallpaper backgrounds, gradient text, or purple/cyan AI slop palettes.
+- No CSS grid wallpaper backgrounds, gradient text or glows.
+- Text reaches 4.5:1 on its ground (3:1 from 24 px) in both modes.
 - Every number shown in the homepage showcase and benchmarks comes directly from `src/data/provenance.json`, `validation/gromacs-runs.json`, or genuine `barback cg` output.
 - Palette-matched browser surfaces: `::selection`, `caret-color`, scrollbars, and keyboard focus rings.

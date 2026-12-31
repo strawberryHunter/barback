@@ -532,7 +532,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
               className={cx(
                 "inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-[16px] font-medium transition-colors",
                 FOCUS,
-                familyFilter === "all" ? "border-ink bg-ink text-paper" : "border-line bg-paper text-muted hover:bg-raised hover:text-ink",
+                familyFilter === "all" ? "border-accent bg-accent text-on-accent" : "border-line bg-paper text-muted hover:bg-raised hover:text-ink",
               )}
             >
               All <span className="nums opacity-70">{LEVELS.length}</span>
@@ -550,7 +550,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
                   className={cx(
                     "inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-[16px] font-medium transition-colors",
                     FOCUS,
-                    active ? "border-ink bg-ink text-paper" : "border-line bg-paper text-muted hover:bg-raised hover:text-ink",
+                    active ? "border-accent bg-accent text-on-accent" : "border-line bg-paper text-muted hover:bg-raised hover:text-ink",
                   )}
                 >
                   <span className="size-2 rounded-full" style={{ background: active ? "currentColor" : tint(`${fam}1`).fill }} aria-hidden="true" />

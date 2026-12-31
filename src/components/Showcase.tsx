@@ -1,4 +1,4 @@
-/** Full-bleed obsidian interactive pipeline band showing authentic Barback topology, backmapping checks, and CLI/MCP output. */
+/** What Barback hands over: a topology, the checks of the way back, and the command line, in one window. */
 import { ArrowRight, Check, Copy } from "lucide-react";
 import { useState } from "react";
 import gromacsRuns from "../../validation/gromacs-runs.json";
@@ -96,7 +96,6 @@ export function Showcase({
 
   const steps: {
     key: TabKey;
-    tag: string;
     title: string;
     body: string;
     actionLabel: string;
@@ -104,7 +103,6 @@ export function Showcase({
   }[] = [
     {
       key: "cg",
-      tag: "AA → CG",
       title: "Map atoms to Martini 3 beads",
       body: "Drop PDB, GRO, SDF, MOL2, or XYZ (single or batch up to 50). Writes bead types, virtual sites, a runnable GROMACS folder, and martinize2/insane integration snippets.",
       actionLabel: "Inspect Ibuprofen",
@@ -112,7 +110,6 @@ export function Showcase({
     },
     {
       key: "back",
-      tag: "CG → AA",
       title: "Backmap beads to checked atoms",
       body: "Reconstruct atomistic coordinates for any molecule from one reference structure. Supports triclinic boxes and runs automatic ring-threading repair passes.",
       actionLabel: "Open Backmapper",
@@ -120,7 +117,6 @@ export function Showcase({
     },
     {
       key: "cli",
-      tag: "CLI · MCP",
       title: "Scriptable batches and AI tools",
       body: "Run the exact same local engine in pipelines with --json and exit codes 0 / 1 / 2, or expose all 6 tools directly to an assistant over stdio MCP.",
       actionLabel: "Copy commands",
@@ -128,27 +124,27 @@ export function Showcase({
     },
   ];
 
-  const fileLabel = tab === "cg" ? "ibuprofen_cg.itp" : tab === "back" ? "backmap_checks.json" : "terminal · mcp";
+  const fileLabel = tab === "cg" ? "ibuprofen_cg.itp" : tab === "back" ? "backmap_checks.json" : "terminal";
 
   return (
-    <section aria-labelledby="pipeline-heading" className="obsidian-band border-y border-white/10">
-      <div className="mx-auto max-w-[1240px] px-5 py-16 sm:py-20">
+    <section aria-labelledby="pipeline-heading" className="glide bg-canvas">
+      <div className="mx-auto max-w-[1240px] px-5 py-16 sm:py-16">
         <div className="max-w-[42rem]">
-          <h2 id="pipeline-heading" className="font-display text-[32px] font-semibold leading-[1.08] tracking-[-0.03em] text-[#f2f5f7] sm:text-[42px]">
-            One engine from atoms to Martini 3—and back.
+          <h2 id="pipeline-heading" className="font-display text-[34px] leading-tight text-ink sm:text-[44px]">
+            What comes over the bar
           </h2>
-          <p className="mt-3 max-w-[56ch] text-[16px] leading-[1.6] text-[#b4c2cf]">
-            Every file shown below is generated directly by Barback&apos;s local engine. Switch steps to inspect the topology, geometry checks, and automation interface.
+          <p className="mt-3 max-w-[56ch] text-[16px] leading-[1.6] text-muted">
+            Real output of the engine in this page, shortened to fit. The command line and the MCP server use the same one.
           </p>
         </div>
 
-        <div className="mt-10 grid items-start gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10">
+        <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10">
           {/* Flat hairline step selector (zero nested boxes) */}
-          <div role="tablist" aria-label="Pipeline stages" className="divide-y divide-white/10 border-y border-white/10">
+          <div role="tablist" aria-label="Pipeline stages" className="divide-y divide-line self-start border-y border-line lg:flex lg:h-full lg:flex-col">
             {steps.map((step) => {
               const active = tab === step.key;
               return (
-                <div key={step.key} className={cx("transition-colors", active ? "bg-white/[0.04]" : "hover:bg-white/[0.02]")}>
+                <div key={step.key} className={cx("transition-colors lg:flex lg:flex-1 lg:flex-col lg:justify-center", active ? "bg-side" : "hover:bg-side/60")}>
                   <button
                     type="button"
                     role="tab"
@@ -159,25 +155,17 @@ export function Showcase({
                     }}
                     className={cx("block w-full px-4 py-5 text-left", FOCUS)}
                   >
-                    <div className="flex items-center justify-between gap-3">
-                      <span className={cx("font-mono text-[12px] font-medium tracking-[0.02em]", active ? "text-[#2dd4a7]" : "text-[#9eaab6]")}>
-                        {step.tag}
-                      </span>
-                      {active && (
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#2dd4a7]" aria-hidden="true" />
-                      )}
-                    </div>
-                    <h3 className={cx("mt-2 font-display text-[19px] font-semibold leading-snug tracking-[-0.015em]", active ? "text-[#f2f5f7]" : "text-[#c4d0db]")}>
+                    <h3 className="text-[20px] font-semibold leading-snug text-ink">
                       {step.title}
                     </h3>
-                    <p className="mt-1.5 text-[14px] leading-[1.6] text-[#9eaab6]">{step.body}</p>
+                    <p className="mt-1.5 text-[16px] leading-[1.6] text-muted">{step.body}</p>
                   </button>
                   {active && (
                     <div className="px-4 pb-5">
                       <button
                         type="button"
                         onClick={step.onAction}
-                        className={cx("inline-flex items-center gap-1.5 text-[13px] font-medium text-[#2dd4a7] transition-colors hover:text-[#6ee7b7]", FOCUS)}
+                        className={cx("inline-flex items-center gap-1.5 text-[16px] font-medium text-accent transition-colors hover:text-ink", FOCUS)}
                       >
                         {step.actionLabel} <ArrowRight className="size-3.5" />
                       </button>
@@ -189,18 +177,18 @@ export function Showcase({
           </div>
 
           {/* Unified dark output inspector (single outer border, internal hairlines only) */}
-          <div className="studio-card overflow-hidden rounded-xl border border-white/10 shadow-[0_24px_56px_-18px_rgba(0,0,0,0.65)]">
-            <div className="flex items-center justify-between gap-3 border-b border-white/10 bg-[#101824] px-5 py-2.5">
-              <span className="font-mono text-[12px] text-[#c4d0db]">{fileLabel}</span>
+          <div className="house overflow-hidden">
+            <div className="flex items-center justify-between gap-3 border-b border-line bg-side px-5 py-2.5">
+              <span className="font-mono text-[16px] text-ink">{fileLabel}</span>
               <button
                 type="button"
                 onClick={() => void copy()}
                 aria-label={`Copy ${fileLabel}`}
-                className={cx("inline-flex h-7 items-center gap-1.5 rounded-md border border-white/15 bg-white/[0.06] px-2.5 text-[12px] font-medium text-[#e5ebf0] transition-colors hover:bg-white/[0.12]", FOCUS)}
+                className={cx("inline-flex h-7 items-center gap-1.5 rounded-md border border-line bg-raised px-2.5 text-[16px] font-medium text-ink transition-colors hover:bg-line", FOCUS)}
               >
                 {copied ? (
                   <>
-                    <Check className="size-3 text-[#2dd4a7]" />
+                    <Check className="size-3 text-accent" />
                     <span>Copied</span>
                   </>
                 ) : (
@@ -214,19 +202,19 @@ export function Showcase({
 
             {tab === "cg" ? (
               <div>
-                <pre className="overflow-x-auto px-5 py-4 font-mono text-[12.5px] leading-[1.68] text-[#d7e0e8]">
+                <pre className="overflow-x-auto px-5 py-4 font-mono text-[16px] leading-[1.6] text-ink">
                   <code>
                     {IBUPROFEN_ITP.split("\n").map((line, i) => {
                       if (line.startsWith("[")) {
                         return (
-                          <span key={i} className="block font-medium text-[#2dd4a7]">
+                          <span key={i} className="block font-medium text-accent">
                             {line}
                           </span>
                         );
                       }
                       if (line.trimStart().startsWith(";")) {
                         return (
-                          <span key={i} className="block text-[#8d9baa]">
+                          <span key={i} className="block text-muted">
                             {line}
                           </span>
                         );
@@ -239,8 +227,8 @@ export function Showcase({
                     })}
                   </code>
                 </pre>
-                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/10 bg-[#0b1017] px-5 py-3 font-mono text-[12px] text-[#b4c2cf]">
-                  <span className="text-[#2dd4a7]">GROMACS {gmxMajor}</span>
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line bg-side px-5 py-3 font-mono text-[16px] text-muted">
+                  <span className="text-accent">GROMACS {gmxMajor}</span>
                   <span className="nums">{allConverged}/{gromacsRuns.runs.length} molecules EM converged</span>
                   <span className="nums">{gromacsRuns.mdPs} ps MD ({gromacsRuns.dtFs} fs)</span>
                   <span className="nums">{totalLincs} LINCS warnings</span>
@@ -248,71 +236,71 @@ export function Showcase({
               </div>
             ) : tab === "back" ? (
               <div>
-                <div className="grid gap-px bg-white/10 sm:grid-cols-2">
-                  <div className="bg-[#0d131c] px-5 py-5">
-                    <p className="text-[12px] text-[#9eaab6]">Stereocentres preserved</p>
-                    <p className="nums mt-1.5 font-display text-[32px] font-semibold leading-none tracking-[-0.03em] text-[#f2f5f7]">
-                      {back.centres - back.flipped} <span className="text-[18px] font-normal text-[#9eaab6]">/ {back.centres}</span>
+                <div className="grid gap-px bg-line sm:grid-cols-2">
+                  <div className="bg-canvas px-5 py-5">
+                    <p className="text-[16px] text-muted">Stereocentres preserved</p>
+                    <p className="nums mt-1.5 font-display text-[36px] leading-none text-ink">
+                      {back.centres - back.flipped} <span className="text-[18px] font-normal text-muted">/ {back.centres}</span>
                     </p>
-                    <p className="mt-2 text-[12.5px] text-[#b4c2cf]">
+                    <p className="mt-2 text-[16px] text-muted">
                       {back.molecules} test molecules; 0 inversions across 80 sampled shapes.
                     </p>
                   </div>
-                  <div className="bg-[#0d131c] px-5 py-5">
-                    <p className="text-[12px] text-[#9eaab6]">Rigid torsions &amp; ring threading</p>
-                    <p className="nums mt-1.5 font-display text-[32px] font-semibold leading-none tracking-[-0.03em] text-[#f2f5f7]">
-                      {back.doubles - back.turned} <span className="text-[18px] font-normal text-[#9eaab6]">/ {back.doubles}</span>
+                  <div className="bg-canvas px-5 py-5">
+                    <p className="text-[16px] text-muted">Rigid torsions &amp; ring threading</p>
+                    <p className="nums mt-1.5 font-display text-[36px] leading-none text-ink">
+                      {back.doubles - back.turned} <span className="text-[18px] font-normal text-muted">/ {back.doubles}</span>
                     </p>
-                    <p className="mt-2 text-[12.5px] text-[#b4c2cf]">
+                    <p className="mt-2 text-[16px] text-muted">
                       {back.threaded} ring threadings; up to 4 automatic reseed passes.
                     </p>
                   </div>
                 </div>
                 {backward && (
-                  <div className="grid gap-px border-t border-white/10 bg-white/10 sm:grid-cols-2">
-                    <div className="bg-[#0b1017] px-5 py-4">
-                      <p className="text-[12px] text-[#9eaab6]">Mean heavy-atom RMSD</p>
-                      <p className="nums mt-1 font-mono text-[15px] text-[#2dd4a7]">
-                        {backward.ours.off.toFixed(3)} nm <span className="text-[#9eaab6]">vs {backward.theirs.off.toFixed(3)} nm ({backward.tool})</span>
+                  <div className="grid gap-px border-t border-line bg-line sm:grid-cols-2">
+                    <div className="bg-side px-5 py-4">
+                      <p className="text-[16px] text-muted">Mean heavy-atom RMSD</p>
+                      <p className="nums mt-1 font-mono text-[17px] text-accent">
+                        {backward.ours.off.toFixed(3)} nm <span className="text-muted">vs {backward.theirs.off.toFixed(3)} nm ({backward.tool})</span>
                       </p>
                     </div>
-                    <div className="bg-[#0b1017] px-5 py-4">
-                      <p className="text-[12px] text-[#9eaab6]">Box &amp; format support</p>
-                      <p className="mt-1 font-mono text-[13px] text-[#d7e0e8]">Rectangular + triclinic .gro / CRYST1</p>
+                    <div className="bg-side px-5 py-4">
+                      <p className="text-[16px] text-muted">Box &amp; format support</p>
+                      <p className="mt-1 font-mono text-[16px] text-ink">Rectangular + triclinic .gro / CRYST1</p>
                     </div>
                   </div>
                 )}
-                <div className="border-t border-white/10 px-5 py-3.5 text-[12.5px] leading-relaxed text-[#9eaab6]">
+                <div className="border-t border-line px-5 py-3.5 text-[16px] leading-relaxed text-muted">
                   Honest note: {backward?.tool ?? "Backward"} achieves tighter worst-case bond lengths ({backward ? `${backward.theirs.bond.toFixed(3)} vs ${backward.ours.bond.toFixed(3)} nm` : "after relaxation"}) because it runs an OpenFF force-field minimization afterward.
                 </div>
               </div>
             ) : (
               <div>
-                <pre className="overflow-x-auto px-5 py-4 font-mono text-[13px] leading-[1.75] text-[#e5ebf0]">
+                <pre className="overflow-x-auto px-5 py-4 font-mono text-[16px] leading-[1.75] text-ink">
                   <code>
-                    <span className="block text-[#8d9baa]">{"# Atoms to Martini 3 (writes .itp, .gro, .ndx, .map, .pdf)"}</span>
+                    <span className="block text-muted">{"# Atoms to Martini 3 (writes .itp, .gro, .ndx, .map, .pdf)"}</span>
                     <span className="block">
-                      <span className="text-[#2dd4a7]">barback cg</span> ibuprofen.pdb --out model/
+                      <span className="text-accent">barback cg</span> ibuprofen.pdb --out model/
                     </span>
-                    <span className="block pt-2 text-[#8d9baa]">{"# Beads back to checked atoms"}</span>
+                    <span className="block pt-2 text-muted">{"# Beads back to checked atoms"}</span>
                     <span className="block">
-                      <span className="text-[#2dd4a7]">barback backmap</span> system.gro lipid.pdb lipid.map --out aa/
+                      <span className="text-accent">barback backmap</span> system.gro lipid.pdb lipid.map --out aa/
                     </span>
-                    <span className="block pt-2 text-[#8d9baa]">{"# Start the local MCP server (stdio)"}</span>
+                    <span className="block pt-2 text-muted">{"# Start the local MCP server (stdio)"}</span>
                     <span className="block">
-                      <span className="text-[#2dd4a7]">barback mcp</span>
+                      <span className="text-accent">barback mcp</span>
                     </span>
                   </code>
                 </pre>
-                <div className="grid gap-x-6 gap-y-2 border-t border-white/10 bg-[#0b1017] px-5 py-4 sm:grid-cols-2">
+                <div className="grid gap-x-6 gap-y-2 border-t border-line bg-side px-5 py-4 sm:grid-cols-2">
                   {MCP_TOOLS.map((tool) => (
                     <div key={tool.name} className="min-w-0">
-                      <p className="truncate font-mono text-[12px] text-[#2dd4a7]">{tool.name}</p>
-                      <p className="truncate text-[12px] text-[#9eaab6]">{tool.what}</p>
+                      <p className="truncate font-mono text-[16px] text-accent">{tool.name}</p>
+                      <p className="truncate text-[16px] text-muted">{tool.what}</p>
                     </div>
                   ))}
                 </div>
-                <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-white/10 px-5 py-3 font-mono text-[12px] text-[#b4c2cf]">
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-line px-5 py-3 font-mono text-[16px] text-muted">
                   <span>--json</span>
                   <span>exit codes 0 / 1 / 2</span>
                   <span>6 MCP tools</span>
