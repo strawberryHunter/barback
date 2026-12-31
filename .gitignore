@@ -7,3 +7,4 @@ validation/reference-amber
 bin
 __pycache__
 launch-kit/
+.agent/

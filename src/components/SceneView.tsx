@@ -779,8 +779,8 @@ export function SceneView({
         {presentFamilies.length > 0 && (
           <div
             className={cx(
-              "pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-md border px-2.5 py-1 text-[16px] backdrop-blur-sm",
-              isDarkTheater ? "border-white/10 bg-black/40 text-white/80" : "border-line/70 bg-paper/80 text-muted",
+              "pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-md border px-2.5 py-1 text-[12px] backdrop-blur-sm",
+              isDarkTheater ? "border-white/10 bg-[#090d12]/75 text-[#d7e0e8]" : "border-line/70 bg-paper/85 text-muted",
             )}
           >
             {presentFamilies.map((fam) => (
@@ -790,7 +790,7 @@ export function SceneView({
                   style={{ background: isDarkStage ? FAMILY[fam].fillDark : FAMILY[fam].fill }}
                   aria-hidden="true"
                 />
-                <span className={cx("capitalize", isDarkTheater ? "text-white/85" : "text-ink/85")}>{FAMILY[fam].name}</span>
+                <span className={cx("capitalize", isDarkTheater ? "text-[#e5ebf0]" : "text-ink/85")}>{FAMILY[fam].name}</span>
               </span>
             ))}
           </div>
@@ -801,13 +801,13 @@ export function SceneView({
         className={cx(
           "flex flex-wrap items-center gap-x-4 gap-y-2 border-t",
           isDarkTheater
-            ? "border-white/10 bg-[#0c1018] px-4 py-2.5 text-white/70"
+            ? "border-white/10 bg-[#0c1219] px-4 py-2.5 text-[#c4d0db]"
             : compact
               ? "border-line bg-side/50 px-4 py-2"
               : "border-line px-4 py-2.5",
         )}
       >
-        <div className={cx("flex min-w-[180px] flex-1 items-center gap-2.5 text-[16px] font-medium", isDarkTheater ? "text-white/75" : hasAtoms ? "text-muted" : "text-muted/60")}>
+        <div className={cx("flex min-w-[180px] flex-1 items-center gap-2.5 font-medium", isDarkTheater ? "text-[13px] text-[#c4d0db]" : cx("text-[13px]", hasAtoms ? "text-muted" : "text-muted/60"))}>
           <button
             type="button"
             disabled={!hasAtoms}
@@ -815,8 +815,8 @@ export function SceneView({
             className={cx(
               "shrink-0 rounded px-1 py-0.5 transition-colors disabled:cursor-not-allowed",
               FOCUS,
-              isDarkTheater ? "hover:text-white" : "hover:text-ink",
-              hasAtoms && mix <= 0.05 && (isDarkTheater ? "text-white" : "text-ink"),
+              isDarkTheater ? "hover:text-[#f2f5f7]" : "hover:text-ink",
+              hasAtoms && mix <= 0.05 && (isDarkTheater ? "text-[#f2f5f7]" : "text-ink"),
             )}
           >
             Beads
@@ -839,15 +839,15 @@ export function SceneView({
             className={cx(
               "shrink-0 rounded px-1 py-0.5 transition-colors disabled:cursor-not-allowed",
               FOCUS,
-              isDarkTheater ? "hover:text-white" : "hover:text-ink",
-              hasAtoms && mix >= 0.95 && (isDarkTheater ? "text-white" : "text-ink"),
+              isDarkTheater ? "hover:text-[#f2f5f7]" : "hover:text-ink",
+              hasAtoms && mix >= 0.95 && (isDarkTheater ? "text-[#f2f5f7]" : "text-ink"),
             )}
           >
             Atoms
           </button>
         </div>
 
-        {compact && <span className={cx("hidden text-[16px] sm:inline", isDarkTheater ? "text-white/75" : "text-muted")}>Drag to orbit</span>}
+        {compact && <span className={cx("hidden text-[12px] sm:inline", isDarkTheater ? "text-[#b4c2cf]" : "text-muted")}>Drag to orbit</span>}
 
         {!compact &&
           (alone === null ? (

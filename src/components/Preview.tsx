@@ -72,8 +72,8 @@ export function Preview({
   const scene3d = useMemo(() => (molecule ? moleculeToScene(molecule) : null), [molecule]);
 
   return (
-    <figure className="flex h-full flex-col overflow-hidden rounded-lg bg-[#0a0d12] text-white ring-1 ring-ink/15 dark:ring-white/15">
-      <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] bg-[#0c1018] px-3.5 py-2">
+    <figure className="flex h-full flex-col overflow-hidden rounded-xl bg-[#090d12] text-[#f2f5f7] shadow-[0_24px_60px_-14px_rgba(9,13,18,0.28)] ring-1 ring-ink/15 dark:ring-white/15">
+      <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] bg-[#0c1219] px-3.5 py-2.5">
         <div className="flex min-w-0 items-center gap-2.5">
           {examples && onSelectFile ? (
             <div role="tablist" aria-label="Preview molecule" className="no-scrollbar flex min-w-0 flex-nowrap items-center gap-0.5 overflow-x-auto rounded-lg bg-white/[0.05] p-0.5 max-sm:[mask-image:linear-gradient(to_right,black_0%,black_84%,transparent_100%)]">
@@ -87,9 +87,9 @@ export function Preview({
                     aria-selected={active}
                     onClick={() => onSelectFile(ex.file)}
                     className={cx(
-                      "shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-[16px] transition-colors",
+                      "shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-[13px] transition-colors",
                       FOCUS,
-                      active ? "bg-white/[0.16] font-medium text-white" : "text-white/75 hover:text-white",
+                      active ? "bg-white/[0.14] font-medium text-[#f2f5f7]" : "text-[#c4d0db] hover:text-[#f2f5f7]",
                     )}
                   >
                     {ex.name}
@@ -98,10 +98,10 @@ export function Preview({
               })}
             </div>
           ) : (
-            <span className="truncate text-[17px] font-semibold text-white">{name}</span>
+            <span className="truncate text-[14px] font-semibold text-[#f2f5f7]">{name}</span>
           )}
           {molecule && (
-            <span className="nums hidden shrink-0 font-mono text-[16px] text-white/70 xl:inline">
+            <span className="nums hidden shrink-0 font-mono text-[12px] text-[#b4c2cf] xl:inline">
               {molecule.chem.atoms.length}→{molecule.beads.length}b
             </span>
           )}
@@ -114,7 +114,7 @@ export function Preview({
                 type="button"
                 aria-pressed={mode === "3d"}
                 onClick={() => setMode("3d")}
-                className={cx("rounded px-2 py-0.5 text-[16px] font-medium transition-colors", FOCUS, mode === "3d" ? "bg-white/[0.18] text-white" : "text-white/75 hover:text-white")}
+                className={cx("rounded px-2 py-0.5 text-[12px] font-medium transition-colors", FOCUS, mode === "3d" ? "bg-white/[0.16] text-[#f2f5f7]" : "text-[#c4d0db] hover:text-[#f2f5f7]")}
               >
                 3D
               </button>
@@ -122,7 +122,7 @@ export function Preview({
                 type="button"
                 aria-pressed={mode === "2d"}
                 onClick={() => setMode("2d")}
-                className={cx("rounded px-2 py-0.5 text-[16px] font-medium transition-colors", FOCUS, mode === "2d" ? "bg-white/[0.18] text-white" : "text-white/75 hover:text-white")}
+                className={cx("rounded px-2 py-0.5 text-[12px] font-medium transition-colors", FOCUS, mode === "2d" ? "bg-white/[0.16] text-[#f2f5f7]" : "text-[#c4d0db] hover:text-[#f2f5f7]")}
               >
                 2D
               </button>
@@ -132,9 +132,9 @@ export function Preview({
             type="button"
             disabled={busy}
             onClick={onOpen}
-            className={cx("inline-flex shrink-0 items-center gap-1 rounded px-1 py-1 text-[17px] font-medium text-sky-400 transition-colors hover:text-sky-300 disabled:opacity-40", FOCUS)}
+            className={cx("inline-flex shrink-0 items-center gap-1 rounded px-1 py-1 text-[13px] font-medium text-[#2dd4a7] transition-colors hover:text-[#6ee7b7] disabled:opacity-40", FOCUS)}
           >
-            Open <ArrowRight className="size-3" />
+            Open <ArrowRight className="size-3.5" />
           </button>
         </div>
       </div>
@@ -144,30 +144,30 @@ export function Preview({
           <SceneView scene={scene3d} dark={true} stage="dark" compact autoRotate initialMix={0.72} />
         </div>
       ) : mode === "3d" && !molecule ? (
-        <div className="studio-stage flex min-h-[400px] flex-1 items-center justify-center px-4 py-3">
-          <p role={trouble ? "alert" : "status"} className={cx("text-center text-[16px]", trouble ? "text-amber-400" : "text-white/50")}>
+        <div className="studio-stage flex min-h-[380px] flex-1 items-center justify-center px-4 py-3">
+          <p role={trouble ? "alert" : "status"} className={cx("text-center text-[13px]", trouble ? "text-amber-400" : "text-[#b4c2cf]")}>
             {trouble ? `Preview unavailable: ${trouble}` : `Loading ${name}\u2026`}
           </p>
         </div>
       ) : (
         <>
-          <div className={cx("studio-stage flex min-h-[380px] flex-1 items-center px-6 py-4 transition-opacity duration-200 sm:min-h-[420px]", loading && "opacity-60")}>
+          <div className={cx("studio-stage flex min-h-[380px] flex-1 items-center px-6 py-4 transition-opacity duration-200 sm:min-h-[410px]", loading && "opacity-60")}>
             {molecule ? (
               <div className="mx-auto w-full max-w-[460px]">
                 <Structure molecule={molecule} dark={true} appear selected={selected} onSelect={setSelected} />
               </div>
             ) : (
-              <p role={trouble ? "alert" : "status"} className={cx("w-full text-center text-[16px]", trouble ? "text-amber-400" : "text-white/50")}>
+              <p role={trouble ? "alert" : "status"} className={cx("w-full text-center text-[13px]", trouble ? "text-amber-400" : "text-[#b4c2cf]")}>
                 {trouble ? `Preview unavailable: ${trouble}` : `Loading ${name}\u2026`}
               </p>
             )}
           </div>
-          <figcaption className="truncate border-t border-white/[0.08] bg-[#0c1018] px-4 py-2 text-[16px] text-white/75">
+          <figcaption className="truncate border-t border-white/[0.08] bg-[#0c1219] px-4 py-2.5 text-[13px] text-[#c4d0db]">
             {molecule && selected !== null ? (
-              <span className="text-white">{typeLine(molecule.beads[selected].type)}</span>
+              <span className="text-[#f2f5f7]">{typeLine(molecule.beads[selected].type)}</span>
             ) : molecule ? (
               <>
-                <span className="font-medium text-white/90">{previewLine(name, molecule)}</span>
+                <span className="font-medium text-[#f2f5f7]">{previewLine(name, molecule)}</span>
                 <span> · click a bead to inspect</span>
               </>
             ) : (

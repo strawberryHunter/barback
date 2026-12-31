@@ -25,14 +25,14 @@ export function DropZone({
       onClick={onChoose}
       data-held={isHeld}
       className={cx(
-        "group block w-full text-center transition-colors",
+        "group block w-full transition-colors",
         FOCUS,
         size === "dock"
           ? cx("rounded-none border-0 bg-transparent px-4 py-4 text-left hover:bg-side/70", isHeld && "bg-accent/5")
           : cx("rounded-lg border border-dashed", isHeld ? "border-accent bg-accent/5" : "border-ink/20 bg-paper hover:border-ink/45 hover:bg-side/60"),
-        size === "large" && "card flex flex-1 flex-col items-center justify-center px-6 py-9",
+        size === "large" && "card flex flex-1 flex-col items-center justify-center px-6 py-9 text-center",
         size === "strip" && "rounded-lg px-4 py-3 text-left",
-        size === "side" && "rounded-lg px-3 py-2.5",
+        size === "side" && "rounded-lg px-3 py-2.5 text-center",
       )}
     >
       {size === "large" ? (
@@ -47,15 +47,15 @@ export function DropZone({
           </span>
         </>
       ) : size === "dock" ? (
-        <span className="flex items-center gap-3">
-          <span className="inline-grid size-9 shrink-0 place-items-center rounded-md bg-side text-ink">
+        <span className="flex items-center gap-3.5 text-left">
+          <span className="inline-grid size-10 shrink-0 place-items-center rounded-lg bg-accent/10 text-accent">
             <Upload className="size-4" aria-hidden="true" />
           </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[18px] font-semibold tracking-[-0.01em] text-ink">{says}</span>
-            <span className="mt-0.5 block text-balance font-mono text-[16px] text-muted">{hint}</span>
+          <span className="min-w-0 flex-1 text-left">
+            <span className="block text-[15px] font-semibold tracking-[-0.01em] text-ink">{says}</span>
+            <span className="mt-0.5 block text-balance font-mono text-[12px] text-muted">{hint}</span>
           </span>
-          <span className="hidden h-9 shrink-0 items-center rounded-lg bg-ink px-3.5 text-[17px] font-medium text-paper transition-opacity group-hover:opacity-90 sm:inline-flex">
+          <span className="hidden h-8 shrink-0 items-center rounded-md bg-accent px-3.5 text-[13px] font-medium text-on-accent transition-opacity group-hover:opacity-90 sm:inline-flex">
             Browse
           </span>
         </span>
@@ -116,13 +116,13 @@ export function NameBox({ size, busy, onLookup, seed, embedded = false }: { size
           autoCapitalize="off"
           autoCorrect="off"
           autoComplete="off"
-          className="h-9 min-w-0 flex-1 bg-transparent px-1 font-mono text-[17px] text-ink placeholder:font-sans placeholder:text-muted focus:outline-none"
+          className="h-9 min-w-0 flex-1 bg-transparent px-1 font-mono text-[14px] text-ink placeholder:font-sans placeholder:text-muted focus:outline-none"
         />
         <button
           type="submit"
           disabled={busy || !typed.trim()}
           className={cx(
-            "inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-ink px-3 text-[17px] font-medium text-paper transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:bg-side disabled:text-muted disabled:opacity-100",
+            "inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-ink px-3 text-[13px] font-medium text-paper transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:bg-side disabled:text-muted disabled:opacity-100",
             FOCUS,
           )}
         >

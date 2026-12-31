@@ -472,8 +472,8 @@ export default function App() {
 
       <ModelPicker open={pickerOpen} models={catalogue.models} onClose={() => setPickerOpen(false)} onPick={(key) => void openModel(key)} />
 
-      <header className="sticky top-0 z-30 shrink-0 border-b border-line/80 bg-paper/90 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between gap-3 px-5">
+      <header className="sticky top-0 z-30 shrink-0 border-b border-line/80 bg-canvas/90 backdrop-blur-md">
+        <div className="mx-auto flex h-[60px] max-w-[1240px] items-center justify-between gap-3 px-5">
           <div className="flex min-w-0 items-center gap-2.5">
             <button
               type="button"
@@ -484,10 +484,10 @@ export default function App() {
               className={cx("flex items-center gap-2 rounded-md py-1", FOCUS)}
               aria-label="Barback home"
             >
-              <Wordmark className="text-[22px]" />
+              <Wordmark className="text-[20px]" />
             </button>
             <span className="hidden h-4 w-px bg-line sm:inline" aria-hidden="true" />
-            <span className="hidden font-mono text-[16px] text-muted sm:inline">v{__APP_VERSION__}</span>
+            <span className="hidden font-mono text-[12px] text-muted sm:inline">v{__APP_VERSION__}</span>
           </div>
 
           <nav aria-label="Primary navigation" className="hidden items-center gap-1 md:flex">
@@ -498,9 +498,9 @@ export default function App() {
                 aria-current={item.active ? "page" : undefined}
                 onClick={item.onClick}
                 className={cx(
-                  "whitespace-nowrap rounded-md px-3 py-1.5 text-[17px] transition-colors",
+                  "whitespace-nowrap rounded-md px-3 py-1.5 text-[14px] transition-colors",
                   FOCUS,
-                  item.active ? "bg-side font-semibold text-ink shadow-[inset_0_0_0_1px_rgb(var(--ink)/0.14)]" : "font-normal text-muted hover:bg-side/60 hover:text-ink",
+                  item.active ? "bg-paper font-medium text-ink shadow-[0_1px_2px_rgba(12,18,20,0.06)] ring-1 ring-line" : "font-normal text-muted hover:bg-side/70 hover:text-ink",
                 )}
               >
                 <span className="lg:hidden">{item.short}</span>
@@ -514,17 +514,17 @@ export default function App() {
               type="button"
               onClick={() => setPickerOpen(true)}
               aria-label="Search published models"
-              className={cx("inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-paper px-3 text-[17px] text-muted transition-colors hover:bg-raised hover:text-ink", FOCUS)}
+              className={cx("inline-flex h-8 items-center gap-2 rounded-md border border-line bg-paper px-2.5 text-[13px] text-muted transition-colors hover:bg-raised hover:text-ink", FOCUS)}
             >
               <Search className="size-3.5" />
               <span className="hidden lg:inline">Models</span>
-              {catalogue.models.length > 0 && <span className="nums hidden font-mono text-[16px] text-ink/70 lg:inline">{catalogue.models.length}</span>}
-              <kbd className="hidden rounded border border-line bg-side px-1.5 py-0.5 font-mono text-[16px] text-muted sm:inline">⌘K</kbd>
+              {catalogue.models.length > 0 && <span className="nums hidden font-mono text-[12px] text-ink/80 lg:inline">{catalogue.models.length}</span>}
+              <kbd className="hidden rounded border border-line bg-side px-1.5 py-0.5 font-mono text-[12px] leading-none text-muted sm:inline">⌘K</kbd>
             </button>
-            <IconButton label={`Theme: ${mode}`} onClick={() => setMode(NEXT_THEME[mode])} className="size-9 rounded-lg border border-transparent hover:border-line">
-              <ThemeIcon className="size-[17px]" />
+            <IconButton label={`Theme: ${mode}`} onClick={() => setMode(NEXT_THEME[mode])} className="size-8 rounded-md border border-transparent hover:border-line">
+              <ThemeIcon className="size-4" />
             </IconButton>
-            <a href="https://github.com/strawberryHunter/barback" target="_blank" rel="noreferrer" aria-label="Barback on GitHub" title="Barback on GitHub" className={cx("inline-grid size-9 place-items-center rounded-lg border border-transparent text-muted transition-colors hover:border-line hover:bg-raised hover:text-ink", FOCUS)}>
+            <a href="https://github.com/strawberryHunter/barback" target="_blank" rel="noreferrer" aria-label="Barback on GitHub" title="Barback on GitHub" className={cx("inline-grid size-8 place-items-center rounded-md border border-transparent text-muted transition-colors hover:border-line hover:bg-raised hover:text-ink", FOCUS)}>
               <Github className="size-4" />
             </a>
           </div>
@@ -538,9 +538,9 @@ export default function App() {
               aria-current={item.active ? "page" : undefined}
               onClick={item.onClick}
               className={cx(
-                "flex-1 whitespace-nowrap border-b-2 px-1 py-2.5 text-center text-[17px] transition-colors",
+                "flex-1 whitespace-nowrap border-b-2 px-1 py-2.5 text-center text-[13px] transition-colors",
                 FOCUS,
-                item.active ? "border-ink font-medium text-ink" : "border-transparent text-muted hover:text-ink",
+                item.active ? "border-accent font-medium text-ink" : "border-transparent text-muted hover:text-ink",
               )}
             >
               {item.short}
@@ -904,8 +904,8 @@ export default function App() {
         )}
       </div>
 
-      <footer className="border-t border-line/90 bg-paper/90">
-        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-3 px-5 py-6 text-[17px] text-muted">
+      <footer className="border-t border-line/90 bg-canvas">
+        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-3 px-5 py-7 text-[13px] text-muted">
           <span>Runs locally in your browser. Only PubChem lookups leave this machine.</span>
           <div className="flex flex-wrap items-center gap-4">
             <button
@@ -916,18 +916,18 @@ export default function App() {
                 setCopiedBibtex(true);
                 setTimeout(() => setCopiedBibtex(false), 1800);
               }}
-              className={cx("inline-flex items-center gap-1 hover:text-ink", FOCUS)}
+              className={cx("inline-flex items-center gap-1 transition-colors hover:text-ink", FOCUS)}
             >
-              {copiedBibtex ? <Check className="size-3 text-ink" /> : <Copy className="size-3" />}
+              {copiedBibtex ? <Check className="size-3.5 text-accent" /> : <Copy className="size-3.5" />}
               <span>{copiedBibtex ? "BibTeX copied" : "Copy BibTeX"}</span>
             </button>
-            <button type="button" onClick={() => setView("models")} className={cx("hover:text-ink", FOCUS)}>
+            <button type="button" onClick={() => setView("models")} className={cx("transition-colors hover:text-ink", FOCUS)}>
               Validation
             </button>
-            <a href="https://github.com/strawberryHunter/barback" target="_blank" rel="noreferrer" className={cx("hover:text-ink", FOCUS)}>
+            <a href="https://github.com/strawberryHunter/barback" target="_blank" rel="noreferrer" className={cx("transition-colors hover:text-ink", FOCUS)}>
               Star on GitHub
             </a>
-            <span className="font-mono text-[16px]">MIT</span>
+            <span className="font-mono text-[12px]">MIT</span>
           </div>
         </div>
       </footer>
