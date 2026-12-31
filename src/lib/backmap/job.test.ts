@@ -4,6 +4,7 @@ import { beadsAt, load } from "../../../validation/backmap/molecules";
 import { readGro, writeGro } from "./gro";
 import { itpOf, pdbOf } from "./testing";
 import { finish, look, numberOf, OTHER, settle, tellingElement } from "./job";
+import { reseedMolecules } from "./place";
 
 const known = load("ibuprofen");
 const MAP = readFileSync(new URL("../../../validation/backmap/molecules/ibuprofen.map", import.meta.url), "utf8");
@@ -122,5 +123,15 @@ describe("settle and finish", () => {
       const b = drawnAtoms!.bead[a];
       expect(Math.hypot(...[0, 1, 2].map((axis) => drawnAtoms!.positions[3 * a + axis] - drawnBeads.positions[3 * b + axis]))).toBeLessThan(0.45);
     }
+  });
+
+  it("reseeds selected molecules with finite positions and keeps ring threading at 0", () => {
+    const reseeded = reseedMolecules(ready!.found.copies, settled.placed, ready!.structure.box, [0], 42);
+    expect(reseeded.first).toEqual(settled.placed.first);
+    expect(reseeded.positions.length).toBe(settled.placed.positions.length);
+    for (let i = 0; i < reseeded.positions.length; i++) {
+      expect(Number.isFinite(reseeded.positions[i])).toBe(true);
+    }
+    expect(settled.report.threaded.bonds).toBe(0);
   });
 });

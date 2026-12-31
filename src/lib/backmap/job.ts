@@ -5,7 +5,7 @@ import { breakdown, inspect, type Breakdown, type Each, type Report } from "./ch
 import { writeGro, type Structure } from "./gro";
 import { bare, entriesFrom, sortOut, type Given, type Pool } from "./inputs";
 import { relaxFiles, topologyText, type Family, type TopologyFile } from "./outputs";
-import { joined, place, type Placed } from "./place";
+import { joined, place, reseedMolecules, type Placed } from "./place";
 import { assemble, findMolecules, type Entry, type Found, type Unknown } from "./system";
 
 /** Which force field the files are for: it decides what water and ions are called, and the cut-offs of the first run. */
@@ -254,13 +254,34 @@ export interface Built {
   left: number;
 }
 
-/** Places the atoms on the beads that are known; this is what takes time. `progress` hears how much is done, from 0 to 1. */
+/** Places the atoms on the beads that are known; this is what takes time. Automatically retries ring-threaded molecules. */
 export function settle({ structure, found }: Ready, seed: number, progress?: (done: number) => void): { placed: Placed; report: Report; each: Each } {
-  const placed = place(found.copies, structure.box, { seed, progress: progress && ((done) => progress(0.9 * done)) });
+  let bestPlaced = place(found.copies, structure.box, { seed, progress: progress && ((done) => progress(0.9 * done)) });
   progress?.(0.9);
-  const { report, each } = inspect(found.copies, placed, structure.box);
+  let { report: bestReport, each: bestEach } = inspect(found.copies, bestPlaced, structure.box);
+  if (bestReport.threaded.bonds > 0) {
+    for (let attempt = 1; attempt <= 4; attempt++) {
+      const bad: number[] = [];
+      for (let m = 0; m < bestEach.threaded.length; m++) {
+        if (bestEach.threaded[m] > 0) bad.push(m);
+      }
+      if (!bad.length) break;
+      const cand = reseedMolecules(found.copies, bestPlaced, structure.box, bad, seed + 1009 * attempt);
+      const candRes = inspect(found.copies, cand, structure.box);
+      if (
+        candRes.report.threaded.bonds < bestReport.threaded.bonds &&
+        candRes.report.hands.wrong <= bestReport.hands.wrong &&
+        candRes.report.doubles.wrong <= bestReport.doubles.wrong
+      ) {
+        bestPlaced = cand;
+        bestReport = candRes.report;
+        bestEach = candRes.each;
+      }
+      if (bestReport.threaded.bonds === 0) break;
+    }
+  }
   progress?.(1);
-  return { placed, report, each };
+  return { placed: bestPlaced, report: bestReport, each: bestEach };
 }
 
 /** Writes the files for atoms that are placed. `temperature` is K. */

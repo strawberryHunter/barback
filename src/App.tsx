@@ -7,7 +7,6 @@ import { FileViewer } from "./components/Files";
 import { Guide } from "./components/Guide";
 import { Models } from "./components/Models";
 import { Bonded } from "./components/Bonded";
-import { Backdrop } from "./components/Backdrop";
 import { EXAMPLES, Landing } from "./components/Landing";
 import { ModelPicker } from "./components/ModelPicker";
 import { SceneView } from "./components/SceneView";
@@ -499,9 +498,9 @@ export default function App() {
                 aria-current={item.active ? "page" : undefined}
                 onClick={item.onClick}
                 className={cx(
-                  "whitespace-nowrap rounded-lg px-3 py-1.5 text-[17px] transition-colors",
+                  "whitespace-nowrap rounded-md px-3 py-1.5 text-[17px] transition-colors",
                   FOCUS,
-                  item.active ? "bg-side font-medium text-ink shadow-[inset_0_0_0_1px_rgb(var(--line)/0.85)]" : "font-normal text-muted hover:bg-side/60 hover:text-ink",
+                  item.active ? "bg-side font-semibold text-ink shadow-[inset_0_0_0_1px_rgb(var(--ink)/0.14)]" : "font-normal text-muted hover:bg-side/60 hover:text-ink",
                 )}
               >
                 <span className="lg:hidden">{item.short}</span>
@@ -608,13 +607,13 @@ export default function App() {
 
         {view === "guide" ? (
           <main key="guide" className={cx("mx-auto w-full max-w-[1240px] px-5 py-10", slide)}>
-            <h1 className="font-display text-[40px] font-normal leading-[1.06] tracking-[-0.015em] text-ink sm:text-[48px]">Bead types</h1>
+            <h1 className="font-display text-[36px] font-semibold leading-[1.06] tracking-[-0.035em] text-ink sm:text-[44px]">Bead types</h1>
             <p className="mb-7 mt-2 text-[18px] text-muted">Interactive Martini 3 type decoder, bead sizes, polarity spectrum, and chemical group reference.</p>
             <Guide counts={catalogue.counts} dark={dark} beads={molecule ? molecule.beads.map((b, k) => ({ type: b.type, name: beadName(b, k, molecule.chem) })) : []} />
           </main>
         ) : view === "models" ? (
           <main key="models" className={cx("mx-auto w-full min-w-0 max-w-[1240px] px-5 py-10", slide)}>
-            <h1 className="font-display text-[40px] font-normal leading-[1.06] tracking-[-0.015em] text-ink sm:text-[48px]">Models &amp; validation</h1>
+            <h1 className="font-display text-[36px] font-semibold leading-[1.06] tracking-[-0.035em] text-ink sm:text-[44px]">Models &amp; validation</h1>
             <p className="mb-7 mt-2 text-[18px] text-muted">Benchmarks, training sets, model comparisons, and GROMACS checks.</p>
             <div className="space-y-8">
               <Benchmark />
@@ -623,7 +622,7 @@ export default function App() {
               <Checked />
               <Sources />
             </div>
-            <h2 className="mb-3 mt-10 font-display text-[28px] font-normal tracking-[-0.01em] text-ink">In full</h2>
+            <h2 className="mb-3 mt-10 font-display text-[26px] font-semibold tracking-[-0.025em] text-ink">In full</h2>
             <Models />
           </main>
         ) : view === "back" ? (
@@ -631,8 +630,7 @@ export default function App() {
             <Back job={back} dark={dark} isHeld={isHeld} onChoose={() => picker.current?.click()} onDownload={download} />
           </main>
         ) : !current || !molecule ? (
-          <main key="landing" className={cx("relative isolate min-w-0", slide)}>
-            <Backdrop dark={dark} />
+          <main key="landing" className={cx("min-w-0", slide)}>
             <Landing
               onOpenFiles={() => picker.current?.click()}
               onExample={(f) => void example(f)}
@@ -688,6 +686,30 @@ export default function App() {
                     Model files
                   </Button>
                 </span>
+                {current.analysis.molecules.length > 1 && (
+                  <Button
+                    size="sm"
+                    icon={<Download className="size-3.5" />}
+                    onClick={() => {
+                      const entries = current.analysis.molecules.flatMap((m, idx) => {
+                        if (!m.files) return [];
+                        const dir = `${stemOf(m.name)}_${idx + 1}`;
+                        return [
+                          { name: `${dir}/topology.itp`, text: m.files.itp },
+                          { name: `${dir}/mapping.ndx`, text: m.files.ndx },
+                          { name: `${dir}/mapping.map`, text: m.files.map },
+                          { name: `${dir}/beads.gro`, text: m.files.gro },
+                        ];
+                      });
+                      if (!entries.length) return;
+                      download(`${stemOf(current.title)}_martini3_batch.zip`, zip(entries) as BlobPart, "application/zip");
+                    }}
+                    disabled={!current.analysis.molecules.some((m) => m.files)}
+                    title="Download Martini 3 files for every mapped molecule in this file."
+                  >
+                    All models (.zip)
+                  </Button>
+                )}
                 {roundTrip && (
                   <Button size="sm" icon={<Undo2 className="size-3.5" />} onClick={roundTrip} title="Takes these beads and this mapping to the other way, and puts the atoms back on them.">
                     Back to atoms

@@ -807,7 +807,7 @@ export function SceneView({
               : "border-line px-4 py-2.5",
         )}
       >
-        <div className={cx("flex min-w-[180px] flex-1 items-center gap-2.5 text-[16px] font-medium", isDarkTheater ? "text-white/60" : hasAtoms ? "text-muted" : "text-muted/60")}>
+        <div className={cx("flex min-w-[180px] flex-1 items-center gap-2.5 text-[16px] font-medium", isDarkTheater ? "text-white/75" : hasAtoms ? "text-muted" : "text-muted/60")}>
           <button
             type="button"
             disabled={!hasAtoms}
@@ -847,7 +847,7 @@ export function SceneView({
           </button>
         </div>
 
-        {compact && <span className={cx("hidden text-[16px] sm:inline", isDarkTheater ? "text-white/45" : "text-muted")}>Drag to orbit</span>}
+        {compact && <span className={cx("hidden text-[16px] sm:inline", isDarkTheater ? "text-white/75" : "text-muted")}>Drag to orbit</span>}
 
         {!compact &&
           (alone === null ? (

@@ -309,6 +309,25 @@ export function formatOf(filename: string): keyof typeof READERS | null {
   return ext in READERS ? (ext as keyof typeof READERS) : null;
 }
 
+/** Reads every structure from a multi-entry SDF or MOL2 file, or returns a single-element list for other formats. */
+export function readStructures(text: string, filename = ""): RawStructure[] {
+  const named = formatOf(filename);
+  const isMol = named === "sdf" || named === "mol" || (!named && /V2000\s*$/m.test(text));
+  if (isMol) {
+    const chunks = text
+      .split(/^\$\$\$\$\s*$/m)
+      .map((c) => c.replace(/^\r?\n/, ""))
+      .filter((c) => /V2000\s*$/m.test(c));
+    return chunks.length ? chunks.map((chunk) => readMol(chunk)) : [readMol(text)];
+  }
+  const isMol2 = named === "mol2" || (!named && /^@<TRIPOS>/m.test(text));
+  if (isMol2) {
+    const chunks = text.split(/^(?=@<TRIPOS>MOLECULE)/m).filter((c) => /@<TRIPOS>ATOM/m.test(c));
+    return chunks.length ? chunks.map((chunk) => readMol2(chunk)) : [readMol2(text)];
+  }
+  return [readStructure(text, filename)];
+}
+
 /** Reads a structure file; the name picks the reader, the content picks it when the name does not say. */
 export function readStructure(text: string, filename = ""): RawStructure {
   const named = formatOf(filename);

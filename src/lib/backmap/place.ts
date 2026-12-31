@@ -241,6 +241,61 @@ export function place(copies: readonly Copy[], box: readonly number[], { seed = 
   return { positions: x, first };
 }
 
+/** Re-place selected molecules with fresh seeds and run short relaxation to resolve ring threading without disturbing chirality. */
+export function reseedMolecules(copies: readonly Copy[], placed: Placed, box: readonly number[], badIndices: readonly number[], seed: number): Placed {
+  const lat = lattice(box);
+  const { first } = placed;
+  const count = first[copies.length];
+  const x = new Float64Array(placed.positions);
+  for (const m of badIndices) {
+    const fresh = shapeAlone(copies[m], dice((seed + m * 7919) >>> 0));
+    x.set(fresh.positions, 3 * first[m]);
+  }
+  const owner = new Uint32Array(count);
+  const radius = new Float64Array(count);
+  const polar = new Uint8Array(count);
+  const kinds = new Map<Kind, { ease: Float64Array; radius: Float64Array; polar: Uint8Array }>();
+  copies.forEach(({ kind }, m) => {
+    let known = kinds.get(kind);
+    if (!known) {
+      const { atoms, bonds } = kind.molecule;
+      const partner = new Map(bonds.flatMap(([i, j]) => [[i, j], [j, i]] as [number, number][]));
+      known = {
+        ease: easeOf(kind),
+        radius: Float64Array.from(atoms, ({ element, name }) => RADIUS[element] ?? fail(`${kind.molecule.name}: no radius for ${element} (atom ${name}).`)),
+        polar: Uint8Array.from(atoms, ({ element }, i) => (element === "H" ? (partner.has(i) && "NOS".includes(atoms[partner.get(i)!].element) ? 1 : 0) : "NO".includes(element) ? 2 : 0)),
+      };
+      kinds.set(kind, known);
+    }
+    radius.set(known.radius, first[m]);
+    polar.set(known.polar, first[m]);
+    owner.fill(m, first[m], first[m + 1]);
+  });
+  const ease = Float64Array.from({ length: count }, (_, i) => kinds.get(copies[owner[i]].kind)!.ease[i - first[owner[i]]]);
+  let close: Uint32Array = new Uint32Array(0);
+  const rounds = 30;
+  for (let round = 0; round < rounds; round++) {
+    if (round % 10 === 0) close = closePairs(x, box, owner, first, copies);
+    for (let k = 0; k < close.length; k += 2) {
+      const [i, j] = [close[k], close[k + 1]];
+      const least = polar[i] + polar[j] === 3 && polar[i] !== polar[j] ? HYDROGEN_BOND : TOUCH * (radius[i] + radius[j]);
+      const [dx, dy, dz] = minImage(x[3 * i] - x[3 * j], x[3 * i + 1] - x[3 * j + 1], x[3 * i + 2] - x[3 * j + 2], lat);
+      const d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 >= least * least || d2 < 1e-12) continue;
+      const d = Math.sqrt(d2);
+      const push = (0.5 * (least - d)) / (d * (ease[i] + ease[j]));
+      shift(x, i, push * ease[i], dx, dy, dz);
+      shift(x, j, -push * ease[j], dx, dy, dz);
+    }
+    const hold = Math.max(0, 0.25 * (1 - round / rounds));
+    copies.forEach((copy, m) => {
+      if (round % 10 === 5) rightHands(x, first[m], copy.kind.shape);
+      settle(x, first[m], copy, ease.subarray(first[m], first[m + 1]), hold);
+    });
+  }
+  return { positions: x, first };
+}
+
 const fail = (why: string): never => {
   throw new Error(why);
 };

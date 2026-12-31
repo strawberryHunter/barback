@@ -13,7 +13,7 @@ import { keyOf, library, SOURCES, topologyUrl, type SourceKey } from "./library"
 import { sameMapping } from "./compare";
 import fitted from "../data/logp.json";
 import { estimateLogP, RT_LN10, type LogPModel } from "./logp";
-import { formatOf, readStructure, type RawAtom, type RawStructure } from "./formats/structure";
+import { formatOf, readStructure, readStructures, type RawAtom, type RawStructure } from "./formats/structure";
 import { prepare, type InputMolecule, type Kind } from "./input";
 import type { Point } from "./layout";
 import type { Chem } from "./perceive";
@@ -427,11 +427,31 @@ function bondedOf(m: InputMolecule, beads: readonly Bead[], positions: readonly 
   return { file, frames: frames.xyz.length, temperature, terms, itp: refined.text, notes };
 }
 
+const MAX_BATCH = 50;
+
 export function analyze(text: string, filename = "", options: AnalyzeOptions = {}): Analysis {
-  const raw = readStructure(text, filename);
-  const { molecules, notes } = prepare(raw);
+  const rawList = readStructures(text, filename);
   const engine = options.engine ?? createEngine(library());
-  const base = (filename.split("/").pop() ?? "").replace(/\.[a-z0-9]+$/i, "") || raw.title || "molecule";
+  const base = (filename.split("/").pop() ?? "").replace(/\.[a-z0-9]+$/i, "") || rawList[0]?.title || "molecule";
+  if (rawList.length > 1) {
+    const batchNotes: string[] = [];
+    const slice = rawList.slice(0, MAX_BATCH);
+    if (rawList.length > MAX_BATCH) {
+      batchNotes.push(`the file holds ${rawList.length} molecules; the first ${MAX_BATCH} were mapped`);
+    }
+    const allMolecules: MoleculeResult[] = [];
+    slice.forEach((raw, idx) => {
+      const prepared = prepare(raw);
+      const label = raw.title || `${base}_${idx + 1}`;
+      const named = { ...options, title: options.title ?? label };
+      for (const m of prepared.molecules) {
+        allMolecules.push(resultOf(m, raw.atoms, label, engine, named, named.choices?.[allMolecules.length], undefined, null));
+      }
+    });
+    return { file: { name: filename, format: rawList[0].format, title: rawList[0].title || base, notes: batchNotes }, molecules: allMolecules };
+  }
+  const raw = rawList[0] ?? readStructure(text, filename);
+  const { molecules, notes } = prepare(raw);
   const named = { ...options, title: options.title ?? (molecules.length === 1 ? raw.title : "") };
   const frames = options.trajectory ? readFrames(options.trajectory.text, options.trajectory.filename) : null;
   if (frames && frames.atoms !== raw.atoms.length)

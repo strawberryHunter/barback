@@ -190,4 +190,14 @@ describe("analyze with an atomistic trajectory", () => {
     expect(() => open(["MODEL 1", ...atoms.slice(0, 20), "ENDMDL"].join("\n"))).toThrow(/20 atoms in a frame, ibuprofen.pdb has 33/);
     expect(() => open(["MODEL 1", ...[...atoms].reverse(), "ENDMDL"].join("\n"))).toThrow(/same order/);
   });
+
+  it("maps every entry in a multi-molecule SDF batch file", () => {
+    const aspirin = readFileSync("public/example/aspirin.sdf", "utf8");
+    const cholesterol = readFileSync("public/example/cholesterol.sdf", "utf8");
+    const batch = `${aspirin.trimEnd()}\n$$$$\n${cholesterol.trimEnd()}\n$$$$\n`;
+    const res = analyze(batch, "ligands.sdf", { engine, points: 100 });
+    expect(res.molecules).toHaveLength(2);
+    expect(res.molecules[0].beads.length).toBeGreaterThan(0);
+    expect(res.molecules[1].beads.length).toBeGreaterThan(0);
+  });
 });

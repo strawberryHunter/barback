@@ -68,7 +68,7 @@ function Slots({ job, isHeld, onChoose, size, put, onPut }: { job: BackJob; isHe
             }}
             className={cx(
               "flex flex-col border border-dashed bg-paper transition-colors",
-              size === "large" ? "card rounded-2xl p-6" : "rounded-lg p-3.5",
+              size === "large" ? "card rounded-lg p-6" : "rounded-lg p-3.5",
               over === slot ? "border-accent bg-accent/5" : isHeld ? "border-accent/60 bg-paper" : "border-ink/20 bg-paper hover:border-ink/40 hover:bg-side/50",
             )}
           >
@@ -486,41 +486,37 @@ export function Back({
 
   if (!job.files.length)
     return (
-      <div className="mx-auto w-full max-w-[1240px] px-5 py-9 sm:py-12">
-        <div className="mb-4 inline-flex max-w-full items-center gap-2 whitespace-nowrap rounded-full border border-line/90 bg-paper/85 px-3 py-1 text-[16px] font-medium tracking-[0.04em] text-muted">
-          <span className="size-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
-          <span className="font-mono uppercase">Backmapping · CG → AA · GROMACS</span>
-        </div>
-        <h1 className="font-display text-[48px] font-normal leading-[0.98] tracking-[-0.025em] text-ink sm:text-[64px]">
-          Drop your beads, <em className="italic">get the atoms back</em>
+      <div className="mx-auto w-full max-w-[1240px] px-5 py-10 sm:py-14">
+        <h1 className="font-display text-[44px] font-semibold leading-[1.0] tracking-[-0.04em] text-ink sm:text-[58px]">
+          Drop your beads, <span className="block text-muted">get the atoms back.</span>
         </h1>
-        <p className="mt-3 max-w-[660px] text-[18px] leading-relaxed text-muted">
+        <p className="mt-4 max-w-[65ch] text-[18px] leading-relaxed text-ink/75">
           Barback puts the atoms back on every bead of a Martini system, checks what it made for flipped centres, bonds through rings and atoms on top of each other, and writes the folder GROMACS needs.
         </p>
 
         {BACK_STATS && (
-          <dl aria-label="Backmapping highlights" className="mt-7 grid gap-x-6 gap-y-5 border-y border-line/90 py-6 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-line/90">
+          <dl aria-label="Backmapping highlights" className="mt-8 grid gap-x-6 gap-y-5 border-y border-t-2 border-b-line border-t-ink py-7 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-line">
             <div className="flex flex-col-reverse justify-end sm:pr-7">
-              <dt className="mt-1.5 text-[16px] leading-snug text-muted">
+              <dt className="mt-2 text-[16px] leading-snug text-muted">
                 Stereocentres kept right ({BACK_STATS.ours.centres - BACK_STATS.ours.flipped} / {BACK_STATS.ours.centres} vs {BACK_STATS.tool} {((100 * (BACK_STATS.theirs.centres - BACK_STATS.theirs.flipped)) / BACK_STATS.theirs.centres).toFixed(0)}%)
               </dt>
-              <dd className="nums font-display text-[44px] font-normal leading-none tracking-[-0.02em] text-ink sm:text-[50px]">
+              <dd className="nums font-display text-[38px] font-semibold leading-none tracking-[-0.035em] text-ink sm:text-[46px]">
                 {((100 * (BACK_STATS.ours.centres - BACK_STATS.ours.flipped)) / BACK_STATS.ours.centres).toFixed(0)}%
               </dd>
             </div>
             <div className="flex flex-col-reverse justify-end sm:px-7">
-              <dt className="mt-1.5 text-[16px] leading-snug text-muted">
+              <dt className="mt-2 text-[16px] leading-snug text-muted">
                 Mean heavy-atom RMSD across {BACK_STATS.asked} shapes ({BACK_STATS.tool}: {BACK_STATS.theirs.off.toFixed(3)} nm)
               </dt>
-              <dd className="nums font-display text-[44px] font-normal leading-none tracking-[-0.02em] text-ink sm:text-[50px]">
+              <dd className="nums font-display text-[38px] font-semibold leading-none tracking-[-0.035em] text-ink sm:text-[46px]">
                 {BACK_STATS.ours.off.toFixed(3)} nm
               </dd>
             </div>
             <div className="flex flex-col-reverse justify-end sm:pl-7">
-              <dt className="mt-1.5 text-[16px] leading-snug text-muted">
+              <dt className="mt-2 text-[16px] leading-snug text-muted">
                 Rectangular, dodecahedron, octahedron, and hexagonal boxes
               </dt>
-              <dd className="font-display text-[44px] font-normal leading-none tracking-[-0.02em] text-ink sm:text-[50px]">
+              <dd className="font-display text-[38px] font-semibold leading-none tracking-[-0.035em] text-ink sm:text-[46px]">
                 Any box
               </dd>
             </div>
@@ -538,7 +534,7 @@ export function Back({
         )}
 
         <div className="mt-10 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-display text-[30px] font-normal leading-tight text-ink">Try an example</h2>
+          <h2 className="font-display text-[26px] font-semibold leading-tight tracking-[-0.025em] text-ink">Try an example</h2>
           <p className="text-[16px] text-muted">Runs end to end right in your browser.</p>
         </div>
         <ul className="mt-3 grid gap-3.5 sm:grid-cols-3">
@@ -548,7 +544,7 @@ export function Back({
                 type="button"
                 disabled={job.fetching !== null}
                 onClick={() => void job.open(example)}
-                className={cx("card group flex h-full w-full flex-col justify-between rounded-xl border border-line bg-paper p-4 text-left transition-colors hover:border-ink/35 hover:bg-side/50 disabled:opacity-40", FOCUS)}
+                className={cx("card group flex h-full w-full flex-col justify-between rounded-lg border border-line bg-paper p-4 text-left transition-colors hover:border-ink/40 hover:bg-side/50 disabled:opacity-40", FOCUS)}
               >
                 <div>
                   <span className="block text-[17px] font-semibold text-ink">{job.fetching === example.key ? "Opening\u2026" : example.name}</span>

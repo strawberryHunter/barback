@@ -94,9 +94,7 @@ v-rescale at the temperature you choose (300 K unless you say otherwise) and con
 The cut-offs follow the force field you name: CHARMM36 switches forces off between 1.0 and 1.2 nm, AMBER cuts
 off at 1.0 nm. They are a starting point: check every line against what your force field asks for.
 
-**What it does not do yet.** No polarizable water. One molecule per structure file. A
-bond that runs through a ring is found and reported, not repaired: place again from another start.
-`topol.top` names what it still needs (the force field, and the topology of a molecule you gave no `.itp` for).
+**What it does not do yet.** No polarizable water. `topol.top` names what it still needs (the force field, and the topology of a molecule you gave no `.itp` for). On the way back, bonds that run through a ring are automatically retried with fresh seeds (up to 4 repair passes). On the way forward, multi-entry `.sdf` and `.mol2` batch files map up to 50 molecules at once with a one-click batch `.zip` download.
 
 **How it was checked.** Eight molecules and a melt of 40 polystyrene chains whose atoms are known were turned
 into beads and put back from another shape of the molecule: in the melt the heavy atoms end 0.016 nm from the
@@ -312,3 +310,15 @@ other mapping tool.
 
 If it is useful in your work, please cite the Martini 3 papers behind the models you used, and
 [CITATION.cff](CITATION.cff) for Barback.
+
+## GROMACS run stability (`validation/gromacs-runs.json`)
+
+Every molecule's generated run folder was executed directly in GROMACS (`2024.5-conda_forge`) with energy minimization followed by 20 ps of MD at 20 fs (`scripts/check_gromacs_runs.ts`):
+
+| Molecule | Beads | Charge | Water | Box (nm) | EM Fmax (kJ/mol/nm) | 20 ps MD | LINCS warnings |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| ATP | 13 | -4 | 981 | 5.00 | 61.4 | ok | 0 |
+| Cholesterol | 9 | 0 | 714 | 4.50 | 94.6 | ok | 0 |
+| Caffeine | 7 | 0 | 504 | 4.00 | 56.2 | ok | 0 |
+| Ibuprofen | 6 | 0 | 501 | 4.00 | 76.3 | ok | 0 |
+| Aspirin | 5 | 0 | 504 | 4.00 | 71.4 | ok | 0 |

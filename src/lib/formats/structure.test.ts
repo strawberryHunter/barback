@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { elementFromMass, elementFromName, formatOf, readStructure } from "./structure";
+import { elementFromMass, elementFromName, formatOf, readStructure, readStructures } from "./structure";
 
 const PDB = `REMARK LIGPARGEN GENERATED PDB FILE
 TITLE     1-ethylnaphthalene
@@ -135,5 +135,17 @@ describe("readStructure", () => {
     expect(elementFromMass(35.453)).toBe("Cl");
     expect(() => elementFromName("123", "", true)).toThrow(/no letters/);
     expect(() => elementFromName("Xx", "", true)).toThrow(/starts with no element/);
+  });
+
+  it("reads every molecule from multi-entry SDF and MOL2 files", () => {
+    const sdf2 = `${MOL}$$$$\n${MOL.replace("benzene", "phenoxide")}$$$$\n`;
+    const fromSdf = readStructures(sdf2, "batch.sdf");
+    expect(fromSdf).toHaveLength(2);
+    expect(fromSdf.map((s) => s.title)).toEqual(["benzene", "phenoxide"]);
+
+    const mol2Batch = `${MOL2}\n${MOL2.replace("ethanol", "methanol")}`;
+    const fromMol2 = readStructures(mol2Batch, "batch.mol2");
+    expect(fromMol2).toHaveLength(2);
+    expect(fromMol2.map((s) => s.title)).toEqual(["ethanol", "methanol"]);
   });
 });

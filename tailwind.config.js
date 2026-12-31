@@ -5,9 +5,9 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ['"Instrument Serif"', "Georgia", '"Times New Roman"', "serif"],
-        sans: ['"Helvetica Neue"', "Arial", "-apple-system", "BlinkMacSystemFont", '"Segoe UI"', "sans-serif"],
-        mono: ["ui-monospace", "SFMono-Regular", "Menlo", "Monaco", "Consolas", "monospace"],
+        display: ['"IBM Plex Sans"', "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+        sans: ['"IBM Plex Sans"', "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+        mono: ['"IBM Plex Mono"', "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
       colors: {
         paper: "rgb(var(--paper) / <alpha-value>)",

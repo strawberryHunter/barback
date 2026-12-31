@@ -1,6 +1,6 @@
 {
   "name": "barback",
-  "version": "0.7.2",
+  "version": "0.8.0",
   "description": "Atomistic structures to Martini 3 coarse-grained models, in the browser",
   "license": "MIT",
   "type": "module",
@@ -20,7 +20,8 @@
     "access": "public"
   },
   "dependencies": {
-    "@fontsource/instrument-serif": "6.0.0",
+    "@fontsource/ibm-plex-mono": "^6.0.2",
+    "@fontsource/ibm-plex-sans": "^6.0.2",
     "@modelcontextprotocol/sdk": "1.32.3",
     "lucide-react": "0.460.0",
     "mp4-muxer": "5.2.2",

@@ -25,11 +25,12 @@ export function DropZone({
       onClick={onChoose}
       data-held={isHeld}
       className={cx(
-        "group block w-full rounded-xl border border-dashed text-center transition-colors",
+        "group block w-full text-center transition-colors",
         FOCUS,
-        isHeld ? "border-accent bg-accent/5" : "border-ink/20 bg-paper hover:border-ink/45 hover:bg-side/60",
+        size === "dock"
+          ? cx("rounded-none border-0 bg-transparent px-4 py-4 text-left hover:bg-side/70", isHeld && "bg-accent/5")
+          : cx("rounded-lg border border-dashed", isHeld ? "border-accent bg-accent/5" : "border-ink/20 bg-paper hover:border-ink/45 hover:bg-side/60"),
         size === "large" && "card flex flex-1 flex-col items-center justify-center px-6 py-9",
-        size === "dock" && "px-3.5 py-3 text-left",
         size === "strip" && "rounded-lg px-4 py-3 text-left",
         size === "side" && "rounded-lg px-3 py-2.5",
       )}
@@ -47,12 +48,12 @@ export function DropZone({
         </>
       ) : size === "dock" ? (
         <span className="flex items-center gap-3">
-          <span className="inline-grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-side text-ink transition-colors group-hover:border-ink/30">
+          <span className="inline-grid size-9 shrink-0 place-items-center rounded-md bg-side text-ink">
             <Upload className="size-4" aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-[18px] font-semibold tracking-[-0.01em] text-ink">{says}</span>
-            <span className="mt-0.5 block font-mono text-[16px] text-muted">{hint}</span>
+            <span className="mt-0.5 block text-balance font-mono text-[16px] text-muted">{hint}</span>
           </span>
           <span className="hidden h-9 shrink-0 items-center rounded-lg bg-ink px-3.5 text-[17px] font-medium text-paper transition-opacity group-hover:opacity-90 sm:inline-flex">
             Browse
@@ -78,7 +79,7 @@ export function DropZone({
 }
 
 /** Compact unified Name/SMILES search bar. */
-export function NameBox({ size, busy, onLookup, seed }: { size: "large" | "side"; busy: boolean; onLookup: (query: string) => void; seed?: { text: string; n: number } | null }) {
+export function NameBox({ size, busy, onLookup, seed, embedded = false }: { size: "large" | "side"; busy: boolean; onLookup: (query: string) => void; seed?: { text: string; n: number } | null; embedded?: boolean }) {
   const [typed, setTyped] = useState("");
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -96,14 +97,21 @@ export function NameBox({ size, busy, onLookup, seed }: { size: "large" | "side"
       <label htmlFor={id} className="sr-only">
         Molecule name or SMILES
       </label>
-      <div className="flex items-center gap-1.5 rounded-xl border border-line bg-paper p-1 transition-colors focus-within:border-ink/45 focus-within:ring-2 focus-within:ring-ink/[0.06]">
+      <div
+        className={cx(
+          "flex items-center gap-1.5 bg-paper transition-colors",
+          embedded
+            ? "rounded-none border-0 px-3 py-2 focus-within:bg-side/40"
+            : "rounded-lg border border-line p-1 focus-within:border-ink/50 focus-within:ring-2 focus-within:ring-ink/[0.08]",
+        )}
+      >
         <Search className="ml-2 size-4 shrink-0 text-muted" aria-hidden="true" />
         <input
           id={id}
           ref={field}
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
-          placeholder={size === "large" ? "Name or SMILES (e.g. caffeine)" : "Name or SMILES"}
+          placeholder={size === "large" ? "Name or SMILES (e.g. ATP)" : "Name or SMILES"}
           spellCheck={false}
           autoCapitalize="off"
           autoCorrect="off"
@@ -114,7 +122,7 @@ export function NameBox({ size, busy, onLookup, seed }: { size: "large" | "side"
           type="submit"
           disabled={busy || !typed.trim()}
           className={cx(
-            "inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-ink px-3 text-[17px] font-medium text-paper transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:bg-raised disabled:text-muted disabled:opacity-100",
+            "inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-ink px-3 text-[17px] font-medium text-paper transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:bg-side disabled:text-muted disabled:opacity-100",
             FOCUS,
           )}
         >

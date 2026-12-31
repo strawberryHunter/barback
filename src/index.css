@@ -4,28 +4,28 @@
 
 :root {
   --paper: 255 255 255;
-  --canvas: 252 252 251;
-  --side: 245 245 243;
-  --raised: 237 237 234;
-  --line: 226 226 222;
-  --ink: 17 19 23;
-  --muted: 102 105 112;
-  --accent: 29 78 216;
+  --canvas: 255 255 255;
+  --side: 244 246 249;
+  --raised: 235 239 244;
+  --line: 218 223 231;
+  --ink: 10 13 18;
+  --muted: 74 82 94;
+  --accent: 11 95 255;
   --on-accent: 255 255 255;
   --warn: 180 83 9;
   color-scheme: light;
 }
 
 .dark {
-  --paper: 15 17 22;
-  --canvas: 9 11 15;
-  --side: 20 23 30;
-  --raised: 28 32 42;
-  --line: 38 43 55;
-  --ink: 244 244 246;
-  --muted: 148 154 166;
+  --paper: 13 17 24;
+  --canvas: 7 9 13;
+  --side: 19 24 34;
+  --raised: 27 34 48;
+  --line: 38 47 64;
+  --ink: 243 245 248;
+  --muted: 162 172 188;
   --accent: 96 165 250;
-  --on-accent: 9 11 15;
+  --on-accent: 7 9 13;
   --warn: 245 158 11;
   color-scheme: dark;
 }
@@ -39,7 +39,7 @@ body,
 body {
   background: rgb(var(--canvas));
   color: rgb(var(--ink));
-  font-family: "Helvetica Neue", Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: 17px;
   line-height: 1.5;
   letter-spacing: 0;
@@ -52,17 +52,25 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Prevent single-word straggler lines in prose and captions. */
+p,
+dt,
+dd,
+figcaption {
+  text-wrap: pretty;
+}
+
 /* Subtle architectural elevation for cards and studio surfaces. */
 .card {
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.045), 0 10px 28px -12px rgba(15, 23, 42, 0.065);
+  box-shadow: 0 1px 0 rgba(10, 13, 18, 0.04);
 }
 .dark .card {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.055), 0 12px 32px -12px rgba(0, 0, 0, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 /* Dark studio card surface harmonizing with the 3D obsidian theater. */
 .studio-card {
-  background: radial-gradient(ellipse 90% 60% at 85% 0%, rgba(56, 189, 248, 0.08) 0%, transparent 60%), #090c12;
+  background: #0a0d12;
 }
 
 /* Hide scrollbars on compact horizontal tab strips while keeping scroll usable. */
