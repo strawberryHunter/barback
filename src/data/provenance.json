@@ -11,14 +11,14 @@
    "script": "scripts/build_library.py"
   },
   {
-   "name": "Mapping weights",
+   "name": "Mapping network",
    "decides": "Which atoms go together into one bead.",
-   "kind": "log-linear scoring of every way to cover the molecule, 90 weights",
-   "trainedOn": "342 published models",
-   "file": "src/data/weights.json",
-   "kB": 4,
-   "tested": "The same mapping as published for 68.7 % of molecules in random folds, 43.3 % when similar molecules are left out, 59.3 % on the other data set.",
-   "script": "scripts/train_mapping.ts"
+   "kind": "graph neural network that scores every way to cover the molecule, 5 networks of 3 layers of 48",
+   "trainedOn": "345 published models",
+   "file": "src/data/mapnet.json",
+   "kB": 365,
+   "tested": "The same mapping as published for 76.3 % of molecules in random folds, 53.8 % when similar molecules are left out, 68.6 % on the other data set.",
+   "script": "scripts/train_mapnet.py"
   },
   {
    "name": "Type network",
@@ -124,7 +124,7 @@
     "beads": 350
    },
    "state": "in the models",
-   "use": "Read into the library of published models; the mapping weights, the type network and the type trees learned from it."
+   "use": "Read into the library of published models; the mapping network, the type network and the type trees learned from it."
   },
   {
    "name": "Martini 3 Metabolome",
@@ -138,7 +138,7 @@
     "beads": 1337
    },
    "state": "in the models",
-   "use": "Read into the library of published models; the mapping weights, the type network and the type trees learned from it. The partition estimate is fitted on its simulated transfer free energies."
+   "use": "Read into the library of published models; the mapping network, the type network and the type trees learned from it. The partition estimate is fitted on its simulated transfer free energies."
   },
   {
    "name": "Martini 3 solvents (martini_v3.0.0_solvents_v1.itp)",
@@ -152,7 +152,7 @@
     "beads": 88
    },
    "state": "in the models",
-   "use": "Read into the library of published models; the mapping weights, the type network and the type trees learned from it."
+   "use": "Read into the library of published models; the mapping network, the type network and the type trees learned from it."
   },
   {
    "name": "Martini 3 ionizable lipids",
@@ -166,7 +166,7 @@
     "beads": 157
    },
    "state": "in the models",
-   "use": "Read into the library of published models; the mapping weights, the type network and the type trees learned from it."
+   "use": "Read into the library of published models; the mapping network, the type network and the type trees learned from it."
   },
   {
    "name": "Martini 3 steroid hormones",
@@ -180,7 +180,7 @@
     "beads": 146
    },
    "state": "in the models",
-   "use": "Read into the library of published models; the mapping weights, the type network and the type trees learned from it."
+   "use": "Read into the library of published models; the mapping network, the type network and the type trees learned from it."
   },
   {
    "name": "Martini 3 amino acids (martinize2)",
@@ -194,7 +194,7 @@
     "beads": 111
    },
    "state": "in the models",
-   "use": "Read into the library of published models; the mapping weights, the type network and the type trees learned from it."
+   "use": "Read into the library of published models; the mapping network, the type network and the type trees learned from it."
   },
   {
    "name": "M3-Bible",
@@ -323,9 +323,21 @@
   }
  },
  "mapping": {
-  "random": 68.7,
-  "similar": 43.3,
-  "other": 59.3
+  "random": 76.3,
+  "similar": 53.8,
+  "other": 68.6
+ },
+ "split": {
+  "random": {
+   "molecules": 342,
+   "network": 75.1,
+   "weights": 67.8
+  },
+  "similar": {
+   "molecules": 342,
+   "network": 54.1,
+   "weights": 40.6
+  }
  },
  "against": {
   "tool": "Auto-MartiniM3",
@@ -336,14 +348,14 @@
     {
      "measure": "Molecules with the published mapping",
      "theirs": 26.3,
-     "random": 63.2,
-     "similar": 53.2
+     "random": 74.9,
+     "similar": 61.4
     },
     {
      "measure": "Beads with the published atoms and type",
      "theirs": 16.1,
-     "random": 64,
-     "similar": 48.4
+     "random": 72.9,
+     "similar": 56.3
     }
    ]
   },
@@ -353,14 +365,14 @@
     {
      "measure": "Molecules with the published mapping",
      "theirs": 15.8,
-     "random": 66.2,
-     "similar": 48.9
+     "random": 74.3,
+     "similar": 58.8
     },
     {
      "measure": "Beads with the published atoms and type",
      "theirs": 8.5,
-     "random": 70.9,
-     "similar": 50.4
+     "random": 76,
+     "similar": 60.7
     }
    ]
   },
@@ -371,12 +383,12 @@
      {
       "measure": "Molecules with the published mapping",
       "theirs": 36.4,
-      "ours": 62.3
+      "ours": 71.4
      },
      {
       "measure": "Beads with the published atoms and type",
       "theirs": 17.2,
-      "ours": 46.5
+      "ours": 51.7
      }
     ]
    },
@@ -386,12 +398,12 @@
      {
       "measure": "Molecules with the published mapping",
       "theirs": 33.7,
-      "ours": 60.2
+      "ours": 69.9
      },
      {
       "measure": "Beads with the published atoms and type",
       "theirs": 15.4,
-      "ours": 45
+      "ours": 50.7
      }
     ]
    }
@@ -421,15 +433,15 @@
    "rows": [
     {
      "molecule": "1-ethylnaphthalene (12 heavy atoms)",
-     "ms": 46.6
+     "ms": 32.5
     },
     {
      "molecule": "ibuprofen (15)",
-     "ms": 38.4
+     "ms": 27.3
     },
     {
      "molecule": "ATP (31)",
-     "ms": 108.6
+     "ms": 76.7
     }
    ]
   },

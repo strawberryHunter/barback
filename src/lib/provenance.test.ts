@@ -15,7 +15,8 @@ function small(): Shipped {
     },
     typenet: { hidden: 48, layers: 4, networks: [0, 0, 0], types: ["C1", "P2"], trained: { beads: 6, molecules: 3 } },
     typetrees: { trees: [0, 0], columns: [1, 2, 3], types: ["C1", "P2"], trained: { beads: 6, molecules: 3 } },
-    weights: { molecules: 3, features: { ring: 1.5, hetero: -0.5 } },
+    mapnet: { hidden: 48, layers: 3, networks: [0, 0, 0, 0, 0], trained: { molecules: 3 } },
+    split: { random: { molecules: 342, network: 75, weights: 69 }, similar: { molecules: 342, network: 50, weights: 43 } },
     logp: { trained: 1, loo: { rmse: 3.68, r2: 0.899 } },
     benchmark: {
       random: { "the same, by the votes alone, %": 87.4, "the same, by the network alone, %": 87.8, "the same, by the trees alone, %": 86.5, "beads unlike every bead learned from": 651, molecules: 383, beads: 2154, "molecules asked for their mapping": 342, "same type for those, %": 71.6, "same type for the published atoms, %": 88.3, "same mapping, % of molecules": 69.3 },
@@ -43,7 +44,7 @@ function small(): Shipped {
     ],
     measured: { experiment: { molecules: 27, rmse: 2.03 }, simulationsAgainstExperiment: { molecules: 27, rmse: 2.47 } },
     timing: { machine: "a laptop", rows: [{ molecule: "ibuprofen (15)", medianMs: 38.4 }] },
-    kB: { library: 187, typenet: 397, typetrees: 195, weights: 4, logp: 30 },
+    kB: { library: 187, typenet: 397, typetrees: 195, mapnet: 366, logp: 30 },
   };
 }
 
@@ -63,7 +64,7 @@ describe("gather", () => {
       ["small", "2 small molecules (3 beads)", "in the models", "0123456"],
       ["metabolome", "1 metabolites (3 beads)", "in the models", "0123456"],
     ]);
-    expect(data[0].use).toBe("Read into the library of published models; the mapping weights, the type network and the type trees learned from it.");
+    expect(data[0].use).toBe("Read into the library of published models; the mapping network, the type network and the type trees learned from it.");
     expect(data[1].use).toContain("The partition estimate is fitted on its simulated transfer free energies.");
     expect(data.slice(2)).toEqual(OTHER_DATA);
     expect(publishedModels(data)).toBe(3);
@@ -71,9 +72,10 @@ describe("gather", () => {
 
   it("says for every trained model what it was trained on and how it tests", () => {
     const models = gather(small()).models;
-    expect(models.map((m) => m.file)).toEqual(["src/data/library.json", "src/data/weights.json", "src/data/typenet.json", "src/data/typetrees.json", "src/data/logp.json"]);
+    expect(models.map((m) => m.file)).toEqual(["src/data/library.json", "src/data/mapnet.json", "src/data/typenet.json", "src/data/typetrees.json", "src/data/logp.json"]);
     expect(models[0].trainedOn).toBe("3 published models, 6 beads");
-    expect(models[1].kind).toContain("2 weights");
+    expect(models[1].kind).toBe("graph neural network that scores every way to cover the molecule, 5 networks of 3 layers of 48");
+    expect(gather(small()).split.similar).toEqual({ molecules: 342, network: 50, weights: 43 });
     expect(models[1].tested).toContain("69.3 % of molecules in random folds, 45.6 % when similar molecules are left out, 59.3 % on the other data set");
     expect(models[2].kind).toBe("graph neural network, 3 networks of 4 layers of 48, 2 types");
     expect(models[2].tested).toContain("87.8 % of beads as published in random folds, 77.9 %");

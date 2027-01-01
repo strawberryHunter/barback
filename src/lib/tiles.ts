@@ -120,6 +120,8 @@ export class TileMaker {
     const size = atoms.length - shared.length / 2;
     const inRing = atoms.filter((x) => c.ring[x]).length;
     const state = inRing === 0 ? "chain" : inRing === atoms.length ? (atoms.every((x) => c.aromatic[x]) ? "arom" : "ring") : "mixed";
+    // the free oxygens of a carboxylate are equal, whichever of them is drawn with the double bond
+    const pi = (i: number) => (/[mp]$/.test(this.labels.fine[i]) ? 1 : c.pi[i]);
     let cutPi = 0;
     let cutEnd = 0;
     let cutPolar = 0;
@@ -128,9 +130,9 @@ export class TileMaker {
       for (const y of c.nbr[x]) {
         if (inside.has(y)) continue;
         if (c.nbr[y].length === 1) cutEnd++;
-        if (!c.aromatic[x] && !c.aromatic[y] && c.pi[x] && c.pi[y]) cutPi++;
+        if (!c.aromatic[x] && !c.aromatic[y] && pi(x) && pi(y)) cutPi++;
         const polar = (i: number) => c.atoms[i].el !== "C";
-        if ((polar(x) && c.pi[y] && !c.aromatic[y]) || (polar(y) && c.pi[x] && !c.aromatic[x])) cutPolar++;
+        if ((polar(x) && pi(y) && !c.aromatic[y]) || (polar(y) && pi(x) && !c.aromatic[x])) cutPolar++;
       }
     }
     const hetero = atoms.filter((x) => c.atoms[x].el !== "C").length;

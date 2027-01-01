@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { autoMap, createEngine, rankedMaps } from "./automap";
 import { library } from "./library";
-import { mappingProblem, solve } from "./mapping";
+import { mappingProblem, solveScored } from "./mapping";
+import { tileScores } from "./mapnet";
 
 const engine = createEngine(library());
 const pick = (id: string) => library().find((m) => m.id === id)!.chem;
@@ -23,11 +24,11 @@ describe("rankedMaps", () => {
   it("counts mappings that symmetry exchanges as one: benzene is cut into three pairs in two ways", () => {
     const chem = pick("BENZ");
     const problem = mappingProblem(chem, engine.counts);
-    const { coverProbability } = solve(problem, engine.weights);
+    const { coverProbability } = solveScored(problem, tileScores(engine.mapnet!, problem));
     const { maps } = rankedMaps(chem, engine);
     expect(maps[0].beads.map((b) => b.atoms.length)).toEqual([2, 2, 2]);
     expect(maps[0].probability).toBeCloseTo(coverProbability, 9);
-    expect(maps[0].probability).toBeGreaterThan(0.9);
+    expect(maps[0].probability).toBeGreaterThan(0.5); // either way alone has half of it at most
   });
 
   it("lists different mappings only, best first, and their probabilities stay below one", () => {

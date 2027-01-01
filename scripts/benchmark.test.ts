@@ -14,6 +14,7 @@ function rows(): Row[] {
       beads: 2,
       made: 2,
       sameMapping: true,
+      byWeights: false,
       foundBeads: 2,
       bonds: 3,
       bondsRight: 3,
@@ -27,6 +28,7 @@ function rows(): Row[] {
       beads: 2,
       made: 3,
       sameMapping: false,
+      byWeights: false,
       foundBeads: 1,
       bonds: 2,
       bondsRight: 1,
@@ -40,7 +42,7 @@ function rows(): Row[] {
 describe("counted", () => {
   it("keeps how many types were right and none of the types", () => {
     const row = counted(rows()[0]);
-    expect(row).toEqual({ id: "A", heavy: 6, beads: 2, made: 2, sameMapping: true, foundBeads: 2, bothRight: 1, typesRight: 1 });
+    expect(row).toEqual({ id: "A", heavy: 6, beads: 2, made: 2, sameMapping: true, byWeights: false, foundBeads: 2, bothRight: 1, typesRight: 1 });
     expect(JSON.stringify(row)).not.toContain("P4");
   });
 });
@@ -57,10 +59,12 @@ describe("summary", () => {
   });
 
   it("counts a handmade case the way it was counted by hand", () => {
-    const s = summary(rows());
+    const [a, b] = rows();
+    const s = summary([a, { ...b, byWeights: true }]);
     expect(s.molecules).toBe(2);
     expect(s.beads).toBe(4);
     expect(s["same mapping, % of molecules"]).toBe(50); // 1 of 2
+    expect(s["the same, by the log-linear weights alone, %"]).toBe(50); // the other one
     expect(s["published beads found, %"]).toBe(75); // (2 + 1) of 4 published
     expect(s["predicted beads that are published ones, %"]).toBe(60); // (2 + 1) of (2 + 3) made
     expect(s["bonds kept or cut as published, %"]).toBe(80); // (3 + 1) of (3 + 2)

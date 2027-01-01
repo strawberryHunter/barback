@@ -1,7 +1,7 @@
 /**
  * The files that keep trained models: the checkpoint of the type network (scripts/train_types.py) and the models of
  * the comparison (scripts/compare_models.py); the trees that name bead types (scripts/train_trees.py); pieces of
- * scripts/build_library.py. They need a Python with torch, with scikit-learn, or with RDKit; set
+ * scripts/build_library.py; the sums over mappings and the three-way split of scripts/train_mapnet.py. They need a Python with torch, with scikit-learn, or with RDKit; set
  * BARBACK_PYTHON to one. Where there is none the test is skipped by name, never quietly passed.
  */
 import { execFileSync } from "node:child_process";
@@ -156,6 +156,49 @@ print(json.dumps({"first": first.tolist(), "second": second.tolist(), "third": t
       expect(out.columns).toEqual([0, 1, 2, 3, 4]);
       expect(out.trained).toEqual({ beads: 60, molecules: 3 });
       expect(out.refused).toMatch(/was written by scikit-learn 0\.0, this is /);
+    } finally {
+      rmSync(folder, { recursive: true });
+    }
+  });
+});
+
+describe("the training of the mapping network", () => {
+  it.skipIf(!has("torch"))("sums over all covers as counting them one by one does, keeps groups together and counts test molecules once", () => {
+    const folder = mkdtempSync(join(tmpdir(), "barback-mapnet-"));
+    try {
+      const code = `
+import json, math, sys
+sys.path.insert(0, sys.argv[1])
+import numpy as np, torch
+import train_mapnet as t
+# three atoms in a row; the covers are 0|1|2, 01|2, 0|12 and 012, and the last edge of 0|12 lays two tiles at once
+cells = [[0], [1], [2], [0, 1], [1, 2], [0, 1, 2]]
+edges = [(0, 1, 0, -1), (0, 2, 3, -1), (0, 3, 0, 4), (0, 3, 5, -1), (1, 2, 1, -1), (2, 3, 2, -1)]  # in the order of the states, as export_mappings.ts writes them
+m = t.Molecule({"id": "a", "cluster": 0, "random": 0, "similar": 0, "trainable": True, "atoms": [[0], [1], [0]], "bonds": [[0, 1, 0], [1, 2, 0]],
+                "tiles": [{"own": c, "shared": [], "around": []} for c in cells], "features": [[] for _ in cells], "small": [False] * 6, "keys": [[i] * 4 for i in range(6)],
+                "others": [[], [], [], []], "used": [0, 0, 1, 1, 0, 0], "published": [3, 2],
+                "covers": {"states": 4, **dict(zip(("from", "to", "tile", "second"), map(list, zip(*edges))))}}, 2, 1, 3)
+score = [0.3, -1.2, 0.8, 1.1, -0.4, 0.9]
+covers = [(0, 1, 2), (3, 2), (0, 4), (5,)]
+weigh = [math.exp(sum(score[k] for k in c)) for c in covers]
+batch = t.Batch([m, m], [(m.features, np.ones(6, dtype=bool))] * 2)
+whole, p = batch.probabilities(torch.tensor(score * 2))
+groups = [0] * 5 + [1, 2, 3, 3, 4, 5]
+part = t.split(groups, 1, 3)
+for kind in ("random", "similar"):
+    for k in range(5):
+        places = {"weights alone": {f"m{k}": 1, f"n{k}": 0}, "chosen": {f"m{k}": 0, f"n{k}": None if k == 0 else 2}}
+        open(f"{sys.argv[2]}/{kind}-{k}.json", "w").write(json.dumps({"training and validation": 8, "chosen": "all alike", "choices": {"all alike": {"validation, % by cluster": 60}}, "test": places}))
+print(json.dumps({"whole": whole.tolist(), "byHand": math.log(sum(weigh)), "p": p.tolist(), "pByHand": [sum(w for w, c in zip(weigh, covers) if k in c) / sum(weigh) for k in range(6)],
+                  "place": t.place(m, np.array(score)), "together": all(len({q for g, q in zip(groups, part) if g == h}) == 1 for h in groups), "sizes": sorted(part.count(k) for k in range(3)), "sum": t.sum_up(sys.argv[2])["similar"]}))
+`;
+      const out = python(code, folder) as { whole: number[]; byHand: number; p: number[]; pByHand: number[]; place: number; together: boolean; sizes: number[]; sum: Record<string, unknown> };
+      for (const w of out.whole) expect(w).toBeCloseTo(out.byHand, 6);
+      out.p.forEach((p, i) => expect(p).toBeCloseTo(out.pByHand[i % 6], 6));
+      expect(out.place).toBe(0); // 01|2 has the highest score of the four
+      expect(out.together).toBe(true);
+      expect(out.sizes).toEqual([3, 3, 5]);
+      expect(out.sum).toMatchObject({ molecules: 10, network: 50, weights: 50, "among the first three, network": 90, "only the network": 5, "only the weights": 5 });
     } finally {
       rmSync(folder, { recursive: true });
     }

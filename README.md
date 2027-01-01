@@ -15,8 +15,8 @@ is a PubChem lookup of the measured log P, when you press that button.
 Hand it a PDB, GRO, XYZ, MOL/SDF, MOL2 or Martini ITP file — or no file at all: type a name or a SMILES string
 and PubChem sends the 3D structure, or paste the text of a structure file anywhere on the page — and it will
 
-- **work out the mapping**: all the ways the heavy atoms can be cut into groups of at most four, scored by a
-  model fitted on the published Martini 3 mappings, with the probability of every bead, and the next most
+- **work out the mapping**: all the ways the heavy atoms can be cut into groups, scored by a graph network
+  trained on the published Martini 3 mappings, with the probability of every bead, and the next most
   likely ways to cut it beside it;
 - **choose the bead types** from two answers, averaged: a small graph network and a hundred decision trees,
   both trained on the published beads. Every bead keeps its runners-up, and the published beads that look
@@ -116,14 +116,30 @@ number is measured, with a worked example, is on the page "How it was tested"
 
 | | mapping identical | published beads found | bonds right | type identical | type identical, no equal bead learned | within one level | atoms and type both right |
 |---|---|---|---|---|---|---|---|
-| random folds | 68.7 % | 85.5 % | 94.2 % | 90.5 % | 77.6 % | 96 % | 78.7 % |
-| the most similar molecules left out | 43.3 % | 62.6 % | 85.8 % | 81.9 % | 75.8 % | 91.6 % | 52.1 % |
-| 172 molecules from a library it has never seen (547 beads) | 59.3 % | 61.2 % | 82.1 % | 71.8 % | 69.9 % | 94.7 % | 43.1 % |
+| random folds | 76.3 % | 89.4 % | 95.8 % | 90.5 % | 77.6 % | 96 % | 82.5 % |
+| the most similar molecules left out | 53.8 % | 75.2 % | 90.6 % | 81.9 % | 75.8 % | 91.6 % | 63.5 % |
+| 172 molecules from a library it has never seen (547 beads) | 68.6 % | 67.3 % | 84.9 % | 71.8 % | 69.9 % | 94.7 % | 48.1 % |
 
 Types are asked for 2,154 beads of 383 molecules in the first two rows, mappings for 342 of these molecules: the 18
-steroids and 24 amino acids added in 0.9.0 teach bead types only, because a mapping model trained on them too
-found fewer of the other published mappings. Left out of the mapping model as they are, a new steroid or peptide
-should not be expected to get the published mapping.
+steroids and 24 amino acids added in 0.9.0 teach bead types only, because the mapping model of that version, trained
+on them too, found fewer of the other published mappings. Left out of the mapping model as they are, a new steroid
+or peptide should not be expected to get the published mapping.
+
+Since 0.10.0 a graph network scores the mappings; before, 90 log-linear weights did. On the same molecules the
+published mapping went from 68.7 % to 76.3 % in the first row, from 43.3 % to 53.8 % in the second and from 59.3 %
+to 68.6 % in the third, a library that was not looked at while the network was built. Because its settings were
+chosen among several, it was also put through a split into training, validation and test molecules (60, 20 and 20 %,
+five times, so that every molecule is tested once; [`validation/mapping-split.json`](validation/mapping-split.json)):
+the settings are chosen on the validation molecules and the test molecules are looked at once.
+
+| published mapping found, test molecules only | network | log-linear weights |
+|---|---|---|
+| split at random | 75.1 % | 67.8 % |
+| similar molecules never split | 54.1 % | 40.6 % |
+
+69 of the 342 molecules are nucleotides of one family. With the similar molecules left out they tend to be right or
+wrong together, so the second rows move by several points with the random start of the training. Without them the
+second row of the first table is 59 %, against 50.2 % for the weights.
 
 The type is the mean of two answers, a graph network and a hundred randomized decision trees. Alone they are
 right 89.5 % and 90 % of the time in the first row, 76.6 % and 80.4 % in the second, 71.5 % and 68 % in the third.
@@ -142,14 +158,14 @@ Against the tool that exists, on molecules neither has an advantage on:
 [Auto-MartiniM3](https://github.com/Martini-Force-Field-Initiative/Automartini_M3) was run as a program on
 the 166 molecules of at most 25 heavy atoms of a library Barback never saw (M3-Bible; in none of its models)
 and gave a model for 154. On those 154 it has the published mapping for 36.4 % of molecules and the
-published atoms and type for 17.2 % of beads; Barback 62.3 % and 46.5 %. Over all 166, with no model counted
-as nothing found, 33.7 % and 15.4 % against 60.2 % and 45.0 %.
+published atoms and type for 17.2 % of beads; Barback 71.4 % and 51.7 %. Over all 166, with no model counted
+as nothing found, 33.7 % and 15.4 % against 69.9 % and 50.7 %.
 
 On Barback's own library the same tool was run on the molecules of at most 25 heavy atoms and gave a
 model for 171 of 284. On those 171 it has the published mapping for 26.3 % of molecules and the published
-atoms and type for 16.1 % of beads; Barback, with each molecule left out of what it learned from, 63.2 % and
-64 % (53.2 % and 48.4 % when the similar molecules are left out too). Over all 284, with no model counted
-as nothing found, 15.8 % and 8.5 % against 66.2 % and 70.9 %. What is counted is agreement with the published
+atoms and type for 16.1 % of beads; Barback, with each molecule left out of what it learned from, 74.9 % and
+72.9 % (61.4 % and 56.3 % when the similar molecules are left out too). Over all 284, with no model counted
+as nothing found, 15.8 % and 8.5 % against 74.3 % and 76 %. What is counted is agreement with the published
 models: Barback learned from published models and Auto-MartiniM3 works from rules, so this shows how well
 each reproduces them, not how well a model simulates. The first screen of the page shows the comparison on
 the library Barback never saw; the page "Models and validation" shows both, the kinds of model that were
@@ -287,7 +303,7 @@ and checks the atoms and writes the folder only when it is given one (`out`).
 
 ```sh
 npm install
-npm test          # 677 tests; nine of them call Python (pypdf to read a PDF back, PyTorch and
+npm test          # 683 tests; ten of them call Python (pypdf to read a PDF back, PyTorch and
                   # scikit-learn for the models, RDKit for the library) and are skipped by name
                   # where it lacks them: BARBACK_PYTHON=/path/to/python npm test
 npm run build     # the page, into dist/
@@ -296,8 +312,10 @@ npm run build:node
 
 The library of published models is built from the sources below with
 `python scripts/build_library.py --sm <M3-Small-Molecules> --met <M3-Metabolome> --ff <martini-forcefields> --lip <M3_Ionizable_Lipids> --ste <M3-Steroid-Hormones> --aa <vermouth-martinize> --out src/data/library.json`,
-the mapping weights with `npx vite-node scripts/train_mapping.ts`, the free-energy fit with
-`npx vite-node scripts/fit_logp.ts`, and the network with `npx vite-node scripts/export_beads.ts` followed by
+the mapping network with `npx vite-node scripts/export_mappings.ts -- mappings.json` followed by
+`python scripts/train_mapnet.py mappings.json --out src/data/mapnet.json` (PyTorch), the log-linear weights it
+is compared with by `npx vite-node scripts/train_mapping.ts`, the free-energy fit with
+`npx vite-node scripts/fit_logp.ts`, and the type network with `npx vite-node scripts/export_beads.ts` followed by
 `python scripts/train_types.py` (PyTorch; the weights ship as int8 and the browser runs them on its own) and
 `python scripts/train_trees.py` (scikit-learn; two bytes a node).
 `npx vite-node scripts/benchmark.ts` writes the tables above, `npx vite-node scripts/check_guide.ts`
@@ -328,7 +346,7 @@ Every molecule's generated run folder was executed directly in GROMACS (`2024.5-
 | Molecule | Beads | Charge | Water | Box (nm) | EM Fmax (kJ/mol/nm) | 20 ps MD | LINCS warnings |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | ATP | 13 | -4 | 981 | 5.00 | 61.4 | ok | 0 |
-| Cholesterol | 9 | 0 | 714 | 4.50 | 72.9 | ok | 0 |
+| Cholesterol | 9 | 0 | 712 | 4.50 | 87 | ok | 0 |
 | Caffeine | 7 | 0 | 504 | 4.00 | 56.2 | ok | 0 |
 | Ibuprofen | 6 | 0 | 501 | 4.00 | 76.3 | ok | 0 |
 | Aspirin | 5 | 0 | 504 | 4.00 | 71.4 | ok | 0 |

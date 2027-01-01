@@ -150,6 +150,16 @@ export interface Example {
   beads: { atoms: number[]; published: string; given: string }[];
 }
 
+/**
+ * One fifth of the molecules in turn is the test; the settings are chosen on the validation quarters of the rest. How
+ * many test molecules get their published mapping from the network, and from the log-linear weights it replaced.
+ */
+export interface SplitResult {
+  molecules: number;
+  network: number;
+  weights: number;
+}
+
 export interface Provenance {
   models: TrainedModel[];
   data: DataSet[];
@@ -158,6 +168,8 @@ export interface Provenance {
   example: Example;
   /** Molecules that get the published mapping when left out, %, in the three tests. */
   mapping: { random: number; similar: number; other: number | null };
+  /** The mapping network with its settings chosen on validation molecules and tried on test molecules. */
+  split: Record<"random" | "similar", SplitResult>;
   against: Versus;
   checks: Checks;
 }
@@ -195,7 +207,9 @@ export interface Shipped {
   library: { sources: Record<string, Source>; molecules: { src: string; id?: string; name?: string; beads: [string, number[], unknown?][] }[] };
   typenet: { hidden: number; layers: number; networks: unknown[]; types: string[]; trained: { beads: number; molecules: number } };
   typetrees: { trees: unknown[]; columns: number[]; types: string[]; trained: { beads: number; molecules: number } };
-  weights: { molecules: number; features: Record<string, number> };
+  mapnet: { hidden: number; layers: number; networks: unknown[]; trained: { molecules: number } };
+  /** validation/mapping-split.json: training, validation and test molecules for the mapping network. */
+  split: Record<"random" | "similar", SplitResult>;
   logp: { trained: number; loo: { rmse: number; r2: number } };
   /** The summaries of validation/benchmark-{random,similar,external}.json. */
   benchmark: Record<"random" | "similar" | "external", Record<string, number>>;
@@ -218,7 +232,7 @@ export interface Shipped {
   /** validation/backward.json, where it exists: the other tool's atoms and Barback's own, a line per test molecule. */
   backward?: { tool: string; version: string; tries: number; forcefield: string; runs: { asked: number; came: number }; molecules: BackRow[]; barback: BackRow[] };
   /** The size of each shipped file in kB. */
-  kB: Record<"library" | "typenet" | "typetrees" | "weights" | "logp", number>;
+  kB: Record<"library" | "typenet" | "typetrees" | "mapnet" | "logp", number>;
 }
 
 /** What each source of the library is called in a sentence. */
@@ -400,9 +414,11 @@ export function exampleOf(key: string, library: Shipped["library"], rows: Shippe
   return { key, name: molecule.name ?? key, sameMapping: row.sameMapping, beads: beads.map((b, k) => ({ atoms: b[1], published: row.types[k].published, given: row.types[k].given })) };
 }
 
+const splitOf = ({ molecules, network, weights }: SplitResult): SplitResult => ({ molecules, network, weights });
+
 /** The whole account, from the parsed shipped files. Throws when a file lacks what the account needs. */
 export function gather(shipped: Shipped): Provenance {
-  const { library, typenet, typetrees, weights, logp, benchmark, comparison, kB } = shipped;
+  const { library, typenet, typetrees, mapnet, logp, benchmark, comparison, kB } = shipped;
   const withAtoms = (molecules: Shipped["library"]["molecules"]) => molecules.reduce((t, m) => t + m.beads.filter((b) => b[1].length > 0).length, 0);
   const beads = withAtoms(library.molecules);
 
@@ -420,7 +436,7 @@ export function gather(shipped: Shipped): Provenance {
       holds: `${molecules.length} ${what} (${withAtoms(molecules)} beads)`,
       count: { molecules: molecules.length, beads: withAtoms(molecules) },
       state: "in the models",
-      use: `Read into the library of published models; the mapping weights, the type network and the type trees learned from it.${key === "met" ? " The partition estimate is fitted on its simulated transfer free energies." : ""}`,
+      use: `Read into the library of published models; the mapping network, the type network and the type trees learned from it.${key === "met" ? " The partition estimate is fitted on its simulated transfer free energies." : ""}`,
     };
   });
   const known = new Set(Object.keys(library.sources));
@@ -439,14 +455,14 @@ export function gather(shipped: Shipped): Provenance {
       script: "scripts/build_library.py",
     },
     {
-      name: "Mapping weights",
+      name: "Mapping network",
       decides: "Which atoms go together into one bead.",
-      kind: `log-linear scoring of every way to cover the molecule, ${Object.keys(weights.features).length} weights`,
-      trainedOn: `${weights.molecules} published models`,
-      file: "src/data/weights.json",
-      kB: kB.weights,
+      kind: `graph neural network that scores every way to cover the molecule, ${mapnet.networks.length} networks of ${mapnet.layers} layers of ${mapnet.hidden}`,
+      trainedOn: `${mapnet.trained.molecules} published models`,
+      file: "src/data/mapnet.json",
+      kB: kB.mapnet,
       tested: `The same mapping as published for ${random["same mapping, % of molecules"]} % of molecules in random folds, ${similar["same mapping, % of molecules"]} % when similar molecules are left out, ${external["same mapping, % of molecules"]} % on the other data set.`,
-      script: "scripts/train_mapping.ts",
+      script: "scripts/train_mapnet.py",
     },
     {
       name: "Type network",
@@ -522,6 +538,7 @@ export function gather(shipped: Shipped): Provenance {
       similar: asked(similar, "same mapping, % of molecules", "similar"),
       other: folds.external ? asked(external, "same mapping, % of molecules", "external") : null,
     },
+    split: { random: splitOf(shipped.split.random), similar: splitOf(shipped.split.similar) },
     against: versus(shipped.automartini),
     checks: checksOf(shipped.sasa, shipped.backmap, shipped.measured, shipped.timing, shipped.bonded, shipped.backward),
   };

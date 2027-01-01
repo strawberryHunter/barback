@@ -1,10 +1,11 @@
 /**
  * Finds the mapping of a molecule: which heavy atoms form each bead.
  *
- * Every way to cover the molecule with tiles has a score, the sum over its tiles of weights times features. The features
- * are how often the published models use the same fragment as a bead, and the size, ring state, cut bonds and symmetry
- * of the tile. The weights are fitted (scripts/train_mapping.ts) so that the published mappings are as probable as
- * possible among all covers, a conditional random field. Covers that the symmetry of the molecule turns into each other
+ * Every way to cover the molecule with tiles has a score, the sum of the scores of its tiles. The features of a tile are
+ * how often the published models use the same fragment as a bead, and the size, ring state, cut bonds and symmetry of the
+ * tile. The network of mapnet.ts turns them and the atoms around the tile into its score; weights times features
+ * (scripts/train_mapping.ts) are the simpler model it is compared with. Both are fitted so that the published mappings
+ * are as probable as possible among all covers, a conditional random field. Covers that the symmetry of the molecule turns into each other
  * are one mapping. The result is the most probable mapping, and each of its beads comes with the probability that a
  * cover drawn from the model has it.
  */
@@ -199,8 +200,13 @@ export const scores = (rows: readonly (readonly [number, number][])[], weights: 
 
 /** The most probable mapping, its probability with its mirror images, and the probability of each bead. */
 export function solve(p: Problem, weights: ArrayLike<number>): { tiles: Tile[]; probability: number[]; coverProbability: number; covers: number } {
-  const [best] = rankMappings(p.chem, p, weights, 1);
-  const { p: prob } = marginals(p.lattice, scores(p.rows, weights));
+  return solveScored(p, scores(p.rows, weights));
+}
+
+/** The same with a score for every tile of the problem. */
+export function solveScored(p: Problem, score: Float64Array): ReturnType<typeof solve> {
+  const [best] = rankScored(p.chem, p, score, 1);
+  const { p: prob } = marginals(p.lattice, score);
   const at = new Map(p.tiles.map((t, i) => [t, i]));
   // with every tile equally likely the sum over the lattice counts the mappings the molecule allows
   const { logZ: logCount } = marginals(p.lattice, new Float64Array(p.rows.length));
@@ -227,7 +233,11 @@ const MAX_LISTED = 4096;
  * pairs of carbons, and they are one mapping.
  */
 export function rankMappings(chem: Chem, p: Problem, weights: ArrayLike<number>, wanted: number): RankedMapping[] {
-  const s = scores(p.rows, weights);
+  return rankScored(chem, p, scores(p.rows, weights), wanted);
+}
+
+/** The same with a score for every tile of the problem. */
+export function rankScored(chem: Chem, p: Problem, s: Float64Array, wanted: number): RankedMapping[] {
   const { logZ } = marginals(p.lattice, s);
   const maker = new TileMaker(chem);
   const key = p.tiles.map((t) => maker.keys(t).wide);

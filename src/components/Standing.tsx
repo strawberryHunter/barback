@@ -23,7 +23,7 @@ const BUILT_ON: { name: string; url: string; what: string }[] = [
 
 /** The steps of the page, with a short name for the algorithm of each and the words its account must still hold. */
 const FLOW: { from: string; to: string; how: string; file: string; says: string }[] = [
-  { from: "Your atoms", to: "Beads", how: "Log-linear scoring", file: "src/data/weights.json", says: "log-linear" },
+  { from: "Your atoms", to: "Beads", how: "Neural network over all mappings", file: "src/data/mapnet.json", says: "graph neural network" },
   { from: "Beads", to: "Bead types", how: "Neural network + decision trees", file: "src/data/typenet.json", says: "graph neural network" },
   { from: "Bead types", to: "log P", how: "Ridge regression", file: "src/data/logp.json", says: "ridge regression" },
 ];

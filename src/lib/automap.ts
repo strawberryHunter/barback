@@ -1,11 +1,13 @@
 /** One call from a molecule to its Martini 3 beads: published model when there is one, otherwise mapping and types by example. */
+import mapnetFile from "../data/mapnet.json";
 import netFile from "../data/typenet.json";
 import treesFile from "../data/typetrees.json";
 import weightFile from "../data/weights.json";
 import { isomorphism } from "./graph";
 import { marginals } from "./lattice";
 import type { LibraryMolecule } from "./library";
-import { FEATURES, mappingProblem, rankMappings, sampleOf, teachesMapping, scores, solve, TileCounts } from "./mapping";
+import { readMapNet, tileScores, type MapNet, type MapNetFile } from "./mapnet";
+import { FEATURES, mappingProblem, rankScored, sampleOf, teachesMapping, scores, solveScored, TileCounts, type Problem } from "./mapping";
 import type { Chem } from "./perceive";
 import { atomLabels, tileId, type Tile } from "./tiles";
 import { beadGraph, netTypes, readTypeNet, type TypeNet, type TypeNetFile } from "./typenet";
@@ -54,6 +56,8 @@ export interface AutoMap {
 export interface Engine {
   molecules: readonly LibraryMolecule[];
   counts: TileCounts;
+  /** scores the tiles of a molecule; without it the weights of the log-linear model do */
+  mapnet: MapNet | null;
   weights: Float64Array;
   typed: TypedBead[];
   /** the two models that name bead types; without either of them the similar beads decide */
@@ -69,8 +73,11 @@ export function createEngine(molecules: readonly LibraryMolecule[]): Engine {
     if (!(f in table)) throw new Error(`src/data/weights.json has no weight for "${f}": run scripts/train_mapping.ts -- --write`);
     return table[f];
   });
-  return { molecules, counts, weights, typed: typedBeads(molecules), net: readTypeNet(netFile as unknown as TypeNetFile), trees: readTypeTrees(treesFile as unknown as TypeTreesFile) };
+  return { molecules, counts, mapnet: readMapNet(mapnetFile as unknown as MapNetFile), weights, typed: typedBeads(molecules), net: readTypeNet(netFile as unknown as TypeNetFile), trees: readTypeTrees(treesFile as unknown as TypeTreesFile) };
 }
+
+/** How good a bead every tile of the molecule is. */
+const scoreTiles = (problem: Problem, engine: Pick<Engine, "mapnet" | "weights">): Float64Array => (engine.mapnet ? tileScores(engine.mapnet, problem) : scores(problem.rows, engine.weights));
 
 /** Published models of this molecule: same atoms, bonds and hydrogens first, then the same skeleton with other hydrogens. */
 export function findPublished(chem: Chem, molecules: readonly LibraryMolecule[]): Match[] {
@@ -209,7 +216,7 @@ export function autoMap(chem: Chem, engine: Engine, options: AutoMapOptions = {}
   const match = matches[0] ?? null;
   if (match?.sameHydrogens && !options.predict) return { beads: publishedMap(chem, match), origin: "published", match, coverProbability: 1, covers: 1 };
   const problem = mappingProblem(chem, engine.counts);
-  const { tiles, probability, coverProbability, covers } = solve(problem, engine.weights);
+  const { tiles, probability, coverProbability, covers } = solveScored(problem, scoreTiles(problem, engine));
   return { beads: beadsOfTiles(chem, tiles, probability, (t, charge) => typeTile(chem, t, charge, engine, options.skip)), origin: "predicted", match, coverProbability, covers };
 }
 
@@ -222,7 +229,8 @@ export interface RankedMap {
 /** The most probable mappings of a molecule with their bead types, the best first, whether or not a model is published. */
 export function rankedMaps(chem: Chem, engine: Engine, wanted = 6): { maps: RankedMap[]; covers: number } {
   const problem = mappingProblem(chem, engine.counts);
-  const { p } = marginals(problem.lattice, scores(problem.rows, engine.weights));
+  const score = scoreTiles(problem, engine);
+  const { p } = marginals(problem.lattice, score);
   const at = new Map(problem.tiles.map((t, i) => [t, i]));
   const { logZ } = marginals(problem.lattice, new Float64Array(problem.rows.length));
   // the likely mappings have most of their beads in common, and typing a bead is what takes the time
@@ -234,7 +242,7 @@ export function rankedMaps(chem: Chem, engine: Engine, wanted = 6): { maps: Rank
     return known;
   };
   return {
-    maps: rankMappings(chem, problem, engine.weights, wanted).map(({ tiles, probability }) => ({
+    maps: rankScored(chem, problem, score, wanted).map(({ tiles, probability }) => ({
       beads: beadsOfTiles(chem, tiles, tiles.map((t) => Math.min(1, p[at.get(t)!])), typeOf),
       probability,
     })),

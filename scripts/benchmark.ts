@@ -5,16 +5,18 @@
  *   npx vite-node scripts/benchmark.ts -- similar nets ten folds, molecules with similar fragments stay together
  *   npx vite-node scripts/benchmark.ts -- external f   molecules of another data set (JSON in the format of library.json)
  *
- * For every test molecule the fragment counts, the weights, the beads that vote for types and the network that names
- * types come from the other folds only; `nets` is the folder with the networks and the trees of the folds
- * (scripts/train_types.py and scripts/train_trees.py, --folds random and --folds similar). Writes
+ * For every test molecule the fragment counts, the network that cuts it into beads, the beads that vote for types and
+ * the network that names types come from the other folds only; `nets` is the folder with the networks and the trees of
+ * the folds (scripts/train_mapnet.py, scripts/train_types.py and scripts/train_trees.py, --folds random and --folds
+ * similar). The log-linear weights, fitted to the other folds as well, are the simpler way to compare with. Writes
  * validation/benchmark-<name>.json.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { autoMap, createEngine, findPublished, typeTile, beadCharges, type Engine } from "../src/lib/automap";
 import { pairTiles, sameMapping } from "../src/lib/compare";
 import { library, type LibraryMolecule } from "../src/lib/library";
-import { mappingProblem, publishedTiles, solve, TileCounts } from "../src/lib/mapping";
+import { readMapNet, tileScores, type MapNetFile } from "../src/lib/mapnet";
+import { mappingProblem, publishedTiles, solve, solveScored, TileCounts } from "../src/lib/mapping";
 import { perceive } from "../src/lib/perceive";
 import type { Tile } from "../src/lib/tiles";
 import { readTypeNet, type TypeNetFile } from "../src/lib/typenet";
@@ -32,6 +34,8 @@ export interface Row {
   made: number;
   /** same groups of atoms, up to the symmetry of the molecule */
   sameMapping: boolean;
+  /** the same, when the log-linear weights choose the mapping */
+  byWeights: boolean;
   foundBeads: number;
   bonds: number;
   bondsRight: number;
@@ -45,7 +49,7 @@ export interface Row {
   mapped?: boolean;
 }
 
-function judge(id: string, m: { chem: LibraryMolecule["chem"] }, official: Tile[], types: string[], made: Tile[], probability: number[], engine: Engine, skip?: (molecule: number) => boolean): Row {
+function judge(id: string, m: { chem: LibraryMolecule["chem"] }, official: Tile[], types: string[], made: Tile[], probability: number[], simpler: Tile[], engine: Engine, skip?: (molecule: number) => boolean): Row {
   const c = m.chem;
   const same = sameMapping(c, official, made);
   const pairs = (ts: Tile[]) => new Set(ts.flatMap((t) => t.atoms.flatMap((a) => t.atoms.map((b) => `${a}-${b}`))));
@@ -69,6 +73,7 @@ function judge(id: string, m: { chem: LibraryMolecule["chem"] }, official: Tile[
     beads: official.length,
     made: made.length,
     sameMapping: same,
+    byWeights: sameMapping(c, official, simpler),
     foundBeads: same ? official.length : found.size,
     bonds: c.bonds.length,
     bondsRight: same ? c.bonds.length : c.bonds.filter(([i, j]) => a.has(`${i}-${j}`) === b.has(`${i}-${j}`)).length,
@@ -79,8 +84,8 @@ function judge(id: string, m: { chem: LibraryMolecule["chem"] }, official: Tile[
 }
 
 /** A row without the bead types, for a data set that is not ours to hand on: only how many beads came out right. */
-export function counted({ id, heavy, beads, made, sameMapping, foundBeads, bothRight, types }: Row) {
-  return { id, heavy, beads, made, sameMapping, foundBeads, bothRight, typesRight: types.filter((t) => t.given === t.published).length };
+export function counted({ id, heavy, beads, made, sameMapping, byWeights, foundBeads, bothRight, types }: Row) {
+  return { id, heavy, beads, made, sameMapping, byWeights, foundBeads, bothRight, typesRight: types.filter((t) => t.given === t.published).length };
 }
 
 export function summary(rows: readonly Row[]) {
@@ -98,6 +103,7 @@ export function summary(rows: readonly Row[]) {
     molecules: rows.length,
     beads: types.length,
     "same mapping, % of molecules": pct(cut.filter((r) => r.sameMapping).length, cut.length),
+    "the same, by the log-linear weights alone, %": pct(cut.filter((r) => r.byWeights).length, cut.length),
     "molecules asked for their mapping": cut.length,
     "molecules of more than one bead": several.length,
     "same mapping, % of molecules of more than one bead": pct(several.filter((r) => r.sameMapping).length, several.length),
@@ -132,16 +138,18 @@ function crossValidate(kind: "random" | "similar", nets: string): Row[] {
     const test = entries.map((_, i) => i).filter((i) => fold[i] === k);
     for (const i of test) if (entries[i].teaches) counts.add(entries[i].s, -1);
     const weights = fit(entries.filter((e, i) => fold[i] !== k && e.trainable && e.teaches).map((e) => prepare(e, counts))).x;
+    const mapnet = readMapNet(JSON.parse(readFileSync(`${nets}/${kind}-${k}-map.json`, "utf8")) as MapNetFile);
     const net = readTypeNet(JSON.parse(readFileSync(`${nets}/${kind}-${k}.json`, "utf8")) as TypeNetFile);
     const trees = readTypeTrees(JSON.parse(readFileSync(`${nets}/${kind}-${k}-trees.json`, "utf8")) as TypeTreesFile);
     // the beads that vote are counted without the test molecules, so that how often a bead occurs in those is not known either
-    const engine: Engine = { molecules: lib, counts, weights, typed: typedBeads(lib.filter((_, i) => fold[i] !== k)), net, trees };
+    const engine: Engine = { molecules: lib, counts, mapnet, weights, typed: typedBeads(lib.filter((_, i) => fold[i] !== k)), net, trees };
     for (const i of test) {
       const e = entries[i];
       if (!e.trainable) continue;
-      const r = solve(mappingProblem(e.s.chem, counts, e.s.tiles, e.s.keys), weights);
+      const problem = mappingProblem(e.s.chem, counts, e.s.tiles, e.s.keys);
+      const r = solveScored(problem, tileScores(mapnet, problem));
       const types = lib[i].beads.filter((b) => b.atoms.length).map((b) => b.type);
-      rows.push({ ...judge(e.s.id, lib[i], e.official, types, r.tiles, r.probability, engine), mapped: e.teaches });
+      rows.push({ ...judge(e.s.id, lib[i], e.official, types, r.tiles, r.probability, solve(problem, weights).tiles, engine), mapped: e.teaches });
     }
     for (const i of test) if (entries[i].teaches) counts.add(entries[i].s, 1);
   }
@@ -182,7 +190,7 @@ function external(file: string): Row[] {
     }
     const r = autoMap(chem, engine, { predict: true });
     const made = r.beads.filter((b) => b.atoms.length);
-    rows.push(judge(x.name, m, official, types, made, made.map((b) => b.mappingProbability), engine));
+    rows.push(judge(x.name, m, official, types, made, made.map((b) => b.mappingProbability), solve(mappingProblem(chem, engine.counts), engine.weights).tiles, engine));
   }
   console.log(`${raw.length} molecules: ${known.length} are in the library (mapping differs for ${differs.length}: ${differs.join(" ")}), ${twice} listed twice, ${odd.length} with one heavy atom or an empty bead, ${rows.length} new`);
   return rows;

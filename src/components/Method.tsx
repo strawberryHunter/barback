@@ -92,7 +92,7 @@ function ExampleFigure({ dark }: { dark: boolean }) {
 }
 
 const STEPS: { title: string; text: string }[] = [
-  { title: "Take a published model away", text: "The molecule leaves everything Barback learns from. The mapping weights, the network and the trees are trained again without it." },
+  { title: "Take a published model away", text: "The molecule leaves everything Barback learns from. The networks and the trees are trained again without it." },
   { title: "Ask with the atoms alone", text: "Barback gets the elements, the bonds and the hydrogens of the molecule, and nothing of the model." },
   { title: "Compare with the published model", text: "Bead by bead: are the same atoms together, and is the type the same?" },
 ];
@@ -113,6 +113,37 @@ function HiddenFigure({ kind }: { kind: (typeof TESTS)[number]["key"] }) {
       )}
       {kind === "other" && <line x1={217} x2={217} y1={4} y2={60} className="stroke-line" strokeWidth={1.5} />}
     </svg>
+  );
+}
+
+const PARTS = [
+  { name: "Training", share: 60, text: "The network learns from these.", fill: "bg-accent" },
+  { name: "Validation", share: 20, text: "The settings that do best here are kept.", fill: "bg-accent/45" },
+  { name: "Test", share: 20, text: "Looked at once, after the choice.", fill: "bg-muted/35" },
+];
+
+/** The molecules as one bar in three parts, each with what it is for; the parts change places until all were tested. */
+function SplitFigure() {
+  return (
+    <figure>
+      <div className="flex h-7 gap-1" aria-hidden="true">
+        {PARTS.map((p) => (
+          <div key={p.name} className={p.fill} style={{ width: `${p.share}%` }} />
+        ))}
+      </div>
+      <dl className="mt-3 grid gap-2 text-[16px] leading-relaxed sm:grid-cols-3 sm:gap-6">
+        {PARTS.map((p) => (
+          <div key={p.name}>
+            <dt className="flex items-center gap-2 font-semibold text-ink">
+              <span className={cx("inline-block size-3.5 shrink-0", p.fill)} aria-hidden="true" />
+              {p.name}, {p.share} %
+            </dt>
+            <dd className="text-muted">{p.text}</dd>
+          </div>
+        ))}
+      </dl>
+      <figcaption className="mt-2 max-w-[80ch] text-[16px] leading-relaxed text-muted">The parts change places until every molecule was a test molecule once.</figcaption>
+    </figure>
   );
 }
 
@@ -171,7 +202,7 @@ function Terms({ rows }: { rows: { name: string; text: ReactNode }[] }) {
 }
 
 export function Method({ dark }: { dark: boolean }) {
-  const { asked, comparison, mapping, against, checks } = ACCOUNT;
+  const { asked, comparison, mapping, split, against, checks } = ACCOUNT;
   const page = comparison.rows.find((r) => r.model === ANSWER);
   if (!page) throw new Error(`the comparison of models has no row "${ANSWER}"`);
   const tests = TESTS.flatMap((t) => {
@@ -219,6 +250,28 @@ export function Method({ dark }: { dark: boolean }) {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section aria-labelledby="method-split" className="overflow-hidden rounded-xl border border-line bg-paper">
+        <h2 id="method-split" className="px-3 pt-3 text-[20px] font-semibold text-ink sm:px-5 sm:pt-5">Training, validation and test kept apart</h2>
+        <p className="max-w-[80ch] px-3 pt-1 text-[16px] leading-relaxed text-muted sm:px-5">
+          Trying many settings and keeping the best one flatters the result. So the network that makes the mappings was also put through a stricter test on {split.similar.molecules} molecules, split in three. The simpler scoring of version 0.9 went through the same split.
+        </p>
+        <div className="px-3 pt-4 sm:px-5">
+          <SplitFigure />
+        </div>
+        <div className="grid gap-5 p-3 sm:grid-cols-2 sm:gap-8 sm:p-5">
+          {(["random", "similar"] as const).map((kind) => (
+            <div key={kind}>
+              <h3 className="text-[16px] font-semibold text-ink">{kind === "random" ? "Molecules split at random" : "Similar molecules never split"}</h3>
+              <p className="text-[16px] text-muted">Test molecules with the published mapping</p>
+              <div className="mt-1.5 space-y-1.5">
+                <TestBar name="Network" value={split[kind].network} />
+                <TestBar name="v0.9" value={split[kind].weights} />
+              </div>
+            </div>
+          ))}
+        </div>
       </section>
 
       <Section title="What counts as right">
@@ -283,7 +336,7 @@ export function Method({ dark }: { dark: boolean }) {
           <li>That a model is physically right. Agreement with a published model is agreement with the people who made it; for your molecule, compare with an atomistic run or an experiment.</li>
           <li>That a mapping is good for steroids and peptides. The {notMapped} models of those are learned for their bead types only, and are not in the mapping numbers.</li>
           <li>Small differences. On the library never seen, one molecule is {(100 / (asked.other ?? asked.similar).mappings).toFixed(1)} % of the mappings, and a few points either way are chance.</li>
-          <li>A wholly untouched last test. M3-Bible was kept until the type model was settled, but a mapping trained on more data did worse on it and was dropped, and earlier versions were compared on it too.</li>
+          <li>A wholly untouched last test. M3-Bible was not looked at while the mapping network was built, but earlier versions were compared on it, and once a mapping trained on more data was dropped because it did worse there.</li>
           {checks.bonded && <li>Bond lengths and angles in general: {checks.bonded.molecules.length === 1 ? "one molecule was" : `${checks.bonded.molecules.length} molecules were`} checked against an atomistic run.</li>}
         </ul>
       </section>
