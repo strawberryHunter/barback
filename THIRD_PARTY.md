@@ -19,6 +19,17 @@ published surfaces. The steroid mappings leave some heavy atoms out; each of tho
 most of its neighbours, and marked. The SMILES of the steroids (`scripts/steroids.tsv`) are those of the PDB chemical
 component dictionary. No force-field code and no simulation output is redistributed.
 
+## Data that helped in training
+
+The type network (`src/data/typenet.json`) was trained with a second, lighter target beside the published bead
+types: the measured hydration free energies (kcal/mol) of 471 molecules of
+[FreeSolv](https://github.com/MobleyLab/FreeSolv) (D. L. Mobley and J. P. Guthrie, *J. Comput.-Aided Mol. Des.*
+**2014**, 28, 711 · [doi](https://doi.org/10.1007/s10822-014-9747-x)), licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The molecules were divided into beads for this purpose.
+None of its molecules or values is redistributed here; only the trained weights are.
+
+## Example files
+
 `public/example/ENAPH.pdb` is the atomistic 1-ethylnaphthalene structure from M3-Small-Molecules (Apache-2.0,
 same commit as above). The other examples -- `ibuprofen.pdb`, `caffeine.pdb` and `ATP.pdb` -- were built for
 Barback from their SMILES with RDKit 2026.09.3 and relaxed with MMFF94.

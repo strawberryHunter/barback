@@ -15,9 +15,10 @@ import { ModelPicker } from "./components/ModelPicker";
 import { SceneView } from "./components/SceneView";
 import { BackBenchmark, Benchmark, Built, Checked, Sources } from "./components/Standing";
 import { Wordmark, type View } from "./components/Sidebar";
-import { comesFrom, screenOf, type Screen } from "./lib/turn";
+import { MAX_OPEN, refusedOf, refusedOne, type Refused } from "./lib/opening";
+import { comesFrom, screenOf, searchOf, titleOf, viewIn, type Screen } from "./lib/turn";
 import { MoleculeThumb, Structure } from "./components/Structure";
-import { Button, cx, FOCUS, Formula, IconButton, manyWays, Panel, Pill } from "./components/ui";
+import { Button, cx, FOCUS, Formula, IconButton, manyWays, PageLink, Panel, Pill, useCopy } from "./components/ui";
 import { useBack } from "./components/useBack";
 import type { Analysis, Choice } from "./lib/analyze";
 import { BACK_ACCEPT, meantForBack } from "./lib/backpage";
@@ -101,7 +102,7 @@ export default function App() {
   const { mode, setMode, dark } = useTheme();
   const [opened, setOpened] = useState<Opened[]>([]);
   const [active, setActive] = useState<{ file: number; molecule: number } | null>(null);
-  const [view, setView] = useState<View>("molecule");
+  const [view, setView] = useState<View>(() => viewIn(window.location.search) || "molecule");
   const back = useBack();
   /** files are being dragged over the page: every place that takes them lights up */
   const [isHeld, setHeld] = useState(false);
@@ -117,8 +118,8 @@ export default function App() {
   const nextId = useRef(1);
   /** the run folder: being written, and what the last one held */
   const [kit, setKit] = useState<{ busy: boolean; done: Kit | null }>({ busy: false, done: null });
-  const [sharedLink, setSharedLink] = useState(false);
-  const [copiedBibtex, setCopiedBibtex] = useState(false);
+  const [sharedLink, shareLink] = useCopy();
+  const [copiedBibtex, copyBibtex] = useCopy();
   const deepLinked = useRef(false);
   /** one pasted line, handed to the name box: it is shown there and sent only when the person says so */
   const [seed, setSeed] = useState<{ text: string; n: number } | null>(null);
@@ -142,7 +143,7 @@ export default function App() {
   }, []);
 
   const show = useCallback((entry: Opened) => {
-    setOpened((before) => [entry, ...before.filter((o) => o.id !== entry.id)].slice(0, 8));
+    setOpened((before) => [entry, ...before.filter((o) => o.id !== entry.id)].slice(0, MAX_OPEN));
     setActive({ file: entry.id, molecule: 0 });
     setView("molecule");
     setSelected(null);
@@ -150,15 +151,18 @@ export default function App() {
   }, []);
 
   const openText = useCallback(
-    async (text: string, filename: string) => {
+    async (text: string, filename: string): Promise<Refused | null> => {
       setBusy(true);
       setError(null);
       try {
         const analysis = await analyzeFile(text, filename, { alternatives: ALTERNATIVES });
         if (!analysis.molecules.length) throw new Error("no molecule was found in this file");
         show({ id: nextId.current++, title: filename, source: { kind: "file", text, filename }, analysis, choices: {} });
+        return null;
       } catch (e) {
-        setError(e instanceof Error ? e.message : String(e));
+        const refused = { name: filename, why: e instanceof Error ? e.message : String(e) };
+        setError(refusedOne(refused));
+        return refused;
       } finally {
         setBusy(false);
       }
@@ -232,7 +236,16 @@ export default function App() {
         }
         return;
       }
-      for (const file of files.slice(0, 8)) await openText(await file.text(), file.name);
+      const refused: Refused[] = [];
+      for (const file of files.slice(0, MAX_OPEN)) {
+        try {
+          const trouble = await openText(await file.text(), file.name);
+          if (trouble) refused.push(trouble);
+        } catch (e) {
+          refused.push({ name: file.name, why: `it could not be read (${e instanceof Error ? e.message : String(e)})` });
+        }
+      }
+      setError(refusedOf(files.length, refused));
     },
     [view, addToBack, openText],
   );
@@ -287,16 +300,12 @@ export default function App() {
     [openText],
   );
 
-  // URL deep-linking: ?example=ATP, ?q=ibuprofen, or ?view=back|guide|models|method|engine
+  // a link may name a molecule: ?example=ATP or ?q=ibuprofen; the pages (?view=…) are read where `view` starts
   useEffect(() => {
     if (deepLinked.current) return;
     deepLinked.current = true;
     const params = new URLSearchParams(window.location.search);
-    const v = params.get("view");
-    if (v === "back" || v === "guide" || v === "models" || v === "method" || v === "engine") {
-      setView(v);
-      return;
-    }
+    if (params.has("view")) return;
     const ex = params.get("example");
     if (ex) {
       const target = ex.toLowerCase();
@@ -318,6 +327,27 @@ export default function App() {
   const [turn, setTurn] = useState<{ screen: Screen; side: "left" | "right" | null }>({ screen, side: null });
   if (turn.screen !== screen) setTurn({ screen, side: comesFrom(turn.screen, screen) });
   const slide = turn.side === "right" ? "screen-from-right" : turn.side === "left" ? "screen-from-left" : "";
+
+  // every screen has its address, so that a page can be linked to and the browser's Back leads to the one before
+  const addressed = useRef<Screen | null>(null);
+  useEffect(() => {
+    document.title = titleOf(screen, molecule?.name);
+    const first = addressed.current === null;
+    addressed.current = screen;
+    const search = searchOf(screen, window.location.search);
+    if (!first && search !== window.location.search) window.history.pushState(null, "", `${window.location.pathname}${search}`);
+  }, [screen, molecule?.name]);
+  const newest = opened[0]?.id;
+  useEffect(() => {
+    const onPop = () => {
+      const asked = viewIn(window.location.search);
+      setView(asked || "molecule");
+      if (asked === "") setActive(null);
+      else if (asked === "molecule" && newest !== undefined) setActive((a) => a ?? { file: newest, molecule: 0 });
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [newest]);
 
   /** Asks the worker again with what the person chose for this molecule. */
   const choose = useCallback(
@@ -455,7 +485,7 @@ export default function App() {
     { view: "molecule", label: "Atoms \u2192 Martini 3", short: "AA\u2192CG", onClick: () => setView("molecule"), active: view === "molecule" },
     { view: "back", label: "Beads \u2192 Atoms", short: "CG\u2192AA", onClick: () => setView("back"), active: view === "back" },
     { view: "guide", label: "Bead Types", short: "Types", onClick: () => setView("guide"), active: view === "guide" },
-    { view: "models", label: "Validation", short: "Checks", onClick: () => setView("models"), active: view === "models" || view === "method" || view === "engine" },
+    { view: "models", label: "Validation", short: "Validation", onClick: () => setView("models"), active: view === "models" || view === "method" || view === "engine" },
   ];
 
   return (
@@ -475,7 +505,7 @@ export default function App() {
       <ModelPicker open={pickerOpen} models={catalogue.models} onClose={() => setPickerOpen(false)} onPick={(key) => void openModel(key)} />
 
       <header className="sticky top-0 z-30 shrink-0 border-b border-line bg-paper">
-        <div className="mx-auto flex h-[64px] max-w-[1320px] items-center justify-between gap-3 px-5">
+        <div className="mx-auto flex h-[64px] page-width items-center justify-between gap-3 px-5">
           <div className="flex min-w-0 items-center gap-2.5">
             <button
               type="button"
@@ -494,11 +524,11 @@ export default function App() {
 
           <nav aria-label="Primary navigation" className="hidden items-center gap-1 md:flex">
             {navItems.map((item) => (
-              <button
+              <PageLink
                 key={item.view}
-                type="button"
+                href={item.view === "molecule" ? "./" : searchOf(item.view as Screen)}
                 aria-current={item.active ? "page" : undefined}
-                onClick={item.onClick}
+                onGo={item.onClick}
                 className={cx(
                   "whitespace-nowrap rounded-md px-3 py-1.5 text-[16px] transition-colors",
                   FOCUS,
@@ -507,26 +537,26 @@ export default function App() {
               >
                 <span className="lg:hidden">{item.short}</span>
                 <span className="hidden lg:inline">{item.label}</span>
-              </button>
+              </PageLink>
             ))}
           </nav>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-0.5 sm:gap-1.5">
             <button
               type="button"
               onClick={() => setPickerOpen(true)}
               aria-label="Search published models"
-              className={cx("inline-flex h-8 items-center gap-2 rounded-md border border-line bg-paper px-2.5 text-[16px] text-muted transition-colors hover:bg-raised hover:text-ink", FOCUS)}
+              className={cx("inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-md border border-line bg-paper px-2.5 text-[16px] text-muted transition-colors sm:h-9 hover:bg-raised hover:text-ink", FOCUS)}
             >
               <Search className="size-3.5" />
               <span className="hidden lg:inline">Models</span>
               {catalogue.models.length > 0 && <span className="nums hidden font-mono text-[16px] text-ink/80 lg:inline">{catalogue.models.length}</span>}
               <kbd className="hidden rounded border border-line bg-side px-1.5 py-0.5 font-mono text-[16px] leading-none text-muted sm:inline">⌘K</kbd>
             </button>
-            <IconButton label={`Theme: ${mode}`} onClick={() => setMode(NEXT_THEME[mode])} className="size-8 rounded-md border border-transparent hover:border-line">
+            <IconButton label={`Theme: ${mode}`} onClick={() => setMode(NEXT_THEME[mode])} className="size-11 rounded-md border border-transparent hover:border-line sm:size-9">
               <ThemeIcon className="size-4" />
             </IconButton>
-            <a href="https://github.com/strawberryHunter/barback" target="_blank" rel="noreferrer" aria-label="Barback on GitHub" title="Barback on GitHub" className={cx("inline-grid size-8 place-items-center rounded-md border border-transparent text-muted transition-colors hover:border-line hover:bg-raised hover:text-ink", FOCUS)}>
+            <a href="https://github.com/strawberryHunter/barback" target="_blank" rel="noreferrer" aria-label="Barback on GitHub" title="Barback on GitHub" className={cx("inline-grid size-11 place-items-center rounded-md border border-transparent sm:size-9 text-muted transition-colors hover:border-line hover:bg-raised hover:text-ink", FOCUS)}>
               <Github className="size-4" />
             </a>
           </div>
@@ -534,11 +564,11 @@ export default function App() {
         {/* on a phone the four screens get a row of their own, so that the wordmark stays whole */}
         <nav aria-label="Primary navigation" className="flex border-t border-line/70 px-2 md:hidden">
           {navItems.map((item) => (
-            <button
+            <PageLink
               key={item.view}
-              type="button"
+              href={item.view === "molecule" ? "./" : searchOf(item.view as Screen)}
               aria-current={item.active ? "page" : undefined}
-              onClick={item.onClick}
+              onGo={item.onClick}
               className={cx(
                 "flex-1 whitespace-nowrap border-b-2 px-1 py-2.5 text-center text-[16px] transition-colors",
                 FOCUS,
@@ -546,7 +576,7 @@ export default function App() {
               )}
             >
               {item.short}
-            </button>
+            </PageLink>
           ))}
         </nav>
       </header>
@@ -554,7 +584,7 @@ export default function App() {
       <div className="flex-1">
         {view === "molecule" && opened.length > 0 && current && (
           <div className="border-b border-line bg-side/60">
-            <div className="mx-auto flex max-w-[1240px] items-center gap-2 overflow-x-auto px-5 py-2">
+            <div className="mx-auto flex page-width items-center gap-2 overflow-x-auto px-5 py-2">
               {opened.map((file) =>
                 file.analysis.molecules.map((m, i) => {
                   const on = active?.file === file.id && active.molecule === i;
@@ -608,14 +638,14 @@ export default function App() {
         )}
 
         {view === "guide" ? (
-          <main key="guide" className={cx("mx-auto w-full max-w-[1240px] px-4 py-6 sm:px-5 sm:py-10", slide)}>
+          <main key="guide" className={cx("mx-auto w-full page-width px-4 py-6 sm:px-5 sm:py-10", slide)}>
             <h1 className="font-display text-[36px] leading-[1.06] text-ink sm:text-[44px]">Bead types</h1>
             <p className="mb-5 mt-2 text-[17px] text-muted sm:mb-7 sm:text-[18px]">Interactive Martini 3 type decoder, bead sizes, polarity spectrum, and chemical group reference.</p>
             <Guide counts={catalogue.counts} dark={dark} beads={molecule ? molecule.beads.map((b, k) => ({ type: b.type, name: beadName(b, k, molecule.chem) })) : []} />
           </main>
         ) : view === "models" ? (
-          <main key="models" className={cx("mx-auto w-full min-w-0 max-w-[1240px] px-4 py-6 sm:px-5 sm:py-10", slide)}>
-            <h1 className="font-display text-[32px] leading-[1.06] text-ink sm:text-[44px]">Models &amp; validation</h1>
+          <main key="models" className={cx("mx-auto w-full min-w-0 page-width px-4 py-6 sm:px-5 sm:py-10", slide)}>
+            <h1 className="font-display text-[32px] leading-[1.06] text-ink sm:text-[44px]">Validation</h1>
             <p className="mb-5 mt-2 text-[17px] text-muted sm:mb-7 sm:text-[18px]">Benchmarks, training sets, model comparisons, and GROMACS checks.</p>
             <ValidationPages view={view} onView={setView} />
             <div className="space-y-6 sm:space-y-8">
@@ -629,18 +659,18 @@ export default function App() {
             <Models />
           </main>
         ) : view === "method" ? (
-          <main key="method" className={cx("mx-auto w-full min-w-0 max-w-[1240px] px-4 py-6 sm:px-5 sm:py-10", slide)}>
+          <main key="method" className={cx("mx-auto w-full min-w-0 page-width px-4 py-6 sm:px-5 sm:py-10", slide)}>
             <h1 className="font-display text-[32px] leading-[1.06] text-ink sm:text-[44px]">How it was tested</h1>
             <p className="mb-5 mt-2 text-[17px] text-muted sm:mb-7 sm:text-[18px]">What was hidden from Barback, what it was asked, and what its answers were compared with.</p>
             <ValidationPages view={view} onView={setView} />
             <Method dark={dark} />
           </main>
         ) : view === "engine" ? (
-          <main key="engine" className={cx("mx-auto w-full min-w-0 max-w-[1240px] px-4 py-6 sm:px-5 sm:py-10", slide)}>
+          <main key="engine" className={cx("mx-auto w-full min-w-0 page-width px-4 py-6 sm:px-5 sm:py-10", slide)}>
             <h1 className="font-display text-[32px] leading-[1.06] text-ink sm:text-[44px]">How it works</h1>
-            <p className="mb-5 mt-2 text-[17px] text-muted sm:mb-7 sm:text-[18px]">What runs when you drop a file, and how the answer has been getting better from version to version.</p>
+            <p className="mb-5 mt-2 text-[17px] text-muted sm:mb-7 sm:text-[18px]">One molecule through the engine, step by step, and what each version changed.</p>
             <ValidationPages view={view} onView={setView} />
-            <Engine />
+            <Engine dark={dark} onOpen={(file) => void example(file)} />
           </main>
         ) : view === "back" ? (
           <main key="back" className={cx("min-w-0", slide)}>
@@ -664,7 +694,7 @@ export default function App() {
             />
           </main>
         ) : (
-          <main key="work" className={cx("mx-auto w-full min-w-0 max-w-[1240px] px-5 py-7", slide)}>
+          <main key="work" className={cx("mx-auto w-full min-w-0 page-width px-5 py-7", slide)}>
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
               <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-ink">{molecule.name}</h1>
               <Formula text={molecule.formula} />
@@ -733,20 +763,18 @@ export default function App() {
                 )}
                 <Button
                   size="sm"
-                  icon={sharedLink ? <Check className="size-3.5" /> : <Share2 className="size-3.5" />}
+                  icon={sharedLink === "copied" ? <Check className="size-3.5" /> : <Share2 className="size-3.5" />}
                   onClick={() => {
                     const url = new URL(window.location.href);
                     url.search = "";
                     const exMatch = current.source.kind === "file" ? EXAMPLES.find((e) => e.file.toLowerCase() === (current.source.kind === "file" ? current.source.filename.toLowerCase() : "")) : undefined;
                     if (exMatch) url.searchParams.set("example", exMatch.name);
                     else if (molecule.name) url.searchParams.set("q", molecule.name);
-                    void navigator.clipboard?.writeText(url.toString()).catch(() => {});
-                    setSharedLink(true);
-                    setTimeout(() => setSharedLink(false), 1600);
+                    void shareLink(url.toString());
                   }}
                   title="Copy a direct link to this molecule"
                 >
-                  {sharedLink ? "Copied" : "Share"}
+                  {{ idle: "Share", copied: "Copied", failed: "Copying was refused" }[sharedLink]}
                 </Button>
                 <Button size="sm" icon={<FileText className="size-3.5" />} onClick={paper} title="This molecule on paper: the mapping, the bead types and the checks, as a PDF file.">
                   <span className="xl:hidden">Report</span>
@@ -921,26 +949,21 @@ export default function App() {
       </div>
 
       <footer className="border-t border-line bg-side">
-        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-3 px-5 py-7 text-[16px] text-muted">
+        <div className="mx-auto flex page-width flex-wrap items-center justify-between gap-3 px-5 py-7 text-[16px] text-muted">
           <span>Runs locally in your browser. Only PubChem lookups leave this machine.</span>
           <div className="flex flex-wrap items-center gap-4">
             <button
               type="button"
-              onClick={() => {
-                const bibtex = `@software{barback,\n  title = {Barback: Atomistic to Martini 3 mapping and backmapping},\n  author = {strawberryHunter},\n  year = {2026},\n  url = {https://github.com/strawberryHunter/barback},\n  note = {Live app: https://strawberryhunter.github.io/barback/}\n}`;
-                void navigator.clipboard?.writeText(bibtex).catch(() => {});
-                setCopiedBibtex(true);
-                setTimeout(() => setCopiedBibtex(false), 1800);
-              }}
-              className={cx("inline-flex items-center gap-1 transition-colors hover:text-ink", FOCUS)}
+              onClick={() => void copyBibtex(`@software{barback,\n  title = {Barback: Atomistic to Martini 3 mapping and backmapping},\n  author = {strawberryHunter},\n  year = {2026},\n  url = {https://github.com/strawberryHunter/barback},\n  note = {Live app: https://strawberryhunter.github.io/barback/}\n}`)}
+              className={cx("inline-flex min-h-11 items-center gap-1 transition-colors hover:text-ink sm:min-h-0", FOCUS)}
             >
-              {copiedBibtex ? <Check className="size-3.5 text-accent" /> : <Copy className="size-3.5" />}
-              <span>{copiedBibtex ? "BibTeX copied" : "Copy BibTeX"}</span>
+              {copiedBibtex === "copied" ? <Check className="size-3.5 text-accent" /> : <Copy className="size-3.5" />}
+              <span>{{ idle: "Copy BibTeX", copied: "BibTeX copied", failed: "Copying was refused" }[copiedBibtex]}</span>
             </button>
-            <button type="button" onClick={() => setView("models")} className={cx("transition-colors hover:text-ink", FOCUS)}>
+            <PageLink href="?view=models" onGo={() => setView("models")} className={cx("inline-flex min-h-11 items-center transition-colors hover:text-ink sm:min-h-0", FOCUS)}>
               Validation
-            </button>
-            <a href="https://github.com/strawberryHunter/barback" target="_blank" rel="noreferrer" className={cx("transition-colors hover:text-ink", FOCUS)}>
+            </PageLink>
+            <a href="https://github.com/strawberryHunter/barback" target="_blank" rel="noreferrer" className={cx("inline-flex min-h-11 items-center transition-colors hover:text-ink sm:min-h-0", FOCUS)}>
               Star on GitHub
             </a>
             <span className="font-mono text-[16px]">MIT</span>

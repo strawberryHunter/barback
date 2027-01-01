@@ -8,8 +8,8 @@ import { cx, Pill, PhoneFold } from "./ui";
 
 const ACCOUNT = account as Provenance;
 
-const TONE: Record<DataState, "accent" | "warn" | "plain"> = { "in the models": "accent", "test only": "warn", "held, not used yet": "plain" };
-const STATE: Record<DataState, string> = { "in the models": "In the models", "test only": "Test only", "held, not used yet": "Held, not used yet" };
+const TONE: Record<DataState, "accent" | "warn" | "plain"> = { "in the models": "accent", "helped in training": "accent", "test only": "warn", "held, not used yet": "plain" };
+const STATE: Record<DataState, string> = { "in the models": "In the models", "helped in training": "Helped in training", "test only": "Test only", "held, not used yet": "Held, not used yet" };
 
 type Test = "random" | "similar" | "other";
 const TESTS: { key: Test; title: string }[] = [
@@ -243,7 +243,7 @@ export function Models() {
         </ul>
       </Section>
 
-      <Section title="Data" note="Only what is marked as in the models has taught them anything.">
+      <Section title="Data" note='The sets marked "In the models" gave the published mappings and bead types. The one marked "Helped in training" gave a second target.'>
         <ul className="divide-y divide-line max-sm:mt-2.5 max-sm:border-t max-sm:border-line">
           {data.map((d) => (
             <li key={d.name} className="px-3 py-2.5">

@@ -18,3 +18,38 @@ export function comesFrom(before: Screen, now: Screen): "left" | "right" | null 
   const step = SCREENS.indexOf(now) - SCREENS.indexOf(before);
   return step === 0 ? null : step > 0 ? "right" : "left";
 }
+
+type View = "molecule" | "back" | "guide" | "models" | "method" | "engine";
+const PAGES: readonly View[] = ["back", "guide", "models", "method", "engine"];
+
+/** What the address asks for: a page, an opened molecule, or the first screen ("" stands for that one). */
+export function viewIn(search: string): View | "" {
+  const params = new URLSearchParams(search);
+  const view = params.get("view") as View | null;
+  if (view && PAGES.includes(view)) return view;
+  return view === "molecule" || params.has("example") || params.has("q") ? "molecule" : "";
+}
+
+/** The query of the address for a screen, so that every page has a link of its own. A link that names its molecule stays as it is. */
+export function searchOf(screen: Screen, before = ""): string {
+  if (screen === "landing") return "";
+  if (screen !== "work") return `?view=${screen}`;
+  const params = new URLSearchParams(before);
+  return !params.has("view") && (params.has("example") || params.has("q")) ? before : "?view=molecule";
+}
+
+const TITLES: Record<Screen, string> = {
+  landing: "Barback \u2014 Martini 3, both ways.",
+  work: "Martini 3 model",
+  back: "Beads to atoms",
+  guide: "Bead types",
+  models: "Validation results",
+  method: "How it was tested",
+  engine: "How it works",
+};
+
+/** The title of the browser tab for a screen; an opened molecule gives its name. */
+export function titleOf(screen: Screen, molecule?: string): string {
+  if (screen === "landing") return TITLES.landing;
+  return `${screen === "work" && molecule ? molecule : TITLES[screen]} | Barback`;
+}

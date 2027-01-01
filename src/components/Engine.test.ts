@@ -1,20 +1,25 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import file from "../data/provenance.json";
 import { ANSWER, type Provenance } from "../lib/provenance";
-import { Engine, model, steps, VERSIONS } from "./Engine";
+import { Engine, fell, model, scaleOf, steps, VERSIONS, type VersionRow } from "./Engine";
 
 const account = file as Provenance;
-const html = renderToStaticMarkup(createElement(Engine));
+const html = renderToStaticMarkup(createElement(Engine, { dark: false, onOpen: () => undefined }));
 
 describe("the steps of the engine", () => {
-  it("names a file of the repository for every step", () => {
-    expect(steps().length).toBeGreaterThan(5);
+  it("names files of the repository that exist for every step", () => {
+    expect(steps().length).toBeGreaterThan(4);
     for (const s of steps()) {
-      expect(s.source).toMatch(/^src\/lib\/[\w/]+\.ts$/);
-      expect(html).toContain(s.source);
-      expect(s.text.length).toBeGreaterThan(80);
+      for (const source of s.sources) {
+        expect(existsSync(new URL(`../../${source}`, import.meta.url)), source).toBe(true);
+        expect(html).toContain(source);
+      }
+      // short beside the figure, the rest behind a line to press
+      expect(s.brief.length).toBeLessThan(260);
+      expect(s.more.length).toBeGreaterThan(60);
     }
   });
 
@@ -49,11 +54,45 @@ describe("the history of the three tests", () => {
     }
   });
 
-  it("shows every version with what it changed", () => {
+  it("shows every version with what it changed, and every number of both measures in the charts", () => {
     for (const v of VERSIONS) {
       expect(html).toContain(v.version);
       expect(html).toContain(v.date);
       expect(html).toContain(v.changed.slice(0, 40));
+      for (const kind of ["mapping", "type"] as const) for (const test of ["random", "similar", "other"] as const) expect(html).toContain(`>${v[kind][test].toFixed(1)}</text>`);
     }
+  });
+});
+
+describe("fell", () => {
+  const row = (version: string, mapping: VersionRow["mapping"], type: VersionRow["type"]): VersionRow => ({ version, commit: "", date: "", changed: "", over: null, mapping, type });
+  const before = row("1", { random: 70, similar: 50, other: 60 }, { random: 90, similar: 80, other: 70 });
+
+  it("names every test that the last version lost, with both numbers", () => {
+    expect(fell([before, row("2", { random: 71, similar: 50, other: 58.5 }, { random: 89, similar: 81, other: 70 })])).toEqual([
+      "Mappings in the \u201cOther library\u201d test went down, from 60.0 to 58.5 %.",
+      "Bead types in the \u201cRandom\u201d test went down, from 90.0 to 89.0 %.",
+    ]);
+  });
+
+  it("says nothing when none fell, or when there is only one version", () => {
+    expect(fell([before, before])).toEqual([]);
+    expect(fell([before])).toEqual([]);
+  });
+
+  it("is told on the page for the shipped versions", () => {
+    for (const sentence of fell(VERSIONS)) expect(html).toContain(sentence);
+  });
+});
+
+describe("scaleOf", () => {
+  it("leaves room above and below the numbers, and never leaves 0 to 100", () => {
+    expect(scaleOf([43.3, 77.5])).toEqual({ low: 35, high: 85 });
+    expect(scaleOf([1, 99.5])).toEqual({ low: 0, high: 100 });
+  });
+
+  it("fails on what is no share", () => {
+    expect(() => scaleOf([70, 120])).toThrow(/0 to 100/);
+    expect(() => scaleOf([])).toThrow(/0 to 100/);
   });
 });

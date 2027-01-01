@@ -118,7 +118,7 @@ export function NameBox({ size, busy, onLookup, seed, embedded = false }: { size
           type="submit"
           disabled={busy || !typed.trim()}
           className={cx(
-            "inline-flex h-10 shrink-0 items-center gap-1 rounded-md bg-accent px-3 text-[16px] font-medium text-on-accent transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:bg-side disabled:text-muted disabled:opacity-100",
+            "inline-flex h-11 shrink-0 items-center gap-1 rounded-md bg-accent sm:h-10 px-3 text-[16px] font-medium text-on-accent transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:bg-side disabled:text-muted disabled:opacity-100",
             FOCUS,
           )}
         >
@@ -129,6 +129,7 @@ export function NameBox({ size, busy, onLookup, seed, embedded = false }: { size
           )}
         </button>
       </div>
+      {size === "large" && <p className="mt-1.5 text-[16px] leading-snug text-muted">The name or SMILES is sent to PubChem for a 3D structure. Files stay in your browser.</p>}
     </form>
   );
 }

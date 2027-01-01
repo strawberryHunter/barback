@@ -5,7 +5,7 @@
  * fails when that file no longer matches the files it describes.
  */
 
-export type DataState = "in the models" | "test only" | "held, not used yet";
+export type DataState = "in the models" | "helped in training" | "test only" | "held, not used yet";
 
 export interface DataSet {
   name: string;
@@ -263,7 +263,7 @@ export interface Shipped {
 /** What each source of the library is called in a sentence. */
 const HOLDS: Record<string, string> = { sm: "small molecules", met: "metabolites", sol: "solvents", lip: "ionizable-lipid fragments", ste: "steroid hormones", aa: "amino acids, each between two glycines" };
 
-/** Data that is on the bench but in no model. Each line was checked at the source on 2026-12-28. */
+/** Data that gave no bead type and no mapping to any model. Each line was checked at the source on 2026-12-28. */
 export const OTHER_DATA: DataSet[] = [
   {
     name: "M3-Bible",
@@ -288,8 +288,9 @@ export const OTHER_DATA: DataSet[] = [
     url: "https://github.com/MobleyLab/FreeSolv",
     licence: "CC BY 4.0",
     holds: "642 small molecules with measured hydration free energies",
-    state: "held, not used yet",
-    use: "Martini 3 types are fitted to how a molecule divides between two solvents, not to hydration alone, so these numbers are no labels for bead types. They may serve as an outside check.",
+    state: "helped in training",
+    use: "While the type network was trained, the measured hydration free energy (kcal/mol) of 471 of its molecules was a second, lighter target beside the published bead types. It is no label for a bead type, and the page does not report it.",
+    cite: "D. L. Mobley and J. P. Guthrie, J. Comput.-Aided Mol. Des. 2014, 28, 711",
   },
 ];
 
@@ -506,7 +507,7 @@ export function gather(shipped: Shipped): Provenance {
       name: "Type network",
       decides: "The Martini 3 type of each bead, with the trees.",
       kind: `graph neural network, ${typenet.networks.length} networks of ${typenet.layers} layers of ${typenet.hidden}, ${typenet.types.length} types`,
-      trainedOn: `${typenet.trained.beads} beads of ${typenet.trained.molecules} published models`,
+      trainedOn: `${typenet.trained.beads} beads of ${typenet.trained.molecules} published models, with the measured hydration free energies of 471 FreeSolv molecules as a second target`,
       file: "src/data/typenet.json",
       kB: kB.typenet,
       tested: `Names ${random["the same, by the network alone, %"]} % of beads as published in random folds, ${similar["the same, by the network alone, %"]} % when similar molecules are left out, ${external["the same, by the network alone, %"]} % on the other data set.`,

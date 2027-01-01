@@ -3,7 +3,7 @@ import account from "../data/provenance.json";
 import { ANSWER, type ComparisonRow, type Provenance } from "../lib/provenance";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { alsoBy, BackBenchmark, backPairs, FEATURES, Features, flow, PROOF, proof, ranking, shortlist, shortName, standing, tiles, TOOLS } from "./Standing";
+import { alsoBy, BackBenchmark, backPairs, FEATURES, Features, ranking, shortlist, shortName, standing, tiles, TOOLS } from "./Standing";
 
 const row = (model: string, similar: number, other: number | null): ComparisonRow => ({ model, ships: model === ANSWER, random: 88, similar, other });
 
@@ -41,22 +41,6 @@ describe("ranking", () => {
     const rows = [row("b", 70, 60), row("a", 70, null), row("c", 80, 65)];
     expect(ranking(rows, "similar")).toEqual([{ model: "c", value: 80 }, { model: "a", value: 70 }, { model: "b", value: 70 }]);
     expect(ranking(rows, "other")).toEqual([{ model: "c", value: 65 }, { model: "b", value: 60 }]);
-  });
-});
-
-describe("flow", () => {
-  const { models } = account as Provenance;
-
-  it("gives the three steps of the page, each with what its model learned from", () => {
-    const steps = flow(models);
-    expect(steps.map((s) => `${s.from} > ${s.to}`)).toEqual(["Your atoms > Beads", "Beads > Bead types", "Bead types > log P"]);
-    for (const s of steps) expect(s.learned).toMatch(/^\d+ /);
-    expect(steps.map((s) => s.learned).join("|")).not.toMatch(/ (with|of) /);
-  });
-
-  it("fails when a model is gone or is no longer the kind the first screen names", () => {
-    expect(() => flow(models.filter((m) => !m.file.endsWith("logp.json")))).toThrow(/logp\.json/);
-    expect(() => flow(models.map((m) => (m.file.endsWith("typenet.json") ? { ...m, kind: "random forest" } : m)))).toThrow(/random forest/);
   });
 });
 
@@ -131,34 +115,6 @@ describe("the table of features", () => {
     expect(html.match(/<tr/g)).toHaveLength(FEATURES.length + 1);
     expect(html.match(/>yes</g)).toHaveLength(FEATURES.flatMap((f) => f.has).filter(Boolean).length);
     expect(html.match(/>no</g)).toHaveLength(FEATURES.flatMap((f) => f.has).filter((yes) => !yes).length);
-  });
-});
-
-describe("proof", () => {
-  const shipped = account as Provenance;
-
-  it("reads the four figures of the first screen from the measured account", () => {
-    const { unseen } = shipped.against;
-    if (!unseen) throw new Error("the shipped account holds no run on molecules Barback never saw");
-    const [mapping, surface, centres, library] = proof(shipped);
-    expect(mapping.num).toBe(`${unseen.answered.rows[0].ours.toFixed(1)}%`);
-    expect(mapping.label).toContain(`on ${unseen.answered.molecules} unseen molecules`);
-    expect(mapping.label).toContain(`${shipped.against.tool}: ${unseen.answered.rows[0].theirs.toFixed(1)}%`);
-    expect(surface).toEqual({ num: `${shipped.checks.sasa.median.toFixed(2)}%`, label: `Median difference in surface area from gmx sasa, over ${shipped.checks.sasa.molecules} molecules.`, short: "median difference in surface area from gmx sasa" });
-    expect(mapping.short).toContain(`(${shipped.against.tool}: ${unseen.answered.rows[0].theirs.toFixed(1)}%)`);
-    expect(centres.num).toBe(`${shipped.checks.back.flipped} / ${shipped.checks.back.centres}`);
-    expect(library.num).toBe(String(shipped.data.reduce((t, d) => t + (d.count?.molecules ?? 0), 0)));
-    expect(PROOF).toEqual(proof(shipped));
-  });
-
-  it("follows the account when its numbers change, and falls back to the own library without the unseen run", () => {
-    const changed: Provenance = { ...shipped, checks: { ...shipped.checks, sasa: { molecules: 12, median: 1.234, largest: 2 }, back: { ...shipped.checks.back, flipped: 3, centres: 40, molecules: 2 } }, against: { ...shipped.against, unseen: null } };
-    const [mapping, surface, centres] = proof(changed);
-    expect(mapping.num).toBe(`${shipped.against.answered.rows[0].random.toFixed(1)}%`);
-    expect(mapping.label).toContain(`on ${shipped.against.answered.molecules} molecules left out in turn`);
-    expect(surface.num).toBe("1.23%");
-    expect(centres).toEqual({ num: "3 / 40", label: "Stereocentres flipped after backmapping, over 2 test molecules.", short: "stereocentres flipped on the way back to atoms" });
-    expect(mapping.short).toContain("each left out in turn");
   });
 });
 

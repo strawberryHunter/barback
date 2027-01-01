@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { comesFrom, screenOf, SCREENS } from "./turn";
+import { comesFrom, screenOf, SCREENS, searchOf, titleOf, viewIn } from "./turn";
 
 describe("screenOf", () => {
   it("shows the opened molecule in place of the first screen, and every other choice as it is", () => {
@@ -29,5 +29,36 @@ describe("comesFrom", () => {
         expect(there === null).toBe(a === b);
         if (there) expect(back).toBe(there === "right" ? "left" : "right");
       }
+  });
+});
+
+describe("the address of a screen", () => {
+  it("gives every page a link that leads back to it", () => {
+    for (const s of SCREENS) {
+      const view = viewIn(searchOf(s));
+      expect(screenOf(view || "molecule", s === "work")).toBe(s);
+    }
+  });
+
+  it("keeps a link that names its molecule while that molecule is shown, and drops it on other screens", () => {
+    expect(searchOf("work", "?example=ATP")).toBe("?example=ATP");
+    expect(searchOf("work", "?q=ibuprofen")).toBe("?q=ibuprofen");
+    expect(searchOf("work", "?view=models")).toBe("?view=molecule");
+    expect(searchOf("models", "?example=ATP")).toBe("?view=models");
+    expect(searchOf("landing", "?example=ATP")).toBe("");
+  });
+
+  it("takes an unknown page for the first screen", () => {
+    expect(viewIn("?view=nothing")).toBe("");
+    expect(viewIn("")).toBe("");
+    expect(viewIn("?q=aspirin")).toBe("molecule");
+  });
+});
+
+describe("titleOf", () => {
+  it("names the page, and an opened molecule by its name", () => {
+    expect(new Set(SCREENS.map((s) => titleOf(s))).size).toBe(SCREENS.length);
+    expect(titleOf("work", "ATP")).toBe("ATP | Barback");
+    expect(titleOf("engine", "ATP")).toBe("How it works | Barback");
   });
 });

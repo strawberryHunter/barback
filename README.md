@@ -181,7 +181,7 @@ atoms and type for 16.1 % of beads; Barback, with each molecule left out of what
 as nothing found, 15.8 % and 8.5 % against 75.7 % and 76.6 %. What is counted is agreement with the published
 models: Barback learned from published models and Auto-MartiniM3 works from rules, so this shows how well
 each reproduces them, not how well a model simulates. The first screen of the page shows the comparison on
-the library Barback never saw; the page "Models and validation" shows both, the kinds of model that were
+the library Barback never saw; the page "Validation" shows both, the kinds of model that were
 tried and the sources, all read from [`validation/`](validation)
 (`scripts/compare_automartini.ts`, `scripts/provenance.ts`).
 
@@ -343,9 +343,11 @@ published topologies.
 Trained models can be kept as files: `python scripts/train_types.py beads.json --out typenet.json --checkpoint typenet.pt`
 keeps the exact weights of the network (PyTorch), and
 `python scripts/compare_models.py beads.json --save <folder>` keeps the other kinds of model that
-`validation/model-comparison.json` compares (scikit-learn, joblib). The page "Models and validation" shows
+`validation/model-comparison.json` compares (scikit-learn, joblib). The page "Validation" shows
 `src/data/provenance.json`; `npx vite-node scripts/provenance.ts -- write` writes it again from the shipped
-files, and a test fails when it is behind them. The history on "How it works" is
+files, and a test fails when it is behind them. The molecule that "How it works" follows step by
+step is [`validation/walk.json`](validation/walk.json), what the shipped engine does with aspirin: `npx vite-node
+scripts/walk.ts -- write`. The history below it is
 [`validation/history.json`](validation/history.json): `npx vite-node scripts/history.ts -- write` reads the three
 tests of each released version out of the table in the README of that version's own commit, so the page cannot
 claim a number that was never published, and a test fails when its last row and the benchmark files disagree.
@@ -353,7 +355,8 @@ claim a number that was never published, and a test fails when its last row and 
 ## What it is built on
 
 The published Martini 3 models it learns from, all Apache-2.0, are listed with their commits and papers in
-[THIRD_PARTY.md](THIRD_PARTY.md). Barback itself is MIT, and its code is its own: no code was taken from any
+[THIRD_PARTY.md](THIRD_PARTY.md). The type network also saw the measured hydration free energies of 471 molecules of
+[FreeSolv](https://github.com/MobleyLab/FreeSolv) (CC BY 4.0) as a second target while it was trained. Barback itself is MIT, and its code is its own: no code was taken from any
 other mapping tool.
 
 If it is useful in your work, please cite the Martini 3 papers behind the models you used, and

@@ -247,13 +247,21 @@ describe("checksOf", () => {
   });
 });
 
-describe("the data that is in no model", () => {
+describe("the data that gave no bead type", () => {
   it("never claims to be in the models, and says for each set what is done with it", () => {
     for (const d of OTHER_DATA) {
       expect(d.state).not.toBe("in the models");
       expect(d.use.length).toBeGreaterThan(40);
       expect(d.url).toMatch(/^https:\/\/github\.com\//);
     }
+  });
+
+  it("says that FreeSolv took part in training the type network, and names its authors", () => {
+    const freesolv = OTHER_DATA.find((d) => d.name === "FreeSolv");
+    expect(freesolv?.state).toBe("helped in training");
+    expect(freesolv?.licence).toBe("CC BY 4.0");
+    expect(freesolv?.cite).toMatch(/Mobley/);
+    expect(gather(small()).models.find((m) => m.name === "Type network")?.trainedOn).toMatch(/471 FreeSolv molecules/);
   });
 });
 

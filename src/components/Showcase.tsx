@@ -1,39 +1,14 @@
-/** What Barback hands over: a topology, the checks of the way back, and the command line, in one window. */
+/** What Barback hands over: a model with its files, atoms with their checks, and the same from a command line. */
 import { ArrowRight, Check, Copy } from "lucide-react";
 import { useState } from "react";
-import gromacsRuns from "../../validation/gromacs-runs.json";
 import account from "../data/provenance.json";
+import { MAX_OPEN } from "../lib/opening";
 import { publishedModels, type Provenance } from "../lib/provenance";
-import { cx, FOCUS } from "./ui";
+import { BeadThumb, CutThumb } from "./Structure";
+import { cx, FOCUS, useCopy } from "./ui";
+import { WALK } from "./Walk";
 
 const ACCOUNT = account as Provenance;
-
-const IBUPROFEN_ITP = `; Martini 3 model written by Barback (ibuprofen.pdb)
-[ moleculetype ]
-; molname    nrexcl
-  IBUPR      1
-
-[ atoms ]
-; nr type resnr residue atom cgnr charge mass
-   1  SC2    1   IBUPR C1      1    0.0
-   2  TC4    1   IBUPR R2      2    0.0    40.5
-   3  TC5    1   IBUPR R3      3    0.0    40.5
-   4  SC4    1   IBUPR R4      4    0.0    40.5
-   5  TC5    1   IBUPR R5      5    0.0    40.5
-   6  SP2    1   IBUPR O6      6    0.0
-
-[ bonds ]
-; i    j  funct length  force
-   1    2   1   0.251 17000 ; mapped
-   4    6   1   0.291 17000 ; mapped
-
-[ constraints ]
-; i    j  funct length
-   2    3   1   0.317 ; mapped
-   2    5   1   0.325 ; mapped
-   3    4   1   0.382 ; mapped
-   4    5   1   0.357 ; mapped
-   2    4   1   0.593 ; ring 1, mapped`;
 
 const CLI_SNIPPET = `# Atoms to Martini 3 (writes .itp, .gro, .ndx, .map, .pdf)
 barback cg ibuprofen.pdb --out model/
@@ -44,10 +19,6 @@ barback backmap system.gro lipid.pdb lipid.map --out aa/
 # Start the local MCP server (stdio)
 barback mcp`;
 
-/** The lines of the topology that a phone shows: the atoms say what it is, and Copy takes all of it. */
-const PHONE_LINES = ["[ atoms ]", "[ bonds ]"].map((name) => IBUPROFEN_ITP.split("\n").indexOf(name));
-const offPhone = (line: number) => line < PHONE_LINES[0] || line >= PHONE_LINES[1];
-
 const MCP_TOOLS = [
   { name: "map_to_martini", what: "Map structure to beads & types" },
   { name: "write_martini_files", what: "Return .ndx, .map, .itp, .gro" },
@@ -57,261 +28,151 @@ const MCP_TOOLS = [
   { name: "explain_bead_type", what: "Decode any Martini 3 bead type" },
 ];
 
-type TabKey = "cg" | "back" | "cli";
 
-export function Showcase({
-  onExample,
-  onBack,
-}: {
-  onExample: (file: string) => void;
-  onBack: () => void;
-}) {
-  const [tab, setTab] = useState<TabKey>("cg");
-  const [copied, setCopied] = useState(false);
+type Part = "cg" | "back" | "cli";
 
-  const { back, backward } = ACCOUNT.checks;
-  const gmxMajor = gromacsRuns.gmxVersion.split("-")[0];
-  const allConverged = gromacsRuns.runs.filter((r) => r.emConverged && r.mdFinished).length;
-  const totalLincs = gromacsRuns.runs.reduce((t, r) => t + r.lincsWarnings, 0);
-
-  const copyPayload = tab === "cg" ? IBUPROFEN_ITP : tab === "cli" ? CLI_SNIPPET : JSON.stringify(
-    {
-      molecules: back.molecules,
-      stereocentres: { kept: back.centres - back.flipped, total: back.centres },
-      rigid_torsions: { kept: back.doubles - back.turned, total: back.doubles },
-      ring_threadings: back.threaded,
-      ...(backward ? { mean_heavy_rmsd_nm: { barback: backward.ours.off, backward: backward.theirs.off } } : {}),
-      box_support: "rectangular + triclinic",
-      auto_repair: "up to 4 reseed passes",
-    },
-    null,
-    2,
+/** From the atoms to the beads to the files: the same molecule three times, and the topology for whoever wants to read it. */
+function ModelPane({ dark, copied, onCopy }: { dark: boolean; copied: "idle" | "copied" | "failed"; onCopy: () => void }) {
+  const art = "mx-auto w-full max-w-[16rem]";
+  return (
+    <div>
+      <div className="grid items-center gap-x-4 gap-y-3 px-4 py-5 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1.15fr)] sm:px-6 sm:py-8">
+        <BeadThumb chem={WALK.chem} flat={WALK.flat} atoms={[]} dark={dark} width={150} height={124} bond={24} className={cx(art, "max-sm:hidden")} />
+        <ArrowRight className="size-5 text-muted max-sm:hidden" aria-hidden="true" />
+        <CutThumb chem={WALK.chem} flat={WALK.flat} beads={WALK.cuts[0].beads} dark={dark} width={150} height={124} bond={24} className={art} title={`${WALK.name} in ${WALK.beads.length} beads`} />
+        <ArrowRight className="size-5 text-muted max-sm:hidden" aria-hidden="true" />
+        <ul className="divide-y divide-line border-y border-line text-[16px]">
+          {WALK.files.map((f) => (
+            <li key={f.name} className="py-1.5 font-mono text-ink">{f.name}</li>
+          ))}
+          <li className="py-1.5 text-ink">GROMACS folder in water</li>
+        </ul>
+      </div>
+      <p className="border-t border-line px-4 py-3 text-[16px] text-muted sm:px-6">
+        {WALK.name.charAt(0).toUpperCase() + WALK.name.slice(1)}: {WALK.chem.atoms.length} heavy atoms in {WALK.beads.length} beads, {WALK.beads.map((b) => b.type).join(" ")}.
+      </p>
+      <details className="border-t border-line">
+        <summary className={cx("cursor-pointer px-4 py-3 text-[16px] font-medium text-accent underline decoration-1 underline-offset-4 sm:px-6", FOCUS)}>Read {WALK.files[0].name}</summary>
+        <div className="border-t border-line">
+          <pre className="max-h-[26rem] overflow-auto px-4 py-4 font-mono text-[16px] leading-[1.6] text-ink sm:px-6">
+            <code>{WALK.itp.trimEnd()}</code>
+          </pre>
+          <div className="border-t border-line px-4 py-2.5 sm:px-6">
+            <CopyButton state={copied} onCopy={onCopy} />
+          </div>
+        </div>
+      </details>
+    </div>
   );
+}
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(copyPayload);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1600);
-    } catch (e) {
-      console.warn("Barback could not copy output:", e);
-    }
-  };
+function CopyButton({ state, onCopy }: { state: "idle" | "copied" | "failed"; onCopy: () => void }) {
+  return (
+    <button type="button" onClick={onCopy} className={cx("inline-flex h-11 items-center gap-1.5 border border-line bg-paper px-3 text-[16px] font-medium text-ink transition-colors hover:bg-raised sm:h-9", FOCUS)}>
+      {state === "copied" ? <Check className="size-4 text-accent" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
+      {{ idle: "Copy", copied: "Copied", failed: "Copying was refused" }[state]}
+    </button>
+  );
+}
 
-  const steps: {
-    key: TabKey;
-    title: string;
-    body: string;
-    actionLabel: string;
-    onAction: () => void;
-  }[] = [
+/** What was checked on the way back, and where the other tool is the better one. */
+function BackPane() {
+  const { back, backward } = ACCOUNT.checks;
+  const counts = [
+    { name: "Stereocentres kept", value: `${back.centres - back.flipped} of ${back.centres}` },
+    { name: "Rigid torsions kept", value: `${back.doubles - back.turned} of ${back.doubles}` },
+    { name: "Rings threaded by a bond", value: String(back.threaded) },
+  ];
+  return (
+    <div className="px-4 py-5 sm:px-6 sm:py-8">
+      <h4 className="text-[18px] font-semibold text-ink">Backmapping test, {back.molecules} molecules</h4>
+      <dl className="mt-3 divide-y divide-line border-y border-line text-[17px]">
+        {counts.map((c) => (
+          <div key={c.name} className="flex items-baseline justify-between gap-4 py-2.5">
+            <dt className="text-ink">{c.name}</dt>
+            <dd className="nums font-semibold text-ink">{c.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-4 max-w-[60ch] text-[16px] leading-relaxed text-muted">
+        These checks run on your system too, and the page lists every molecule that fails one. Rectangular and triclinic boxes both work.
+        {backward && ` ${backward.tool} gives closer bond lengths; the comparison above says why.`}
+      </p>
+    </div>
+  );
+}
+
+function CommandPane({ copied, onCopy }: { copied: "idle" | "copied" | "failed"; onCopy: () => void }) {
+  return (
+    <div>
+      <pre className="overflow-x-auto px-4 py-5 font-mono text-[16px] leading-[1.7] text-ink sm:px-6">
+        <code>{CLI_SNIPPET}</code>
+      </pre>
+      <div className="border-t border-line px-4 py-2.5 sm:px-6">
+        <CopyButton state={copied} onCopy={onCopy} />
+      </div>
+      <dl className="grid gap-x-8 gap-y-2.5 border-t border-line px-4 py-4 text-[16px] sm:grid-cols-2 sm:px-6">
+        {MCP_TOOLS.map((tool) => (
+          <div key={tool.name} className="min-w-0">
+            <dt className="break-words font-mono text-ink">{tool.name}</dt>
+            <dd className="text-muted">{tool.what}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+export function Showcase({ dark, onExample, onBack }: { dark: boolean; onExample: (file: string) => void; onBack: () => void }) {
+  const [open, setOpen] = useState<Part>("cg");
+  const [copied, copy] = useCopy();
+  const parts: { key: Part; title: string; body: string; action: { label: string; go: () => void } | null }[] = [
     {
       key: "cg",
-      title: "Map atoms to Martini 3 beads",
-      body: "Drop PDB, GRO, SDF, MOL2, or XYZ (single or batch up to 50). Writes bead types, virtual sites, a runnable GROMACS folder, and martinize2/insane integration snippets.",
-      actionLabel: "Inspect Ibuprofen",
-      onAction: () => onExample("ibuprofen.pdb"),
+      title: "Atoms to beads",
+      body: `One file or up to ${MAX_OPEN} at once. Bead types, virtual sites, topology and a GROMACS folder come out.`,
+      action: { label: `Open ${WALK.name}`, go: () => onExample(WALK.input) },
     },
     {
       key: "back",
-      title: "Backmap beads to checked atoms",
-      body: "Reconstruct atomistic coordinates for any molecule from one reference structure. Supports triclinic boxes and runs automatic ring-threading repair passes.",
-      actionLabel: "Open Backmapper",
-      onAction: onBack,
+      title: "Beads to atoms",
+      body: "Atoms for any molecule, from one reference structure. A ring that gets threaded is built again.",
+      action: { label: "Open the way back", go: onBack },
     },
     {
       key: "cli",
-      title: "Scriptable batches and AI tools",
-      body: "Run the exact same local engine in pipelines with --json and exit codes 0 / 1 / 2, or expose all 6 tools directly to an assistant over stdio MCP.",
-      actionLabel: "Copy commands",
-      onAction: () => void copy(),
+      title: "Command line and AI assistants",
+      body: `The same engine in scripts, with --json and exit codes, or as ${MCP_TOOLS.length} tools over MCP.`,
+      action: null,
     },
   ];
-
-  const fileLabel = tab === "cg" ? "ibuprofen_cg.itp" : tab === "back" ? "backmap_checks.json" : "terminal";
-
   return (
-    <section aria-labelledby="pipeline-heading" className="glide bg-canvas">
-      <div className="mx-auto max-w-[1320px] px-4 sm:px-5 py-10 sm:py-16">
-        <div className="max-w-[42rem]">
-          <h2 id="pipeline-heading" className="font-display text-[28px] leading-tight text-ink sm:text-[36px]">
-            What you get
-          </h2>
-          <p className="mt-3 max-w-[56ch] text-[16px] leading-[1.6] text-muted">
-            Real output of the engine in this page, shortened to fit. The command line and the MCP server use the same one.
-          </p>
-        </div>
-
-        <div className="mt-6 grid gap-5 sm:mt-10 sm:gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10">
-          {/* Flat hairline step selector (zero nested boxes) */}
-          <div role="tablist" aria-label="Pipeline stages" className="divide-y divide-line self-start border-y border-line lg:flex lg:h-full lg:flex-col">
-            {steps.map((step) => {
-              const active = tab === step.key;
+    <section aria-labelledby="pipeline-heading" className="border-t border-line bg-canvas">
+      <div className="mx-auto page-width px-4 py-10 sm:px-5 sm:py-16">
+        <h2 id="pipeline-heading" className="font-display text-[28px] leading-tight text-ink sm:text-[36px]">
+          What you get
+        </h2>
+        <div className="mt-6 grid gap-5 sm:mt-8 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-10">
+          <ul className="divide-y divide-line self-start border-y border-line">
+            {parts.map((part) => {
+              const active = open === part.key;
               return (
-                <div key={step.key} className={cx("transition-colors lg:flex lg:flex-1 lg:flex-col lg:justify-center", active ? "bg-side" : "hover:bg-side/60")}>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => {
-                      setTab(step.key);
-                      setCopied(false);
-                    }}
-                    className={cx("block w-full px-4 py-3 text-left sm:py-5", FOCUS)}
-                  >
-                    <h3 className="text-[18px] font-semibold leading-snug sm:text-[20px] text-ink">
-                      {step.title}
-                    </h3>
-                    <p className={cx("mt-1.5 text-[16px] leading-[1.6] text-muted", !active && "max-sm:hidden")}>{step.body}</p>
+                <li key={part.key} className={cx(active && "bg-side")}>
+                  <button type="button" aria-pressed={active} aria-controls="what-you-get" onClick={() => setOpen(part.key)} className={cx("block w-full px-4 py-3 text-left transition-colors sm:py-4", !active && "hover:bg-side/60", FOCUS)}>
+                    <span className="block text-[18px] font-semibold leading-snug text-ink sm:text-[20px]">{part.title}</span>
+                    <span className={cx("mt-1 block text-[16px] leading-relaxed text-muted", !active && "max-sm:hidden")}>{part.body}</span>
                   </button>
-                  {active && (
-                    <div className="px-4 pb-3.5 sm:pb-5">
-                      <button
-                        type="button"
-                        onClick={step.onAction}
-                        className={cx("inline-flex items-center gap-1.5 text-[16px] font-medium text-accent transition-colors hover:text-ink", FOCUS)}
-                      >
-                        {step.actionLabel} <ArrowRight className="size-3.5" />
-                      </button>
-                    </div>
+                  {active && part.action && (
+                    <button type="button" onClick={part.action.go} className={cx("mb-3 ml-4 inline-flex min-h-11 items-center gap-1.5 text-[17px] font-semibold text-accent underline decoration-1 underline-offset-4 sm:min-h-8", FOCUS)}>
+                      {part.action.label}
+                    </button>
                   )}
-                </div>
+                </li>
               );
             })}
-          </div>
-
-          {/* Unified dark output inspector (single outer border, internal hairlines only) */}
-          <div className="overflow-hidden border border-line bg-paper">
-            <div className="flex items-center justify-between gap-3 border-b border-line bg-side px-5 py-2.5">
-              <span className="font-mono text-[16px] text-ink">{fileLabel}</span>
-              <button
-                type="button"
-                onClick={() => void copy()}
-                aria-label={`Copy ${fileLabel}`}
-                className={cx("inline-flex h-7 items-center gap-1.5 rounded-md border border-line bg-raised px-2.5 text-[16px] font-medium text-ink transition-colors hover:bg-line", FOCUS)}
-              >
-                {copied ? (
-                  <>
-                    <Check className="size-3 text-accent" />
-                    <span>Copied</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="size-3" />
-                    <span>Copy</span>
-                  </>
-                )}
-              </button>
-            </div>
-
-            {tab === "cg" ? (
-              <div>
-                <pre className="overflow-x-auto px-5 py-4 font-mono text-[16px] leading-[1.6] text-ink">
-                  <code>
-                    {IBUPROFEN_ITP.split("\n").map((line, i) => {
-                      if (line.startsWith("[")) {
-                        return (
-                          <span key={i} className={cx("block font-medium text-accent", offPhone(i) && "max-sm:hidden")}>
-                            {line}
-                          </span>
-                        );
-                      }
-                      if (line.trimStart().startsWith(";")) {
-                        return (
-                          <span key={i} className={cx("block text-muted", offPhone(i) && "max-sm:hidden")}>
-                            {line}
-                          </span>
-                        );
-                      }
-                      return (
-                        <span key={i} className={cx("block", offPhone(i) && "max-sm:hidden")}>
-                          {line || "\u00a0"}
-                        </span>
-                      );
-                    })}
-                    <span className="block text-muted sm:hidden">; Copy takes the bonds too</span>
-                  </code>
-                </pre>
-                <div className="hidden flex-wrap items-center gap-x-5 gap-y-2 border-t border-line bg-side px-5 py-3 font-mono sm:flex text-[16px] text-muted">
-                  <span className="text-accent">GROMACS {gmxMajor}</span>
-                  <span className="nums">{allConverged}/{gromacsRuns.runs.length} molecules EM converged</span>
-                  <span className="nums">{gromacsRuns.mdPs} ps MD ({gromacsRuns.dtFs} fs)</span>
-                  <span className="nums">{totalLincs} LINCS warnings</span>
-                </div>
-              </div>
-            ) : tab === "back" ? (
-              <div>
-                <div className="grid gap-px bg-line sm:grid-cols-2">
-                  <div className="bg-canvas px-5 py-5">
-                    <p className="text-[16px] text-muted">Stereocentres preserved</p>
-                    <p className="nums mt-1.5 font-display text-[36px] leading-none text-ink">
-                      {back.centres - back.flipped} <span className="text-[18px] font-normal text-muted">/ {back.centres}</span>
-                    </p>
-                    <p className="mt-2 text-[16px] text-muted">
-                      {back.molecules} test molecules; 0 inversions across 80 sampled shapes.
-                    </p>
-                  </div>
-                  <div className="bg-canvas px-5 py-5">
-                    <p className="text-[16px] text-muted">Rigid torsions &amp; ring threading</p>
-                    <p className="nums mt-1.5 font-display text-[36px] leading-none text-ink">
-                      {back.doubles - back.turned} <span className="text-[18px] font-normal text-muted">/ {back.doubles}</span>
-                    </p>
-                    <p className="mt-2 text-[16px] text-muted">
-                      {back.threaded} ring threadings; up to 4 automatic reseed passes.
-                    </p>
-                  </div>
-                </div>
-                {backward && (
-                  <div className="grid gap-px border-t border-line bg-line sm:grid-cols-2">
-                    <div className="bg-side px-5 py-4">
-                      <p className="text-[16px] text-muted">Mean heavy-atom RMSD</p>
-                      <p className="nums mt-1 font-mono text-[17px] text-accent">
-                        {backward.ours.off.toFixed(3)} nm <span className="text-muted">vs {backward.theirs.off.toFixed(3)} nm ({backward.tool})</span>
-                      </p>
-                    </div>
-                    <div className="bg-side px-5 py-4">
-                      <p className="text-[16px] text-muted">Box &amp; format support</p>
-                      <p className="mt-1 font-mono text-[16px] text-ink">Rectangular + triclinic .gro / CRYST1</p>
-                    </div>
-                  </div>
-                )}
-                <div className="border-t border-line px-5 py-3.5 text-[16px] leading-relaxed text-muted">
-                  Honest note: {backward?.tool ?? "Backward"} achieves tighter worst-case bond lengths ({backward ? `${backward.theirs.bond.toFixed(3)} vs ${backward.ours.bond.toFixed(3)} nm` : "after relaxation"}) because it runs an OpenFF force-field minimization afterward.
-                </div>
-              </div>
-            ) : (
-              <div>
-                <pre className="overflow-x-auto px-5 py-4 font-mono text-[16px] leading-[1.75] text-ink">
-                  <code>
-                    <span className="block text-muted">{"# Atoms to Martini 3 (writes .itp, .gro, .ndx, .map, .pdf)"}</span>
-                    <span className="block">
-                      <span className="text-accent">barback cg</span> ibuprofen.pdb --out model/
-                    </span>
-                    <span className="block pt-2 text-muted">{"# Beads back to checked atoms"}</span>
-                    <span className="block">
-                      <span className="text-accent">barback backmap</span> system.gro lipid.pdb lipid.map --out aa/
-                    </span>
-                    <span className="block pt-2 text-muted">{"# Start the local MCP server (stdio)"}</span>
-                    <span className="block">
-                      <span className="text-accent">barback mcp</span>
-                    </span>
-                  </code>
-                </pre>
-                <div className="grid gap-x-6 gap-y-2 border-t border-line bg-side px-5 py-4 sm:grid-cols-2">
-                  {MCP_TOOLS.map((tool) => (
-                    <div key={tool.name} className="min-w-0">
-                      <p className="truncate font-mono text-[16px] text-accent">{tool.name}</p>
-                      <p className="truncate text-[16px] text-muted">{tool.what}</p>
-                    </div>
-                  ))}
-                </div>
-                <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-line px-5 py-3 font-mono text-[16px] text-muted">
-                  <span>--json</span>
-                  <span>exit codes 0 / 1 / 2</span>
-                  <span>6 MCP tools</span>
-                </div>
-              </div>
-            )}
+          </ul>
+          <div id="what-you-get" aria-live="polite" className="min-w-0 self-start overflow-hidden border border-line bg-paper">
+            {open === "cg" ? <ModelPane dark={dark} copied={copied} onCopy={() => void copy(WALK.itp)} /> : open === "back" ? <BackPane /> : <CommandPane copied={copied} onCopy={() => void copy(CLI_SNIPPET)} />}
           </div>
         </div>
       </div>

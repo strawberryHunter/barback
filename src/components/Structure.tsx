@@ -268,7 +268,8 @@ export function BeadThumb({
   chem: Chem;
   flat: readonly Point[];
   atoms: readonly number[];
-  type: string;
+  /** the type of the bead, which gives its colour; without one the group is only marked */
+  type?: string;
   dark: boolean;
   width?: number;
   height?: number;
@@ -280,7 +281,7 @@ export function BeadThumb({
     () => thumb(chem, flat, atoms, { width, height, bond }),
     [chem, flat, atoms, width, height, bond],
   );
-  const colour = familyColour(type);
+  const colour = type === undefined ? null : familyColour(type);
   return (
     <svg
       viewBox={`0 0 ${t.width} ${t.height}`}
@@ -291,7 +292,8 @@ export function BeadThumb({
         <path
           d={path(t.shape)}
           fill="none"
-          stroke={dark ? colour.fillDark : colour.fill}
+          className={colour ? undefined : "stroke-accent"}
+          stroke={colour ? (dark ? colour.fillDark : colour.fill) : undefined}
           strokeOpacity={dark ? 0.36 : 0.42}
           strokeWidth={2 * t.reach}
           strokeLinecap="round"
@@ -306,6 +308,69 @@ export function BeadThumb({
         strokeLinecap="round"
       />
       <Letters letters={t.letters} chem={chem} dark={dark} />
+    </svg>
+  );
+}
+
+/** All of a small molecule with several beads marked, drawn like `BeadThumb`: bonds of one length and letters to read. */
+export function CutThumb({
+  chem,
+  flat,
+  beads,
+  dark,
+  width,
+  height,
+  bond,
+  className,
+  title,
+}: {
+  chem: Chem;
+  flat: readonly Point[];
+  beads: readonly { atoms: readonly number[]; type: string }[];
+  dark: boolean;
+  width: number;
+  height: number;
+  bond: number;
+  className?: string;
+  title?: string;
+}) {
+  const drawn = useMemo(
+    () => beads.map((b) => thumb(chem, flat, b.atoms, { width, height, bond })),
+    [chem, flat, beads, width, height, bond],
+  );
+  const whole = drawn[0];
+  if (!whole) throw new Error("a cut without beads cannot be drawn");
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      className={cx("block", className)}
+      role={title ? "img" : "presentation"}
+      aria-label={title}
+    >
+      {drawn.map((t, k) => (
+        <path
+          key={k}
+          d={path(t.shape)}
+          fill="none"
+          stroke={
+            dark
+              ? familyColour(beads[k].type).fillDark
+              : familyColour(beads[k].type).fill
+          }
+          strokeOpacity={dark ? 0.36 : 0.42}
+          strokeWidth={2 * t.reach}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      ))}
+      <path
+        d={path(whole.bonds)}
+        fill="none"
+        stroke={dark ? "#e2e8f0" : "#0f172a"}
+        strokeWidth={1.1}
+        strokeLinecap="round"
+      />
+      <Letters letters={whole.letters} chem={chem} dark={dark} />
     </svg>
   );
 }

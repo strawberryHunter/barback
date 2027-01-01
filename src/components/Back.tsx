@@ -486,7 +486,7 @@ export function Back({
 
   if (!job.files.length)
     return (
-      <div className="mx-auto w-full max-w-[1240px] px-5 py-10 sm:py-14">
+      <div className="mx-auto w-full page-width px-5 py-10 sm:py-14">
         <h1 className="font-display text-[44px] leading-[1.0] text-ink sm:text-[58px]">
           Drop your beads, <span className="block">get the atoms back.</span>
         </h1>
@@ -571,7 +571,7 @@ export function Back({
     );
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-[1240px] px-5 py-7">
+    <div className="mx-auto w-full min-w-0 page-width px-5 py-7">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h1 className="text-[18px] font-semibold text-ink">Beads to atoms</h1>
         {overview?.beads && <span className="text-[17px] text-muted">{overview.beads.file}</span>}

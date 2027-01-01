@@ -31,6 +31,16 @@
   color-scheme: dark;
 }
 
+/* Every screen stands on the same two edges; a very wide window gets a wider page, not only wider margins. */
+.page-width {
+  max-width: 1320px;
+}
+@media (min-width: 1900px) {
+  .page-width {
+    max-width: 1600px;
+  }
+}
+
 /* Headings and measured numbers: the same face as the text, heavier and a little closer. */
 .font-display {
   font-weight: 600 !important;
@@ -199,28 +209,6 @@ figcaption {
 .screen-from-left {
   --screen-from: -40px;
   animation: screen-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-}
-
-/* The lower parts of the first screen glide up as the page brings them in: tied to the scroll, not to a clock, and
-   only where the browser can do that. Without it they simply stand there. */
-@keyframes glide-in {
-  from {
-    opacity: 0.4;
-    transform: translate3d(0, 44px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@supports (animation-timeline: view()) {
-  @media screen and (prefers-reduced-motion: no-preference) {
-    .glide {
-      animation: glide-in linear both;
-      animation-timeline: view();
-      animation-range: entry 0px entry 220px;
-    }
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

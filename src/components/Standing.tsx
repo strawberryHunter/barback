@@ -4,11 +4,11 @@
  * sources. Every number is read from src/data/provenance.json, which scripts/provenance.ts writes from the
  * validation files; a test fails when the two no longer agree. The long account is on the Models and data screen.
  */
-import { ArrowDown, ArrowRight, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import type { ReactNode } from "react";
 import account from "../data/provenance.json";
 import gromacsRuns from "../../validation/gromacs-runs.json";
-import { ANSWER, type BackVersus, type Checks, type ComparisonRow, type Provenance, type TrainedModel } from "../lib/provenance";
+import { ANSWER, type BackVersus, type Checks, type ComparisonRow, type Provenance } from "../lib/provenance";
 import { leaders } from "./Models";
 import { cx, FOCUS, PhoneFold } from "./ui";
 
@@ -20,30 +20,6 @@ const BUILT_ON: { name: string; url: string; what: string }[] = [
   { name: "Run settings of cgmartini.nl", url: "https://cgmartini.nl", what: "martini_v3.0_prod.mdp of cgmartini.nl; every change is listed in the folder's README." },
   { name: "PubChem", url: "https://pubchem.ncbi.nlm.nih.gov", what: "The 3D structure for a name or SMILES you type." },
 ];
-
-/** The steps of the page, with a short name for the algorithm of each and the words its account must still hold. */
-const FLOW: { from: string; to: string; how: string; file: string; says: string }[] = [
-  { from: "Your atoms", to: "Beads", how: "Neural network over all mappings", file: "src/data/mapnet.json", says: "graph neural network" },
-  { from: "Beads", to: "Bead types", how: "Neural network + decision trees", file: "src/data/typenet.json", says: "graph neural network" },
-  { from: "Bead types", to: "log P", how: "Ridge regression", file: "src/data/logp.json", says: "ridge regression" },
-];
-
-export interface FlowStep {
-  from: string;
-  to: string;
-  how: string;
-  learned: string;
-}
-
-/** The way of a molecule through the page: what each step turns into what, by which algorithm, learned from what. */
-export function flow(models: readonly TrainedModel[]): FlowStep[] {
-  return FLOW.map((step) => {
-    const model = models.find((m) => m.file === step.file);
-    if (!model) throw new Error(`src/data/provenance.json describes no trained model in ${step.file}`);
-    if (!model.kind.toLowerCase().includes(step.says)) throw new Error(`${step.file} is described as "${model.kind}", which the first screen calls "${step.how}"`);
-    return { from: step.from, to: step.to, how: step.how, learned: model.trainedOn.replace(/ (with|of) .*$/, "") };
-  });
-}
 
 export interface Tile {
   value: string;
@@ -225,37 +201,6 @@ export function Benchmark({ compact = false }: { compact?: boolean } = {}) {
   );
 }
 
-/** One figure of the strip under the first screen's drawing: the number as it is shown and what it counts. */
-export interface ProofItem {
-  num: string;
-  label: string;
-  /** the same in a few words, for a phone */
-  short: string;
-}
-
-/**
- * The four figures of the first screen, read from the measured account so that they follow the validation files:
- * the benchmark, the surface areas, the stereocentres after backmapping and the size of the library.
- */
-export function proof(account: Provenance): ProofItem[] {
-  const { against, checks, data } = account;
-  const lead = against.unseen ? { row: against.unseen.answered.rows[0], n: against.unseen.answered.molecules, set: "unseen molecules" } : null;
-  const own = against.answered.rows[0];
-  if (!lead?.row && !own) throw new Error(`the account holds no comparison with ${against.tool} to show on the first screen`);
-  const models = data.reduce((t, d) => t + (d.count?.molecules ?? 0), 0);
-  return [
-    lead?.row
-      ? { num: `${lead.row.ours.toFixed(1)}%`, label: `Same mapping as the published model, on ${lead.n} ${lead.set}. ${against.tool}: ${lead.row.theirs.toFixed(1)}%.`, short: `mapped as published, unseen molecules (${against.tool}: ${lead.row.theirs.toFixed(1)}%)` }
-      : { num: `${own.random.toFixed(1)}%`, label: `Same mapping as the published model, on ${against.answered.molecules} molecules left out in turn. ${against.tool}: ${own.theirs.toFixed(1)}%.`, short: `mapped as published, each left out in turn (${against.tool}: ${own.theirs.toFixed(1)}%)` },
-    { num: `${checks.sasa.median.toFixed(2)}%`, label: `Median difference in surface area from gmx sasa, over ${checks.sasa.molecules} molecules.`, short: "median difference in surface area from gmx sasa" },
-    { num: `${checks.back.flipped} / ${checks.back.centres}`, label: `Stereocentres flipped after backmapping, over ${checks.back.molecules} test molecules.`, short: "stereocentres flipped on the way back to atoms" },
-    { num: models.toLocaleString("en-US"), label: "Published Martini 3 models in the library, searchable by name.", short: "published models to search by name" },
-  ];
-}
-
-/** The figures of the first screen as the shipped account gives them. */
-export const PROOF: ProofItem[] = proof(ACCOUNT);
-
 /** One pair of bars of the comparison on the way back: the number for each tool, what the bar says and how it is to be read. */
 export interface BackPair {
   measure: string;
@@ -340,11 +285,11 @@ export function BackBenchmark() {
         })}
       </div>
       <PhoneFold label={`How it was compared, and where ${versus.tool} is better`} className="border-t border-line pt-1 sm:pt-4">
-        <div className="grid gap-x-10 gap-y-3 text-[16px] leading-relaxed text-muted lg:grid-cols-2">
+        <div className="grid gap-x-5 gap-y-3 text-[16px] leading-relaxed text-muted lg:grid-cols-[minmax(0,17rem)_repeat(3,minmax(0,1fr))] lg:[&>p]:col-span-2">
         <p>
           {versus.tool} got a map written by one rule in the style of its own maps, without the hand-written lines on stereocentres and double bonds that its maps can carry: Barback reads those from the one structure it is given.
         </p>
-        <p>
+        <p className="lg:pl-5">
           <span className="nums font-mono text-ink">{versus.came}</span> of{" "}
         <span className="nums font-mono text-ink">{versus.asked}</span> {versus.tool} runs gave atoms within {versus.tries} tries. Its bond lengths are the closer ones, <span className="nums font-mono text-ink">{versus.theirs.bond.toFixed(3)}</span> nm at worst against{" "}
         <span className="nums font-mono text-ink">{versus.ours.bond.toFixed(3)}</span> nm, because it ends with a force-field relaxation ({versus.forcefield.split(" (")[0]} here).
@@ -444,7 +389,7 @@ export function Features() {
                         <Check aria-hidden="true" strokeWidth={2} className="mx-auto size-4 text-muted" />
                       )
                     ) : (
-                      <span aria-hidden="true" className="text-muted/35">—</span>
+                      <span aria-hidden="true" className="text-muted/80">—</span>
                     )}
                     <span className="sr-only">{yes ? "yes" : "no"}</span>
                   </td>
@@ -454,7 +399,7 @@ export function Features() {
           </tbody>
         </table>
       </div>
-      <p className="mt-3.5 max-w-[92ch] text-[16px] leading-relaxed text-muted">
+      <p className="mt-3.5 max-w-[66ch] text-[16px] leading-relaxed text-muted">
         On the way back, Backward needs a map written for each molecule and CG2AT2 a fragment entry for each residue; cg2all is for proteins, and has a demo page that runs on a server.
       </p>
     </section>
@@ -512,42 +457,6 @@ function DataFigure() {
           Kept apart as a test: {apart.map((d) => d.name).join(", ")}, <span className="nums font-mono">{comparison.otherBeads}</span> beads.
         </p>
       )}
-    </Card>
-  );
-}
-
-/** The way of a molecule through the page: the things are boxes, the algorithms are the arrows between them. */
-function FlowFigure() {
-  const { checks, models } = ACCOUNT;
-  const steps = flow(models);
-  const node = "inline-block whitespace-nowrap rounded-md border border-line bg-side px-3 py-1.5 text-[17px] font-semibold text-ink";
-  return (
-    <Card title="From your atoms to a model" note="The arrows are the algorithms, each with what it learned from.">
-      <ol className="mt-4 flex flex-col min-[1100px]:flex-row min-[1100px]:items-center">
-        {steps.map((s, k) => (
-          <li key={s.to} className="contents">
-            {k === 0 && <span className={cx(node, "self-start min-[1100px]:self-auto")}>{s.from}</span>}
-            <span className="flex min-w-0 flex-1 items-stretch gap-2 py-1 min-[1100px]:block min-[1100px]:px-3 min-[1100px]:py-0 min-[1100px]:text-center">
-              <span className="flex w-6 shrink-0 flex-col items-center min-[1100px]:hidden" aria-hidden="true">
-                <span className="w-0.5 flex-1 bg-line" />
-                <ArrowDown className="-mt-1 size-4 text-muted" />
-              </span>
-              <span className="block py-1 min-[1100px]:py-0">
-                <span className="block text-[16px] font-medium leading-snug text-ink min-[1100px]:flex min-[1100px]:min-h-[2.4rem] min-[1100px]:items-end min-[1100px]:justify-center">{s.how}</span>
-                <span className="my-1 hidden items-center min-[1100px]:flex" aria-hidden="true">
-                  <span className="h-px flex-1 bg-line" />
-                  <ArrowRight className="-ml-1.5 size-4 shrink-0 text-muted" />
-                </span>
-                <span className="block text-[16px] leading-snug text-muted min-[1100px]:min-h-[2.2rem]">Learned from {s.learned}</span>
-              </span>
-            </span>
-            <span className={cx(node, "self-start min-[1100px]:self-auto")}>{s.to}</span>
-          </li>
-        ))}
-      </ol>
-      <p className="mt-4 text-[16px] leading-snug text-muted">
-        All in your browser: <span className="nums font-mono">{checks.speed.rows.map((r) => `${r.molecule.replace(/\s*\(.*$/, "")} ${Math.round(r.ms)} ms`).join(", ")}</span> ({checks.speed.machine}).
-      </p>
     </Card>
   );
 }
@@ -638,9 +547,6 @@ export function Built() {
     <section aria-label="How Barback was built">
       <h2 className="text-[18px] font-semibold tracking-[-0.015em] text-ink">How it was built</h2>
       <div className="mt-3 flex flex-col gap-2.5 sm:gap-4">
-        <PhoneFold label="From your atoms to a model" className={PHONE_PART}>
-          <FlowFigure />
-        </PhoneFold>
         {/* on a phone the three stand in one column, the tests first and open */}
         <div className="grid gap-2.5 max-sm:order-first sm:gap-4 lg:grid-cols-3">
           <PhoneFold label={`The data it learned from: ${learned.toLocaleString("en-US")} models`} className={cx(PHONE_PART, "sm:contents max-sm:order-2")} inner="sm:contents">
@@ -743,6 +649,7 @@ export function Sources() {
   const links = [
     ...BUILT_ON.slice(0, 1),
     ...data.filter((d) => d.state === "in the models").map((d) => ({ name: shortName(d.name), url: d.url, what: `${d.holds}${d.cite ? `; ${d.cite}` : ""}.` })),
+    ...data.filter((d) => d.state === "helped in training").map((d) => ({ name: d.name, url: d.url, what: d.use })),
     ...BUILT_ON.slice(1),
     ...data.filter((d) => d.state === "test only").map((d) => ({ name: `${d.name} (test only)`, url: d.url, what: "Test only: nothing of it is in the page or in a model." })),
   ];

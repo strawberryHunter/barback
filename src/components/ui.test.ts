@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { manyWays, PhoneFold } from "./ui";
+import { manyWays, PageLink, PhoneFold, staysHere } from "./ui";
 
 describe("manyWays", () => {
   it("writes a small count as it is and a big one as a power of ten", () => {
@@ -24,5 +24,19 @@ describe("PhoneFold", () => {
     const html = renderToStaticMarkup(createElement(PhoneFold, { label: "How it was compared", children: "the long words" }));
     expect(html).toMatch(/<button[^>]*aria-expanded="false"[^>]*sm:hidden[^>]*>How it was compared/);
     expect(html).toContain('<div class="max-sm:hidden">the long words</div>');
+  });
+});
+
+describe("PageLink", () => {
+  const press = { button: 0, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false };
+
+  it("is a real link with an address", () => {
+    expect(renderToStaticMarkup(createElement(PageLink, { href: "?view=engine", onGo: () => undefined }, "How it works"))).toBe('<a href="?view=engine">How it works</a>');
+  });
+
+  it("keeps a plain press in the page and leaves the others to the browser", () => {
+    expect(staysHere(press)).toBe(true);
+    for (const key of ["metaKey", "ctrlKey", "shiftKey", "altKey"]) expect(staysHere({ ...press, [key]: true })).toBe(false);
+    expect(staysHere({ ...press, button: 1 })).toBe(false);
   });
 });

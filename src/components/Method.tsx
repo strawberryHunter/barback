@@ -16,7 +16,7 @@ import { Section } from "./Models";
 import type { View } from "./Sidebar";
 import { TestBar, TESTS } from "./Standing";
 import { BeadThumb } from "./Structure";
-import { cx, FOCUS } from "./ui";
+import { cx, FOCUS, PageLink } from "./ui";
 
 const ACCOUNT = account as Provenance;
 const REPO = "https://github.com/strawberryHunter/barback/blob/main/";
@@ -32,9 +32,9 @@ export function ValidationPages({ view, onView }: { view: View; onView: (view: V
   return (
     <nav aria-label="Validation pages" className="mb-5 flex gap-5 border-b border-line sm:mb-8">
       {pages.map((p) => (
-        <button key={p.view} type="button" aria-current={view === p.view ? "page" : undefined} onClick={() => onView(p.view)} className={cx("-mb-px min-h-11 border-b-2 text-[17px] transition-colors", FOCUS, view === p.view ? "border-accent font-semibold text-ink" : "border-transparent text-accent hover:border-line")}>
+        <PageLink key={p.view} href={`?view=${p.view}`} aria-current={view === p.view ? "page" : undefined} onGo={() => onView(p.view)} className={cx("-mb-px flex min-h-11 items-center border-b-2 text-[17px] transition-colors", FOCUS, view === p.view ? "border-accent font-semibold text-ink" : "border-transparent text-accent hover:border-line")}>
           {p.label}
-        </button>
+        </PageLink>
       ))}
     </nav>
   );
@@ -87,7 +87,7 @@ function ExampleFigure({ dark }: { dark: boolean }) {
           );
         })}
       </ul>
-      <p className="mt-3 max-w-[75ch] text-[16px] leading-relaxed text-muted">{exampleWords(example)}</p>
+      <p className="mt-3 max-w-[66ch] text-[16px] leading-relaxed text-muted">{exampleWords(example)}</p>
     </figure>
   );
 }
@@ -143,7 +143,7 @@ function SplitFigure() {
           </div>
         ))}
       </dl>
-      <figcaption className="mt-2 max-w-[80ch] text-[16px] leading-relaxed text-muted">The parts change places until every molecule was a test molecule once.</figcaption>
+      <figcaption className="mt-2 max-w-[66ch] text-[16px] leading-relaxed text-muted">The parts change places until every molecule was a test molecule once.</figcaption>
     </figure>
   );
 }
@@ -195,7 +195,7 @@ function Terms({ rows }: { rows: { name: string; text: ReactNode }[] }) {
       {rows.map((r) => (
         <div key={r.name} className="px-3 py-2.5 text-[16px] leading-relaxed sm:grid sm:grid-cols-[14rem_1fr] sm:gap-x-5">
           <dt className="font-semibold text-ink">{r.name}</dt>
-          <dd className="max-w-[75ch] text-muted">{r.text}</dd>
+          <dd className="max-w-[66ch] text-muted">{r.text}</dd>
         </div>
       ))}
     </dl>
@@ -255,7 +255,7 @@ export function Method({ dark }: { dark: boolean }) {
 
       <section aria-labelledby="method-split" className="overflow-hidden rounded-xl border border-line bg-paper">
         <h2 id="method-split" className="px-3 pt-3 text-[20px] font-semibold text-ink sm:px-5 sm:pt-5">Training, validation and test kept apart</h2>
-        <p className="max-w-[80ch] px-3 pt-1 text-[16px] leading-relaxed text-muted sm:px-5">
+        <p className="max-w-[66ch] px-3 pt-1 text-[16px] leading-relaxed text-muted sm:px-5">
           Trying many settings and keeping the best one flatters the result. So the network that makes the mappings was also put through a stricter test on {split.similar.molecules} molecules, split in three: the validation molecules decide the settings, and the test molecules are looked at once. In this version the settings to decide were whether to learn from the made-up molecules below. The simpler scoring of version 0.9 went through the same split.
         </p>
         <div className="px-3 pt-4 sm:px-5">
@@ -277,7 +277,7 @@ export function Method({ dark }: { dark: boolean }) {
 
       {made && (
         <Section title="Molecules nobody has modelled">
-          <p className="max-w-[80ch] px-3 pb-1 text-[16px] leading-relaxed text-muted sm:px-5">
+          <p className="max-w-[66ch] px-3 pb-1 text-[16px] leading-relaxed text-muted sm:px-5">
             {many(made.molecules)} molecules were built from the published ones by joining two of them, swapping a common group, or turning a ring carbon into nitrogen. None of them has a published mapping, so they cannot say what is right. What they can say is what must not change: where the change is at least two bonds away, the beads of the parent molecule should survive. The network is trained to keep those {made.held ? many(made.held.beads) : "held"} beads and is left free everywhere else. Each one was then run through the finished engine as a reader would.
           </p>
           <Terms
@@ -313,7 +313,7 @@ export function Method({ dark }: { dark: boolean }) {
       </Section>
 
       <Section title="Easy beads and hard beads">
-        <p className="max-w-[80ch] px-3 pt-2.5 text-[16px] leading-relaxed text-muted">
+        <p className="max-w-[66ch] px-3 pt-2.5 text-[16px] leading-relaxed text-muted">
           The same piece of ribose occurs in dozens of metabolites, and naming it once more is no feat. So the beads that have no equal among those learned from, the same atoms in the same surroundings, are also counted alone.
         </p>
         <ul className="grid gap-4 p-3 sm:grid-cols-3 sm:gap-6">
@@ -360,7 +360,7 @@ export function Method({ dark }: { dark: boolean }) {
 
       <section aria-labelledby="method-limits" className="overflow-hidden rounded-xl border border-line bg-paper px-3 py-3 sm:px-5 sm:py-5">
         <h2 id="method-limits" className="text-[20px] font-semibold text-ink">What these tests do not show</h2>
-        <ul className="mt-2 max-w-[80ch] list-disc space-y-1.5 pl-5 text-[16px] leading-relaxed text-ink">
+        <ul className="mt-2 max-w-[66ch] list-disc space-y-1.5 pl-5 text-[16px] leading-relaxed text-ink">
           <li>That a model is physically right. Agreement with a published model is agreement with the people who made it; for your molecule, compare with an atomistic run or an experiment.</li>
           <li>That a mapping is good for steroids and peptides. The {notMapped} models of those are learned for their bead types only, and are not in the mapping numbers.</li>
           <li>Small differences. On the library never seen, one molecule is {(100 / (asked.other ?? asked.similar).mappings).toFixed(1)} % of the mappings, and a few points either way are chance.</li>

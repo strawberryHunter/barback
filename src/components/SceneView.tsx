@@ -72,6 +72,7 @@ function buildFrameData(
   picked: Picked,
   dark: boolean,
   isSingle: boolean,
+  marked: number | null,
 ): RenderFrameData {
   const { beads, atoms } = scene;
   const e = atoms ? ease(mix) : 0;
@@ -132,7 +133,11 @@ function buildFrameData(
     if (!c) hydrogenCache.set(carbon, (c = blend(carbon, "#ffffff", dark ? 0.6 : 0.68)));
     return c;
   };
-  const atomHex = (a: number) => {
+  // with one bead marked, the others and their atoms step back towards the ground
+  const ground = dark ? "#131922" : "#ffffff";
+  const aside = (bead: number, hex: string) => (marked === null || bead === marked ? hex : blend(hex, ground, 0.72));
+  const atomHex = (a: number) => aside(atoms!.bead[a], ownHex(a));
+  const ownHex = (a: number) => {
     const el = atoms!.element[a];
     if (el === 6) return carbonOf(atoms!.bead[a]);
     if (el === 1) return hydrogenOf(atoms!.bead[a]);
@@ -140,7 +145,7 @@ function buildFrameData(
   };
   const beadHex = (b: number) => {
     const isLost = beads.molecule[b] < 0;
-    return studioBeadColor(beads.types?.[b], beads.element[b], beads.water[b] === 1, isLost, carbonOf(b), dark);
+    return aside(b, studioBeadColor(beads.types?.[b], beads.element[b], beads.water[b] === 1, isLost, carbonOf(b), dark));
   };
 
   // Opaque spheres: solid beads when e <= 0.04, atoms when e > 0.04
@@ -251,7 +256,7 @@ function buildFrameData(
       glassBeads[o + 4] = cr;
       glassBeads[o + 5] = cg;
       glassBeads[o + 6] = cb;
-      glassBeads[o + 7] = isLost ? Math.max(0.82, alphaScale) : alphaScale;
+      glassBeads[o + 7] = isLost ? Math.max(0.82, alphaScale) : marked === null ? alphaScale : b === marked ? Math.min(1, 1.5 * alphaScale) : 0.35 * alphaScale;
     }
   }
 
@@ -320,7 +325,7 @@ function buildFrameData(
 }
 
 /** Upgraded Canvas2D fallback when WebGL2 is unavailable: 128px studio spheres, split-color bonds, translucent Martini shells. */
-function paint2D(ctx: CanvasRenderingContext2D, width: number, height: number, pixel: number, scene: Scene, view: View, mix: number, picked: Picked, dark: boolean, isSingle: boolean) {
+function paint2D(ctx: CanvasRenderingContext2D, width: number, height: number, pixel: number, scene: Scene, view: View, mix: number, picked: Picked, dark: boolean, isSingle: boolean, marked: number | null) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, width, height);
   const { beads, atoms } = scene;
@@ -406,6 +411,7 @@ function paint2D(ctx: CanvasRenderingContext2D, width: number, height: number, p
     ctx.stroke();
   }
 
+  const aside = (bead: number) => (marked === null || bead === marked ? 1 : 0.28);
   const fog = (z: number) => 0.48 + 0.52 * Math.min(1, Math.max(0, (z + picked.reach) / (2 * picked.reach)));
   const atomsShow = Math.min(1, Math.max(0, (e - 0.02) * 2.4));
   const carbonOf = (bead: number) =>
@@ -430,7 +436,7 @@ function paint2D(ctx: CanvasRenderingContext2D, width: number, height: number, p
       const isLost = beads.molecule[b] < 0;
       const colour = studioBeadColor(beads.types?.[b], beads.element[b], beads.water[b] === 1, isLost, carbonOf(b), dark);
       const r = Math.max(1.5 * pixel, beadRadius(beads.heavy[b]) * unit * bs[b]);
-      const f = fog(bz[b]);
+      const f = fog(bz[b]) * aside(b);
       ctx.globalAlpha = f * (isLost ? 0.9 : 1 - 0.82 * e);
       ctx.drawImage(sprite(colour), bx[b] - r, by[b] - r, 2 * r, 2 * r);
       if (e > 0.15 && !isLost) {
@@ -445,7 +451,7 @@ function paint2D(ctx: CanvasRenderingContext2D, width: number, height: number, p
       const a = picked.atoms[item - nb];
       const element = atoms!.element[a];
       const r = Math.max(pixel, (isSingle ? (element === 1 ? 0.044 : 0.068) : atomRadius(element)) * unit * as[a]);
-      ctx.globalAlpha = fog(az[a]) * atomsShow;
+      ctx.globalAlpha = fog(az[a]) * atomsShow * aside(atoms!.bead[a]);
       ctx.drawImage(sprite(atomCol(a)), ax[a] - r, ay[a] - r, 2 * r, 2 * r);
     } else if (item < nb + na + nbb) {
       const [p, q] = [picked.beadBonds[2 * (item - nb - na)], picked.beadBonds[2 * (item - nb - na) + 1]];
@@ -463,7 +469,7 @@ function paint2D(ctx: CanvasRenderingContext2D, width: number, height: number, p
       grad.addColorStop(0.48, atomCol(p));
       grad.addColorStop(0.52, atomCol(q));
       grad.addColorStop(1, atomCol(q));
-      ctx.globalAlpha = fog(depth[item]) * atomsShow * 0.95;
+      ctx.globalAlpha = fog(depth[item]) * atomsShow * 0.95 * Math.min(aside(atoms!.bead[p]), aside(atoms!.bead[q]));
       ctx.strokeStyle = grad;
       ctx.lineWidth = Math.max(1.5 * pixel, (isSingle ? 0.044 : 0.03) * unit * as[p]);
       ctx.beginPath();
@@ -488,6 +494,7 @@ export function SceneView({
   initialMix,
   stage = "auto",
   bothWays = false,
+  marked = null,
 }: {
   scene: Scene;
   dark: boolean;
@@ -498,6 +505,8 @@ export function SceneView({
   stage?: "auto" | "figure";
   /** a new molecule goes from its atoms to its beads and back once, before it rests at `initialMix` */
   bothWays?: boolean;
+  /** this bead stands out, the others step back */
+  marked?: number | null;
 }) {
   const isFigure = stage === "figure";
   const frame = useRef<HTMLDivElement>(null);
@@ -670,16 +679,16 @@ export function SceneView({
     if (engine === "webgl") {
       const renderer = rendererRef.current;
       if (!renderer) return;
-      const frameData = buildFrameData(width, height, pixel, scene, view, mix, picked, dark, isSingle);
+      const frameData = buildFrameData(width, height, pixel, scene, view, mix, picked, dark, isSingle, marked);
       renderer.render(frameData, view.zoom);
       return;
     }
 
     const ctx = element.getContext("2d");
     if (!ctx) return;
-    const handle = requestAnimationFrame(() => paint2D(ctx, width, height, pixel, scene, view, mix, picked, dark, isSingle));
+    const handle = requestAnimationFrame(() => paint2D(ctx, width, height, pixel, scene, view, mix, picked, dark, isSingle, marked));
     return () => cancelAnimationFrame(handle);
-  }, [engine, scene, view, mix, picked, dark, size, isSingle]);
+  }, [engine, scene, view, mix, picked, dark, size, isSingle, marked]);
 
   // pinching on a trackpad zooms; a plain wheel still scrolls the page
   useEffect(() => {
@@ -735,7 +744,7 @@ export function SceneView({
         ref={frame}
         className={cx(
           "relative w-full overflow-hidden",
-          isFigure ? "min-h-[270px] flex-1 bg-paper sm:min-h-[390px]" : compact && "min-h-[330px] flex-1",
+          isFigure ? "min-h-[270px] flex-1 bg-paper sm:min-h-[390px] min-[1900px]:min-h-[520px]" : compact && "min-h-[330px] flex-1",
         )}
         style={
           isFigure
@@ -793,10 +802,10 @@ export function SceneView({
             isFigure ? "bottom-3 right-3 border-line bg-paper" : "right-2.5 top-2.5 border-line/80 bg-paper/85 backdrop-blur-sm",
           )}
         >
-          <IconButton label="Closer" onClick={() => zoom(1.25)} className={isFigure ? "size-9" : "size-7"}>
+          <IconButton label="Closer" onClick={() => zoom(1.25)} className={isFigure ? "size-11 sm:size-9" : "size-7"}>
             <Plus className="size-3.5" />
           </IconButton>
-          <IconButton label="Further away" onClick={() => zoom(1 / 1.25)} className={isFigure ? "size-9" : "size-7"}>
+          <IconButton label="Further away" onClick={() => zoom(1 / 1.25)} className={isFigure ? "size-11 sm:size-9" : "size-7"}>
             <Minus className="size-3.5" />
           </IconButton>
           <IconButton
@@ -805,7 +814,7 @@ export function SceneView({
               userMovedRef.current = true;
               setView(defaultView);
             }}
-            className={isFigure ? "size-9" : "size-7"}
+            className={isFigure ? "size-11 sm:size-9" : "size-7"}
           >
             <RotateCcw className="size-3.5" />
           </IconButton>

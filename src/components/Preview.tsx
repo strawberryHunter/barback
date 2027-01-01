@@ -77,7 +77,7 @@ export function Preview({
       type="button"
       aria-pressed={mode === value}
       onClick={() => setMode(value)}
-      className={cx("h-10 px-3 text-[16px] transition-colors", FOCUS, mode === value ? "bg-raised font-semibold text-ink" : "text-muted hover:text-ink")}
+      className={cx("h-11 px-3 sm:h-10 text-[16px] transition-colors", FOCUS, mode === value ? "bg-raised font-semibold text-ink" : "text-muted hover:text-ink")}
     >
       {label}
     </button>
@@ -98,7 +98,7 @@ export function Preview({
             aria-pressed={ex.file === file}
             title={ex.what}
             onClick={() => onPick(ex.file)}
-            className={cx("h-10 whitespace-nowrap px-2 text-[16px] transition-colors max-sm:grow sm:px-3", FOCUS, ex.file === file ? "bg-accent font-semibold text-on-accent" : "bg-side text-ink hover:bg-raised")}
+            className={cx("h-11 whitespace-nowrap px-2 sm:h-10 text-[16px] transition-colors max-sm:grow sm:px-3", FOCUS, ex.file === file ? "bg-accent font-semibold text-on-accent" : "bg-side text-ink hover:bg-raised")}
           >
             {ex.name}
           </button>
@@ -107,10 +107,10 @@ export function Preview({
 
       {mode === "3d" && scene3d ? (
         <div className={cx("flex-1 transition-opacity duration-200", loading && "opacity-60")}>
-          <SceneView scene={scene3d} dark={dark} stage="figure" compact autoRotate bothWays initialMix={0.72} />
+          <SceneView scene={scene3d} dark={dark} stage="figure" compact autoRotate bothWays initialMix={0.72} marked={selected} />
         </div>
       ) : (
-        <div className={cx("flex min-h-[320px] flex-1 items-center px-4 py-4 transition-opacity duration-200 sm:min-h-[435px] sm:px-8", loading && "opacity-60")}>
+        <div className={cx("flex min-h-[320px] flex-1 items-center px-4 py-4 transition-opacity duration-200 sm:min-h-[435px] sm:px-8", loading && molecule && mode === "2d" && "opacity-60")}>
           {molecule && mode === "2d" ? (
             <div className="mx-auto w-full max-w-[440px]">
               <Structure molecule={molecule} dark={dark} appear selected={selected} onSelect={setSelected} />
@@ -130,7 +130,7 @@ export function Preview({
                   type="button"
                   aria-pressed={selected === k}
                   onClick={() => setSelected(selected === k ? null : k)}
-                  className={cx("inline-flex h-9 items-center gap-1.5 border px-2 font-mono text-[16px] text-ink transition-colors", FOCUS, selected === k ? "border-accent bg-side" : "border-line hover:bg-side")}
+                  className={cx("inline-flex h-11 items-center gap-1.5 border px-2 sm:h-9 font-mono text-[16px] text-ink transition-colors", FOCUS, selected === k ? "border-accent bg-side" : "border-line hover:bg-side")}
                 >
                   <span className="size-2.5 rounded-full" style={{ background: dark ? familyColour(bead.type).fillDark : familyColour(bead.type).fill }} aria-hidden="true" />
                   {bead.type}
@@ -139,9 +139,10 @@ export function Preview({
             ))}
           </ul>
         )}
+        {/* three lines are kept free, so that the picture does not shrink when a type is read */}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
-          <span aria-live="polite" className="min-w-0 text-muted">
-            {molecule ? (selected !== null ? typeLine(molecule.beads[selected].type) : `${previewLine(molecule)}. Press a type to read it.`) : "\u2026"}
+          <span aria-live="polite" className="min-h-[3lh] min-w-0 basis-full text-muted sm:flex-1 sm:basis-64">
+            {molecule ? (selected !== null ? typeLine(molecule.beads[selected].type) : `${previewLine(molecule)}. Press a type to see its bead.`) : "\u2026"}
           </span>
           <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <span role="group" aria-label="Preview mode" className="inline-flex border border-line">
@@ -152,7 +153,7 @@ export function Preview({
               type="button"
               disabled={busy}
               onClick={onOpen}
-              className={cx("inline-flex h-10 shrink-0 items-center gap-1.5 border border-accent px-3.5 text-[16px] font-semibold text-accent transition-colors hover:bg-accent hover:text-on-accent disabled:opacity-40", FOCUS)}
+              className={cx("inline-flex h-11 shrink-0 sm:h-10 items-center gap-1.5 border border-accent px-3.5 text-[16px] font-semibold text-accent transition-colors hover:bg-accent hover:text-on-accent disabled:opacity-40", FOCUS)}
             >
               Open the model <ArrowRight className="size-4" aria-hidden="true" />
             </button>

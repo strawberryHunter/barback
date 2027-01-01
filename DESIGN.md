@@ -3,7 +3,7 @@
 Visual system for Barback, guided by `PRODUCT.md` and Impeccable's craft floor.
 
 ## Aesthetic Direction
-**A figure from a paper, that can be used.** Barback is a tool for people who run simulations. The first screen has the input on the left and a worked molecule as a figure on the right: the 3D view, the slider from beads to atoms, and the bead types, each of which says what it stands for when pressed. The measured numbers follow. The name and the glass in the wordmark are the only reference to a bar: no props, no themed wording.
+**A figure from a paper, that can be used.** Barback is a tool for people who run simulations. The first screen has the input on the left and a worked molecule as a figure on the right: the 3D view, the slider from beads to atoms, and the bead types, each of which says what it stands for when pressed. Under it: how it compares, what you get, does it run, then the table of tools. The name and the glass in the wordmark are the only reference to a bar: no props, no themed wording.
 
 ## Surface & Color Roles
 All colours are CSS variables in `src/index.css`; components use the token names only.
@@ -34,10 +34,15 @@ All colours are CSS variables in `src/index.css`; components use the token names
 ## Shape, Space and Motion
 - Corners are square to the eye (2 to 3 px).
 - Input and figure stand side by side from 1024 px; below that the input comes first.
-- A phone (under 640 px) gets a shorter first screen, about 5,500 px at 390: the measured numbers in two columns with `short` words, a bar in one line with its name and number, long explanations behind a line to tap (`PhoneFold`), and the table of tools as a list that names the other tools. Nothing measured is left out, and a fold that holds a point for another tool says so in its label.
+- The page is 1320 px wide, 1600 px from a 1900 px window (`.page-width`); running text stops at 66 characters.
+- Every screen has its own address and title, and the menu is made of links, so Back, Forward and a new tab work.
+- A phone (under 640 px) gets a shorter first screen, about 5,700 px at 390: a bar in one line with its name and number, long explanations behind a line to tap (`PhoneFold`), and the table of tools as a list that names the other tools. Nothing measured is left out, and a fold that holds a point for another tool says so in its label.
 - The bead types on a phone, about 4,800 px at 390: a part of the name or a size in one row with its letter or sphere on the left, the levels one family at a time without their bars, and the labels, the example drawings and the chart of all levels behind a line to tap.
 - Models & validation on a phone, about 3,300 px at 390: the two benchmarks, the tests and the checks stay open; the data, the kinds of model, the runs, the sources and every part of the full account are a line to tap. Inside, a table becomes a list with each number beside its name (`MeasureRows`), so nothing is cut off at the edge.
 - How it was tested (`?view=method`, second page of Validation): the rule with one real molecule, the three tests as dots with the hidden ones open, then what the tests do not show. These stay open on a phone; the definitions and checks fold.
+- How it works (`?view=engine`): aspirin goes through the six steps of the engine, each with a figure of its real data from `validation/walk.json` and its details behind a line to tap; then the way back; then what each version changed, as line charts with one scale.
+- A bead type that is pressed marks its bead in the picture while the others fade; the caption keeps its room, so the picture never changes size.
+- A control on a phone is at least 44 px high.
 - A molecule starts broadside and drawn back until it stays on the stage through a whole turn (`src/lib/niche.ts`).
 - One authored movement: a chosen molecule goes from its atoms to its beads and back, once. Screens slide in from the side of their name in the menu. With reduced motion nothing moves.
 
@@ -47,5 +52,5 @@ All colours are CSS variables in `src/index.css`; components use the token names
 - No one-sided thick accent bars on rounded boxes.
 - No CSS grid wallpaper backgrounds, gradient text or glows.
 - Text reaches 4.5:1 on its ground (3:1 from 24 px) in both modes.
-- Every number shown in the homepage showcase and benchmarks comes directly from `src/data/provenance.json`, `validation/gromacs-runs.json`, or genuine `barback cg` output.
+- Every number shown in the homepage showcase and benchmarks comes directly from `src/data/provenance.json`, `validation/walk.json`, `validation/gromacs-runs.json`, or genuine `barback cg` output.
 - Palette-matched browser surfaces: `::selection`, `caret-color`, scrollbars, and keyboard focus rings.

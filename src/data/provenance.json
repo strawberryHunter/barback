@@ -24,7 +24,7 @@
    "name": "Type network",
    "decides": "The Martini 3 type of each bead, with the trees.",
    "kind": "graph neural network, 3 networks of 4 layers of 48, 106 types",
-   "trainedOn": "2189 beads of 387 published models",
+   "trainedOn": "2189 beads of 387 published models, with the measured hydration free energies of 471 FreeSolv molecules as a second target",
    "file": "src/data/typenet.json",
    "kB": 497,
    "tested": "Names 90.1 % of beads as published in random folds, 81.2 % when similar molecules are left out, 72.2 % on the other data set.",
@@ -219,8 +219,9 @@
    "url": "https://github.com/MobleyLab/FreeSolv",
    "licence": "CC BY 4.0",
    "holds": "642 small molecules with measured hydration free energies",
-   "state": "held, not used yet",
-   "use": "Martini 3 types are fitted to how a molecule divides between two solvents, not to hydration alone, so these numbers are no labels for bead types. They may serve as an outside check."
+   "state": "helped in training",
+   "use": "While the type network was trained, the measured hydration free energy (kcal/mol) of 471 of its molecules was a second, lighter target beside the published bead types. It is no label for a bead type, and the page does not report it.",
+   "cite": "D. L. Mobley and J. P. Guthrie, J. Comput.-Aided Mol. Des. 2014, 28, 711"
   }
  ],
  "comparison": {

@@ -1,5 +1,5 @@
 import { ChevronDown } from "lucide-react";
-import { useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useCallback, useRef, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type MouseEvent, type ReactNode } from "react";
 
 export function cx(...classes: (string | false | null | undefined)[]): string {
   return classes.filter(Boolean).join(" ");
@@ -113,4 +113,43 @@ export function manyWays(n: number): string {
   const power = Math.floor(Math.log10(n));
   const raised = [...String(power)].map((c) => SUPERSCRIPT[c] ?? c).join("");
   return `${(n / 10 ** power).toFixed(1)} \u00d7 10${raised}`;
+}
+
+/** True for a press that should stay in the page; a press with a key held, or another button, opens the link as any other. */
+export const staysHere = (e: Pick<MouseEvent, "button" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey">): boolean => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+
+/** A link to a screen of the page: it can be copied and opened in a new tab, and a plain press changes the screen without loading. */
+export function PageLink({ href, onGo, children, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string; onGo: () => void }) {
+  return (
+    <a
+      href={href}
+      onClick={(e) => {
+        if (!staysHere(e)) return;
+        e.preventDefault();
+        onGo();
+      }}
+      {...rest}
+    >
+      {children}
+    </a>
+  );
+}
+
+/** Copies text and says how it went for a moment: a browser may refuse, and then the page must not claim it was copied. */
+export function useCopy(): ["idle" | "copied" | "failed", (text: string) => Promise<void>] {
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const copy = useCallback(async (text: string) => {
+    let now: "copied" | "failed" = "copied";
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (e) {
+      console.warn("Barback could not copy:", e);
+      now = "failed";
+    }
+    setState(now);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setState("idle"), 2400);
+  }, []);
+  return [state, copy];
 }
