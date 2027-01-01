@@ -113,7 +113,6 @@ export default function App() {
   const [panel, setPanel] = useState<Tab>("beads");
   const [structView, setStructView] = useState<"2d" | "3d">("2d");
   const picker = useRef<HTMLInputElement>(null);
-  const work = useRef<HTMLDivElement>(null);
   const nextId = useRef(1);
   /** the run folder: being written, and what the last one held */
   const [kit, setKit] = useState<{ busy: boolean; done: Kit | null }>({ busy: false, done: null });
@@ -424,7 +423,7 @@ export default function App() {
   // another molecule or another screen starts at its top, not where the last one was left
   // (braces: newer browsers hand a promise back from scrollTo, and an effect may only return a function)
   useEffect(() => {
-    work.current?.scrollTo(0, 0);
+    window.scrollTo(0, 0);
   }, [view, active?.file, active?.molecule]);
 
   /** The beads and the map Barback just wrote, with the file they came from, go to the way back: the round trip. */
@@ -459,7 +458,7 @@ export default function App() {
   ];
 
   return (
-    <div id="work" ref={work} tabIndex={-1} className="flex min-h-full flex-col overflow-x-clip bg-canvas focus:outline-none">
+    <div id="work" tabIndex={-1} className="flex min-h-full flex-col overflow-x-clip bg-canvas focus:outline-none">
       <input
         ref={picker}
         type="file"
