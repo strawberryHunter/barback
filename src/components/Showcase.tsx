@@ -44,6 +44,10 @@ barback backmap system.gro lipid.pdb lipid.map --out aa/
 # Start the local MCP server (stdio)
 barback mcp`;
 
+/** The lines of the topology that a phone shows: the atoms say what it is, and Copy takes all of it. */
+const PHONE_LINES = ["[ atoms ]", "[ bonds ]"].map((name) => IBUPROFEN_ITP.split("\n").indexOf(name));
+const offPhone = (line: number) => line < PHONE_LINES[0] || line >= PHONE_LINES[1];
+
 const MCP_TOOLS = [
   { name: "map_to_martini", what: "Map structure to beads & types" },
   { name: "write_martini_files", what: "Return .ndx, .map, .itp, .gro" },
@@ -128,17 +132,17 @@ export function Showcase({
 
   return (
     <section aria-labelledby="pipeline-heading" className="glide bg-canvas">
-      <div className="mx-auto max-w-[1240px] px-5 py-16 sm:py-16">
+      <div className="mx-auto max-w-[1320px] px-4 sm:px-5 py-10 sm:py-16">
         <div className="max-w-[42rem]">
-          <h2 id="pipeline-heading" className="font-display text-[34px] leading-tight text-ink sm:text-[44px]">
-            What comes over the bar
+          <h2 id="pipeline-heading" className="font-display text-[28px] leading-tight text-ink sm:text-[36px]">
+            What you get
           </h2>
           <p className="mt-3 max-w-[56ch] text-[16px] leading-[1.6] text-muted">
             Real output of the engine in this page, shortened to fit. The command line and the MCP server use the same one.
           </p>
         </div>
 
-        <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10">
+        <div className="mt-6 grid gap-5 sm:mt-10 sm:gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10">
           {/* Flat hairline step selector (zero nested boxes) */}
           <div role="tablist" aria-label="Pipeline stages" className="divide-y divide-line self-start border-y border-line lg:flex lg:h-full lg:flex-col">
             {steps.map((step) => {
@@ -153,15 +157,15 @@ export function Showcase({
                       setTab(step.key);
                       setCopied(false);
                     }}
-                    className={cx("block w-full px-4 py-5 text-left", FOCUS)}
+                    className={cx("block w-full px-4 py-3 text-left sm:py-5", FOCUS)}
                   >
-                    <h3 className="text-[20px] font-semibold leading-snug text-ink">
+                    <h3 className="text-[18px] font-semibold leading-snug sm:text-[20px] text-ink">
                       {step.title}
                     </h3>
-                    <p className="mt-1.5 text-[16px] leading-[1.6] text-muted">{step.body}</p>
+                    <p className={cx("mt-1.5 text-[16px] leading-[1.6] text-muted", !active && "max-sm:hidden")}>{step.body}</p>
                   </button>
                   {active && (
-                    <div className="px-4 pb-5">
+                    <div className="px-4 pb-3.5 sm:pb-5">
                       <button
                         type="button"
                         onClick={step.onAction}
@@ -177,7 +181,7 @@ export function Showcase({
           </div>
 
           {/* Unified dark output inspector (single outer border, internal hairlines only) */}
-          <div className="house overflow-hidden">
+          <div className="overflow-hidden border border-line bg-paper">
             <div className="flex items-center justify-between gap-3 border-b border-line bg-side px-5 py-2.5">
               <span className="font-mono text-[16px] text-ink">{fileLabel}</span>
               <button
@@ -207,27 +211,28 @@ export function Showcase({
                     {IBUPROFEN_ITP.split("\n").map((line, i) => {
                       if (line.startsWith("[")) {
                         return (
-                          <span key={i} className="block font-medium text-accent">
+                          <span key={i} className={cx("block font-medium text-accent", offPhone(i) && "max-sm:hidden")}>
                             {line}
                           </span>
                         );
                       }
                       if (line.trimStart().startsWith(";")) {
                         return (
-                          <span key={i} className="block text-muted">
+                          <span key={i} className={cx("block text-muted", offPhone(i) && "max-sm:hidden")}>
                             {line}
                           </span>
                         );
                       }
                       return (
-                        <span key={i} className="block">
+                        <span key={i} className={cx("block", offPhone(i) && "max-sm:hidden")}>
                           {line || "\u00a0"}
                         </span>
                       );
                     })}
+                    <span className="block text-muted sm:hidden">; Copy takes the bonds too</span>
                   </code>
                 </pre>
-                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line bg-side px-5 py-3 font-mono text-[16px] text-muted">
+                <div className="hidden flex-wrap items-center gap-x-5 gap-y-2 border-t border-line bg-side px-5 py-3 font-mono sm:flex text-[16px] text-muted">
                   <span className="text-accent">GROMACS {gmxMajor}</span>
                   <span className="nums">{allConverged}/{gromacsRuns.runs.length} molecules EM converged</span>
                   <span className="nums">{gromacsRuns.mdPs} ps MD ({gromacsRuns.dtFs} fs)</span>

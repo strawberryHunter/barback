@@ -28,7 +28,7 @@ export function DropZone({
         "group block w-full transition-colors",
         FOCUS,
         size === "dock"
-          ? cx("border border-dashed px-4 py-4", isHeld ? "border-accent bg-raised" : "border-muted/70 hover:border-accent hover:bg-paper")
+          ? cx("border border-dashed px-3 py-3 sm:px-4 sm:py-4", isHeld ? "border-accent bg-raised" : "border-muted/70 hover:border-accent hover:bg-paper")
           : cx("rounded-lg border border-dashed", isHeld ? "border-accent bg-accent/5" : "border-ink/20 bg-paper hover:border-ink/45 hover:bg-side/60"),
         size === "large" && "card flex flex-1 flex-col items-center justify-center px-6 py-9 text-center",
         size === "strip" && "rounded-lg px-4 py-3 text-left",
@@ -48,9 +48,10 @@ export function DropZone({
         </>
       ) : size === "dock" ? (
         <span className="block text-center">
-          <span className="block text-[18px] font-semibold text-ink">{says}</span>
+          {/* a phone has nothing to drop: there the button says enough, unless a file is being read */}
+          <span className={cx("block text-[18px] font-semibold text-ink", !busy && !isHeld && "max-sm:hidden")}>{says}</span>
           <span className="mt-1 block text-balance text-[16px] leading-snug text-muted">{hint}</span>
-          <span className="mt-3.5 flex h-12 items-center justify-center gap-2 bg-accent px-4 text-[18px] font-semibold text-on-accent transition-opacity group-hover:opacity-90">
+          <span className="mt-2.5 flex h-12 sm:mt-3.5 items-center justify-center gap-2 bg-accent px-4 text-[18px] font-semibold text-on-accent transition-opacity group-hover:opacity-90">
             <Upload className="size-[18px]" aria-hidden="true" /> Choose a file
           </span>
         </span>

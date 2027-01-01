@@ -27,7 +27,6 @@ Barback from their SMILES with RDKit 2026.09.3 and relaxed with MMFF94.
 | tailwindcss, postcss, autoprefixer | MIT | its styling |
 | lucide-react | ISC | its icons |
 | @fontsource/ibm-plex-sans, @fontsource/ibm-plex-mono | OFL-1.1 | its text, and its code and figures |
-| @fontsource/limelight | OFL-1.1 | its headings (Limelight, by Sorkin Type) |
 | vite, @vitejs/plugin-react, vite-node, vitest | MIT | building and testing |
 | typescript | Apache-2.0 | the language |
 | mp4-muxer | MIT | the MP4 container the film is written into |

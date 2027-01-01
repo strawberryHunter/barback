@@ -1,11 +1,12 @@
-/** The molecule in the niche of the back bar on the first screen: in 3D or as a drawing, with the way into its model. */
+/** The figure of the first screen: an example molecule in 3D or as a drawing, its beads by type, and the way into its model. */
 import { ArrowRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { MoleculeResult } from "../lib/analyze";
+import { familyColour } from "../lib/colours";
 import { explainType } from "../lib/guide";
+import { EXAMPLES } from "../lib/menu";
 import { moleculeToScene } from "../lib/moleculeScene";
 import { analyzeFile } from "../worker/client";
-import { BackBar } from "./BackBar";
 import { SceneView } from "./SceneView";
 import { Structure } from "./Structure";
 import { cx, FOCUS } from "./ui";
@@ -27,11 +28,15 @@ export function Preview({
   file,
   name,
   busy,
+  dark,
+  onPick,
   onOpen,
 }: {
   file: string;
   name: string;
   busy: boolean;
+  dark: boolean;
+  onPick: (file: string) => void;
   onOpen: () => void;
 }) {
   const [molecule, setMolecule] = useState<MoleculeResult | null>(null);
@@ -84,44 +89,75 @@ export function Preview({
   );
 
   return (
-    <figure className="flex h-full flex-col">
-      {/* the niche of the back bar: round at the top, with the shelves behind the molecule */}
-      <div className="flex flex-1 flex-col overflow-hidden rounded-t-[999px] border border-accent bg-canvas">
-        {mode === "3d" && scene3d ? (
-          <div className={cx("flex flex-1 flex-col transition-opacity duration-200", loading && "opacity-60")}>
-            <SceneView scene={scene3d} dark={true} stage="dark" compact autoRotate bothWays initialMix={0.72} behind={<BackBar />} />
-          </div>
-        ) : (
-          <div className={cx("flex min-h-[400px] flex-1 items-center px-8 pb-4 pt-16 transition-opacity duration-200", loading && "opacity-60")}>
-            {molecule && mode === "2d" ? (
-              <div className="mx-auto w-full max-w-[440px]">
-                <Structure molecule={molecule} dark={true} appear selected={selected} onSelect={setSelected} />
-              </div>
-            ) : (
-              waiting
-            )}
-          </div>
-        )}
-      </div>
-      <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border border-t-0 border-accent bg-side px-4 py-2.5 text-[16px]">
-        <span className="min-w-0 text-ink">
-          <span className="xl:sr-only">{name}: </span>
-          {molecule ? (selected !== null && mode === "2d" ? typeLine(molecule.beads[selected].type) : previewLine(molecule)) : "\u2026"}
-        </span>
-        <span className="flex items-center gap-3">
-          <span role="group" aria-label="Preview mode" className="inline-flex border border-line">
-            {toggle("3d", "3D")}
-            {toggle("2d", "2D")}
-          </span>
+    <figure className="flex flex-col border border-line bg-paper">
+      <div role="group" aria-label="Example molecules" className="flex flex-wrap gap-1.5 border-b border-line p-2.5">
+        {EXAMPLES.map((ex) => (
           <button
+            key={ex.file}
             type="button"
-            disabled={busy}
-            onClick={onOpen}
-            className={cx("inline-flex h-10 shrink-0 items-center gap-1.5 border border-accent px-3.5 text-[16px] font-semibold text-accent transition-colors hover:bg-accent hover:text-on-accent disabled:opacity-40", FOCUS)}
+            aria-pressed={ex.file === file}
+            title={ex.what}
+            onClick={() => onPick(ex.file)}
+            className={cx("h-10 whitespace-nowrap px-2 text-[16px] transition-colors max-sm:grow sm:px-3", FOCUS, ex.file === file ? "bg-accent font-semibold text-on-accent" : "bg-side text-ink hover:bg-raised")}
           >
-            Open the model <ArrowRight className="size-4" aria-hidden="true" />
+            {ex.name}
           </button>
-        </span>
+        ))}
+      </div>
+
+      {mode === "3d" && scene3d ? (
+        <div className={cx("flex-1 transition-opacity duration-200", loading && "opacity-60")}>
+          <SceneView scene={scene3d} dark={dark} stage="figure" compact autoRotate bothWays initialMix={0.72} />
+        </div>
+      ) : (
+        <div className={cx("flex min-h-[320px] flex-1 items-center px-4 py-4 transition-opacity duration-200 sm:min-h-[435px] sm:px-8", loading && "opacity-60")}>
+          {molecule && mode === "2d" ? (
+            <div className="mx-auto w-full max-w-[440px]">
+              <Structure molecule={molecule} dark={dark} appear selected={selected} onSelect={setSelected} />
+            </div>
+          ) : (
+            waiting
+          )}
+        </div>
+      )}
+
+      <figcaption className="border-t border-line px-3 py-3 text-[16px] sm:px-4">
+        {molecule && (
+          <ul aria-label={`Bead types of ${name}`} className="flex flex-wrap gap-1.5">
+            {molecule.beads.map((bead, k) => (
+              <li key={k}>
+                <button
+                  type="button"
+                  aria-pressed={selected === k}
+                  onClick={() => setSelected(selected === k ? null : k)}
+                  className={cx("inline-flex h-9 items-center gap-1.5 border px-2 font-mono text-[16px] text-ink transition-colors", FOCUS, selected === k ? "border-accent bg-side" : "border-line hover:bg-side")}
+                >
+                  <span className="size-2.5 rounded-full" style={{ background: dark ? familyColour(bead.type).fillDark : familyColour(bead.type).fill }} aria-hidden="true" />
+                  {bead.type}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
+          <span aria-live="polite" className="min-w-0 text-muted">
+            {molecule ? (selected !== null ? typeLine(molecule.beads[selected].type) : `${previewLine(molecule)}. Press a type to read it.`) : "\u2026"}
+          </span>
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span role="group" aria-label="Preview mode" className="inline-flex border border-line">
+              {toggle("3d", "3D")}
+              {toggle("2d", "2D")}
+            </span>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onOpen}
+              className={cx("inline-flex h-10 shrink-0 items-center gap-1.5 border border-accent px-3.5 text-[16px] font-semibold text-accent transition-colors hover:bg-accent hover:text-on-accent disabled:opacity-40", FOCUS)}
+            >
+              Open the model <ArrowRight className="size-4" aria-hidden="true" />
+            </button>
+          </span>
+        </div>
       </figcaption>
     </figure>
   );

@@ -10,7 +10,7 @@ import account from "../data/provenance.json";
 import gromacsRuns from "../../validation/gromacs-runs.json";
 import { ANSWER, type BackVersus, type Checks, type ComparisonRow, type Provenance, type TrainedModel } from "../lib/provenance";
 import { leaders } from "./Models";
-import { cx, FOCUS } from "./ui";
+import { cx, FOCUS, PhoneFold } from "./ui";
 
 const ACCOUNT = account as Provenance;
 
@@ -143,12 +143,12 @@ const LINK = cx("text-ink underline decoration-line underline-offset-2 hover:dec
 
 function DuelBar({ name, value, mark, mine, text, of }: { name: string; value: number; mark?: number; mine: boolean; text?: string; of?: number }) {
   return (
-    <div>
-      <div className="flex items-baseline justify-between gap-3">
-        <span className={cx("text-[16px]", mine ? "font-semibold text-ink" : "text-muted")}>{name}</span>
-        <span className={cx("nums leading-none", mine ? "font-display text-[28px] text-ink" : "font-mono text-[16px] text-muted")}>{text ?? pct(value)}</span>
-      </div>
-      <div className="relative mt-2 h-2 overflow-hidden rounded-sm bg-raised">
+    // on a phone the name, the bar and the number stand in one line; from sm the bar runs under the two.
+    // A number with its unit (text) is wider, and stands beside the shorter names.
+    <div className={cx("grid items-center gap-x-2.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-baseline sm:gap-x-3", text ? "grid-cols-[5.25rem_minmax(0,1fr)_6.75rem]" : "grid-cols-[7.25rem_minmax(0,1fr)_5.25rem]")}>
+      <span className={cx("text-[16px]", mine ? "font-semibold text-ink" : "text-muted")}>{name}</span>
+      <span className={cx("nums whitespace-nowrap text-right leading-none max-sm:order-last", mine ? "font-display text-[22px] text-ink sm:text-[28px]" : "font-mono text-[16px] text-muted")}>{text ?? pct(value)}</span>
+      <div className="relative h-2.5 overflow-hidden rounded-sm bg-raised sm:col-span-2 sm:mt-2 sm:h-2">
         <div
           className={cx("h-full rounded-sm", mine ? "bg-accent" : "bg-muted/45")}
           style={{ width: width(value, of) }}
@@ -188,7 +188,7 @@ export function Benchmark({ compact = false }: { compact?: boolean } = {}) {
     ? unseen.answered.rows.map((row) => <Duel key={row.measure} measure={row.measure} tool={against.tool} ours={row.ours} theirs={row.theirs} />)
     : answered.rows.map((row) => <Duel key={row.measure} measure={row.measure} tool={against.tool} ours={row.random} theirs={row.theirs} mark={row.similar} />);
   return (
-    <section aria-label={`Benchmark against ${against.tool}`} className="flex h-full flex-col justify-between gap-5 rounded-xl border border-line bg-paper p-6">
+    <section aria-label={`Benchmark against ${against.tool}`} className="flex h-full flex-col justify-between gap-5 rounded-xl border border-line bg-paper p-4 sm:p-6">
       <div className={cx("grid gap-6", compact ? "grid-cols-1 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] lg:items-start" : "lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_minmax(0,1fr)] lg:items-stretch")}>
         <div>
           <h3 className="font-display text-[22px] leading-tight text-ink">
@@ -214,7 +214,7 @@ export function Benchmark({ compact = false }: { compact?: boolean } = {}) {
             </p>
           )}
         </div>
-        {compact ? <div className="grid gap-5 border-t border-line pt-5 sm:grid-cols-2 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0 sm:[&>*:first-child]:border-l-0 sm:[&>*:first-child]:pl-0">{bars}</div> : bars}
+        {compact ? <div className="grid gap-4 sm:gap-5 sm:border-t sm:border-line sm:pt-5 sm:grid-cols-2 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0 sm:[&>*:first-child]:border-l-0 sm:[&>*:first-child]:pl-0">{bars}</div> : bars}
       </div>
       {compact && unseen && (
         <p className="border-t border-line pt-4 text-[16px] leading-relaxed text-muted">
@@ -229,6 +229,8 @@ export function Benchmark({ compact = false }: { compact?: boolean } = {}) {
 export interface ProofItem {
   num: string;
   label: string;
+  /** the same in a few words, for a phone */
+  short: string;
 }
 
 /**
@@ -243,11 +245,11 @@ export function proof(account: Provenance): ProofItem[] {
   const models = data.reduce((t, d) => t + (d.count?.molecules ?? 0), 0);
   return [
     lead?.row
-      ? { num: `${lead.row.ours.toFixed(1)}%`, label: `Same mapping as the published model, on ${lead.n} ${lead.set}. ${against.tool}: ${lead.row.theirs.toFixed(1)}%.` }
-      : { num: `${own.random.toFixed(1)}%`, label: `Same mapping as the published model, on ${against.answered.molecules} molecules left out in turn. ${against.tool}: ${own.theirs.toFixed(1)}%.` },
-    { num: `${checks.sasa.median.toFixed(2)}%`, label: `Median difference in surface area from gmx sasa, over ${checks.sasa.molecules} molecules.` },
-    { num: `${checks.back.flipped} / ${checks.back.centres}`, label: `Stereocentres flipped after backmapping, over ${checks.back.molecules} test molecules.` },
-    { num: models.toLocaleString("en-US"), label: "Published Martini 3 models in the library, searchable by name." },
+      ? { num: `${lead.row.ours.toFixed(1)}%`, label: `Same mapping as the published model, on ${lead.n} ${lead.set}. ${against.tool}: ${lead.row.theirs.toFixed(1)}%.`, short: `mapped as published, unseen molecules (${against.tool}: ${lead.row.theirs.toFixed(1)}%)` }
+      : { num: `${own.random.toFixed(1)}%`, label: `Same mapping as the published model, on ${against.answered.molecules} molecules left out in turn. ${against.tool}: ${own.theirs.toFixed(1)}%.`, short: `mapped as published, each left out in turn (${against.tool}: ${own.theirs.toFixed(1)}%)` },
+    { num: `${checks.sasa.median.toFixed(2)}%`, label: `Median difference in surface area from gmx sasa, over ${checks.sasa.molecules} molecules.`, short: "median difference in surface area from gmx sasa" },
+    { num: `${checks.back.flipped} / ${checks.back.centres}`, label: `Stereocentres flipped after backmapping, over ${checks.back.molecules} test molecules.`, short: "stereocentres flipped on the way back to atoms" },
+    { num: models.toLocaleString("en-US"), label: "Published Martini 3 models in the library, searchable by name.", short: "published models to search by name" },
   ];
 }
 
@@ -307,7 +309,7 @@ export function BackBenchmark() {
   const versus = ACCOUNT.checks.backward;
   if (!versus) return null;
   return (
-    <section aria-label={`Benchmark against ${versus.tool}`} className="flex flex-col gap-5 rounded-xl border border-line bg-paper p-6">
+    <section aria-label={`Benchmark against ${versus.tool}`} className="flex flex-col gap-5 rounded-xl border border-line bg-paper p-4 sm:p-6">
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,17rem)_repeat(3,minmax(0,1fr))] lg:items-stretch">
         <div>
           <h3 className="font-display text-[22px] leading-tight text-ink">
@@ -337,7 +339,8 @@ export function BackBenchmark() {
           );
         })}
       </div>
-      <div className="grid gap-x-10 gap-y-3 border-t border-line pt-4 text-[16px] leading-relaxed text-muted lg:grid-cols-2">
+      <PhoneFold label={`How it was compared, and where ${versus.tool} is better`} className="border-t border-line pt-1 sm:pt-4">
+        <div className="grid gap-x-10 gap-y-3 text-[16px] leading-relaxed text-muted lg:grid-cols-2">
         <p>
           {versus.tool} got a map written by one rule in the style of its own maps, without the hand-written lines on stereocentres and double bonds that its maps can carry: Barback reads those from the one structure it is given.
         </p>
@@ -346,7 +349,8 @@ export function BackBenchmark() {
         <span className="nums font-mono text-ink">{versus.asked}</span> {versus.tool} runs gave atoms within {versus.tries} tries. Its bond lengths are the closer ones, <span className="nums font-mono text-ink">{versus.theirs.bond.toFixed(3)}</span> nm at worst against{" "}
         <span className="nums font-mono text-ink">{versus.ours.bond.toFixed(3)}</span> nm, because it ends with a force-field relaxation ({versus.forcefield.split(" (")[0]} here).
         </p>
-      </div>
+        </div>
+      </PhoneFold>
     </section>
   );
 }
@@ -374,20 +378,36 @@ export const FEATURES: readonly { what: string; has: Has }[] = [
   { what: "Checks each result: geometry, bonds through rings", has: [true, false, false, true, false] },
 ];
 
-/** What Barback does beside the tools that exist already, as a table of ticks. */
+/** Which of the other tools do a thing too, in words: what a phone shows in place of the columns. */
+export function alsoBy(has: Has): string {
+  const others = TOOLS.filter((_, k) => k > 0 && has[k]).map((tool) => tool.name);
+  if (!others.length) return "Only Barback";
+  return others.length === TOOLS.length - 1 ? "All of them do" : `Also ${others.join(", ")}`;
+}
+
+/** What Barback does beside the tools that exist already: a table of ticks, or on a phone a list with the others named. */
 export function Features() {
   return (
     <section aria-label="What each tool does">
-      <div className="mb-6 flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="font-display text-[30px] leading-tight text-ink sm:text-[38px]">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2 sm:mb-6">
+        <h3 className="font-display text-[28px] leading-tight text-ink sm:text-[38px]">
           Beside the other tools
         </h3>
         <p className="text-[16px] text-muted">
-          A tick says the tool does it, not how well. Read from each tool&apos;s public version and README.
+          <span className="sm:hidden">What Barback does, and who else does it. Not how well.</span>
+          <span className="max-sm:hidden">A tick says the tool does it, not how well.</span> Read from each tool&apos;s public version and README.
         </p>
       </div>
+      <ul className="divide-y divide-line rounded-xl border border-line bg-paper sm:hidden">
+        {FEATURES.map((f) => (
+          <li key={f.what} className="px-4 py-2.5 text-[16px] leading-snug">
+            <span className="block text-ink">{f.what}</span>
+            <span className={cx("block", alsoBy(f.has) === "Only Barback" ? "font-semibold text-accent" : "text-muted")}>{alsoBy(f.has)}</span>
+          </li>
+        ))}
+      </ul>
       {/* relative: the words for screen readers in the cells are placed out of the flow, and must stay inside this scroller */}
-      <div className="relative overflow-x-auto rounded-xl border border-line bg-paper">
+      <div className="relative hidden overflow-x-auto rounded-xl border border-line bg-paper sm:block">
         <table className="w-full min-w-[58rem] border-collapse text-[16px]">
           <thead>
             <tr className="border-b border-line bg-side/70">

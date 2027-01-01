@@ -1,6 +1,5 @@
 /**
- * The house list of the first screen: the example molecules as a bar would write them on its menu, each with what it
- * comes to in beads. The counts are checked against the engine by menu.test.ts.
+ * The example molecules of the first screen, each with what it comes to in beads. The counts are checked against the engine by menu.test.ts.
  */
 export interface ExampleFile {
   file: string;

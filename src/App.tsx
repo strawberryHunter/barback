@@ -473,7 +473,7 @@ export default function App() {
 
       <ModelPicker open={pickerOpen} models={catalogue.models} onClose={() => setPickerOpen(false)} onPick={(key) => void openModel(key)} />
 
-      <header className="house sticky top-0 z-30 shrink-0 border-b border-line">
+      <header className="sticky top-0 z-30 shrink-0 border-b border-line bg-paper">
         <div className="mx-auto flex h-[64px] max-w-[1320px] items-center justify-between gap-3 px-5">
           <div className="flex min-w-0 items-center gap-2.5">
             <button
@@ -644,6 +644,7 @@ export default function App() {
               busy={busy}
               isHeld={isHeld}
               error={error}
+              dark={dark}
             />
           </main>
         ) : (
@@ -903,7 +904,7 @@ export default function App() {
         )}
       </div>
 
-      <footer className="house border-t border-line">
+      <footer className="border-t border-line bg-side">
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-3 px-5 py-7 text-[16px] text-muted">
           <span>Runs locally in your browser. Only PubChem lookups leave this machine.</span>
           <div className="flex flex-wrap items-center gap-4">

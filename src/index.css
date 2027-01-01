@@ -2,90 +2,39 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Daylight: cool paper under bottle green ink. */
+/* A lab bench by day: white paper, cool greys and one blue. The colours of the beads and atoms are the only others. */
 :root {
-  --paper: 255 255 252;
-  --canvas: 245 248 242;
-  --side: 234 241 231;
-  --raised: 221 232 219;
-  --line: 194 210 196;
-  --ink: 11 36 28;
-  --muted: 66 90 79;
-  --accent: 14 88 66;
-  --on-accent: 250 252 244;
+  --paper: 255 255 255;
+  --canvas: 246 248 250;
+  --side: 238 242 246;
+  --raised: 226 232 239;
+  --line: 208 216 225;
+  --ink: 17 27 40;
+  --muted: 76 90 107;
+  --accent: 20 86 158;
+  --on-accent: 255 255 255;
   --warn: 170 52 24;
   color-scheme: light;
 }
 
-/* After hours: the same bar with the lights down, and brass for what can be pressed. */
 .dark {
-  --paper: 11 35 28;
-  --canvas: 7 25 20;
-  --side: 14 42 34;
-  --raised: 24 60 49;
-  --line: 42 82 69;
-  --ink: 238 245 230;
-  --muted: 168 194 177;
-  --accent: 231 205 92;
-  --on-accent: 11 36 28;
+  --paper: 19 25 34;
+  --canvas: 12 17 24;
+  --side: 26 34 45;
+  --raised: 38 48 62;
+  --line: 54 67 84;
+  --ink: 236 241 246;
+  --muted: 163 177 193;
+  --accent: 126 184 244;
+  --on-accent: 12 17 24;
   --warn: 255 163 122;
   color-scheme: dark;
 }
 
-/* The house colours: bottle green, ice and brass, in both modes. The header, the menu of the first screen, the output
-   window and the footer stand in them; everything inside takes its colours from the same names as elsewhere. */
-.house,
-.dark .house {
-  --paper: 15 66 52;
-  --canvas: 10 54 42;
-  --side: 13 60 47;
-  --raised: 25 84 67;
-  --line: 62 118 98;
-  --ink: 241 247 232;
-  --muted: 190 213 196;
-  --accent: 231 205 92;
-  --on-accent: 11 36 28;
-  --warn: 255 178 140;
-  background: rgb(var(--canvas));
-  color: rgb(var(--ink));
-  color-scheme: dark;
-}
-
-/* The bill under the menu: green ink on brass. */
-.brass,
-.dark .brass {
-  --ink: 11 36 28;
-  --muted: 38 58 40;
-  --line: 158 135 44;
-  background: rgb(231 205 92);
-  color: rgb(var(--ink));
-}
-/* its upper edge is torn off the pad */
-.torn {
-  -webkit-mask: radial-gradient(circle at 8px 0, transparent 4.5px, #000 5px) 0 0 / 16px 100% repeat-x;
-  mask: radial-gradient(circle at 8px 0, transparent 4.5px, #000 5px) 0 0 / 16px 100% repeat-x;
-}
-
-/* The sign over the door. The face has one weight and its own spacing. */
+/* Headings and measured numbers: the same face as the text, heavier and a little closer. */
 .font-display {
-  font-weight: 400 !important;
-  letter-spacing: 0 !important;
-  font-synthesis: none;
-}
-
-/* The frame of the menu card: two rules, the outer one heavier. */
-.menu-card {
-  border: 3px double rgb(var(--accent));
-}
-
-/* The dots between a name and its price. */
-.leader {
-  flex: 1 1 auto;
-  min-width: 0.75rem;
-  height: 0.35em;
-  align-self: baseline;
-  background: radial-gradient(circle, currentColor 1px, transparent 1.4px) 0 100% / 7px 3px repeat-x;
-  opacity: 0.7;
+  font-weight: 600 !important;
+  letter-spacing: -0.018em !important;
 }
 
 html,
@@ -198,56 +147,6 @@ figcaption {
 }
 .studio-range:focus-visible::-moz-range-thumb {
   box-shadow: 0 0 0 2px rgb(var(--paper)), 0 0 0 4px rgb(var(--accent));
-}
-
-/* Range slider variant for the house colours. */
-.studio-range-dark {
-  -webkit-appearance: none;
-  appearance: none;
-  background: transparent;
-  height: 20px;
-  cursor: pointer;
-}
-.studio-range-dark:focus-visible {
-  outline: none;
-}
-.studio-range-dark::-webkit-slider-runnable-track {
-  height: 3px;
-  border-radius: 9999px;
-  background: rgb(var(--ink) / 0.3);
-}
-.studio-range-dark::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 12px;
-  height: 12px;
-  border-radius: 9999px;
-  background: rgb(var(--ink));
-  border: 2px solid rgb(var(--canvas));
-  box-shadow: 0 0 0 1px rgb(var(--ink) / 0.35);
-  margin-top: -4.5px;
-  cursor: pointer;
-  transition: transform 0.12s ease;
-}
-.studio-range-dark:hover::-webkit-slider-thumb {
-  transform: scale(1.12);
-}
-.studio-range-dark:focus-visible::-webkit-slider-thumb {
-  box-shadow: 0 0 0 2px rgb(var(--canvas)), 0 0 0 4px rgb(var(--accent));
-}
-.studio-range-dark::-moz-range-track {
-  height: 3px;
-  border-radius: 9999px;
-  background: rgb(var(--ink) / 0.3);
-}
-.studio-range-dark::-moz-range-thumb {
-  width: 12px;
-  height: 12px;
-  border-radius: 9999px;
-  background: rgb(var(--ink));
-  border: 2px solid rgb(var(--canvas));
-  box-shadow: 0 0 0 1px rgb(var(--ink) / 0.35);
-  cursor: pointer;
 }
 
 /* Crisp thin scrollbars. */

@@ -1,4 +1,4 @@
-/** The first look at a molecule in the arched niche of the back bar. Lengths of the molecule are nm, those of the stage pixels. */
+/** The first look at a molecule on the stage of the first screen. Lengths of the molecule are nm, those of the stage pixels. */
 import { projectParams } from "./render3d";
 import { span } from "./scene3d";
 
@@ -25,8 +25,8 @@ export function broadside(positions: Float32Array, middle: readonly number[]): n
 }
 
 /**
- * The view a molecule starts with: broadside, and drawn back as far as it takes for every ball to stay inside the
- * arch through a whole turn. The arch is a half circle over the width of the stage, touching its upper edge.
+ * The view a molecule starts with: broadside, and drawn back as far as it takes for every ball to stay on the
+ * stage through a whole turn.
  * `radius` is that of each point and `pad` what the scene adds to its reach, both in nm.
  */
 export function nicheView(
@@ -40,9 +40,9 @@ export function nicheView(
   const half = Math.max(1, width) / 2;
   const top = Math.max(1, height) / 2;
   const margin = 10;
-  /** px from the middle of the stage, up being positive: whether a ball there is inside the arch */
+  /** px from the middle of the stage, up being positive: whether a ball there is on the stage */
   const inside = (x: number, y: number, r: number) =>
-    y - r >= margin - top && x + r <= half - margin && (y <= top - half || Math.hypot(x, y - (top - half)) + r <= half - margin);
+    Math.abs(y) + r <= top - margin && x + r <= half - margin;
   const fits = (zoom: number) => {
     const { unit } = projectParams(width, height, reach + pad, zoom);
     for (let i = 0; i < n; i++) {

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { manyWays } from "./ui";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { manyWays, PhoneFold } from "./ui";
 
 describe("manyWays", () => {
   it("writes a small count as it is and a big one as a power of ten", () => {
@@ -14,5 +16,13 @@ describe("manyWays", () => {
   it("refuses a count that is not one", () => {
     expect(() => manyWays(-1)).toThrow(/cannot be -1/);
     expect(() => manyWays(NaN)).toThrow();
+  });
+});
+
+describe("PhoneFold", () => {
+  it("starts folded on a phone only, with a button that says so and the words in the page", () => {
+    const html = renderToStaticMarkup(createElement(PhoneFold, { label: "How it was compared", children: "the long words" }));
+    expect(html).toMatch(/<button[^>]*aria-expanded="false"[^>]*sm:hidden[^>]*>How it was compared/);
+    expect(html).toContain('<div class="max-sm:hidden">the long words</div>');
   });
 });

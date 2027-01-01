@@ -8,7 +8,7 @@ is a PubChem lookup of the measured log P, when you press that button.
 
 → **[Open Barback](https://strawberryhunter.github.io/barback/)** · [ATP demo](https://strawberryhunter.github.io/barback/?example=ATP) · [Cholesterol demo](https://strawberryhunter.github.io/barback/?example=cholesterol) · [Bead Types guide](https://strawberryhunter.github.io/barback/?view=guide)
 
-![The first screen of Barback: a list of molecules, ATP with its beads and atoms in 3D, and the place to drop a structure](docs/screenshot.png)
+![The first screen of Barback: the place to drop a structure, and ATP with its beads, its atoms in 3D and its bead types](docs/screenshot.png)
 
 ## What it does
 
@@ -278,7 +278,7 @@ and checks the atoms and writes the folder only when it is given one (`out`).
 
 ```sh
 npm install
-npm test          # 653 tests; six of them call Python (pypdf to read a PDF back, PyTorch and
+npm test          # 645 tests; six of them call Python (pypdf to read a PDF back, PyTorch and
                   # scikit-learn for the kept models) and are skipped by name where it lacks
                   # them: BARBACK_PYTHON=/path/to/python npm test
 npm run build     # the page, into dist/

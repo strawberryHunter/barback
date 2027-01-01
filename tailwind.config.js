@@ -5,7 +5,7 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ["Limelight", "Georgia", "serif"],
+        display: ['"IBM Plex Sans"', "-apple-system", "BlinkMacSystemFont", "sans-serif"],
         sans: ['"IBM Plex Sans"', "-apple-system", "BlinkMacSystemFont", "sans-serif"],
         mono: ['"IBM Plex Mono"', "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },

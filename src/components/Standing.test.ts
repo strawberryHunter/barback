@@ -3,7 +3,7 @@ import account from "../data/provenance.json";
 import { ANSWER, type ComparisonRow, type Provenance } from "../lib/provenance";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { BackBenchmark, backPairs, FEATURES, Features, flow, PROOF, proof, ranking, shortlist, shortName, standing, tiles, TOOLS } from "./Standing";
+import { alsoBy, BackBenchmark, backPairs, FEATURES, Features, flow, PROOF, proof, ranking, shortlist, shortName, standing, tiles, TOOLS } from "./Standing";
 
 const row = (model: string, similar: number, other: number | null): ComparisonRow => ({ model, ships: model === ANSWER, random: 88, similar, other });
 
@@ -144,7 +144,8 @@ describe("proof", () => {
     expect(mapping.num).toBe(`${unseen.answered.rows[0].ours.toFixed(1)}%`);
     expect(mapping.label).toContain(`on ${unseen.answered.molecules} unseen molecules`);
     expect(mapping.label).toContain(`${shipped.against.tool}: ${unseen.answered.rows[0].theirs.toFixed(1)}%`);
-    expect(surface).toEqual({ num: `${shipped.checks.sasa.median.toFixed(2)}%`, label: `Median difference in surface area from gmx sasa, over ${shipped.checks.sasa.molecules} molecules.` });
+    expect(surface).toEqual({ num: `${shipped.checks.sasa.median.toFixed(2)}%`, label: `Median difference in surface area from gmx sasa, over ${shipped.checks.sasa.molecules} molecules.`, short: "median difference in surface area from gmx sasa" });
+    expect(mapping.short).toContain(`(${shipped.against.tool}: ${unseen.answered.rows[0].theirs.toFixed(1)}%)`);
     expect(centres.num).toBe(`${shipped.checks.back.flipped} / ${shipped.checks.back.centres}`);
     expect(library.num).toBe(String(shipped.data.reduce((t, d) => t + (d.count?.molecules ?? 0), 0)));
     expect(PROOF).toEqual(proof(shipped));
@@ -156,7 +157,8 @@ describe("proof", () => {
     expect(mapping.num).toBe(`${shipped.against.answered.rows[0].random.toFixed(1)}%`);
     expect(mapping.label).toContain(`on ${shipped.against.answered.molecules} molecules left out in turn`);
     expect(surface.num).toBe("1.23%");
-    expect(centres).toEqual({ num: "3 / 40", label: "Stereocentres flipped after backmapping, over 2 test molecules." });
+    expect(centres).toEqual({ num: "3 / 40", label: "Stereocentres flipped after backmapping, over 2 test molecules.", short: "stereocentres flipped on the way back to atoms" });
+    expect(mapping.short).toContain("each left out in turn");
   });
 });
 
@@ -186,5 +188,20 @@ describe("the benchmark on the way back", () => {
     expect(html).toContain(`>${measured.came}</span>`);
     expect(html).toContain(`>${measured.theirs.bond.toFixed(3)}</span>`);
     expect(html).toContain(`${measured.ours.centres - measured.ours.flipped} of ${measured.ours.centres}`);
+  });
+});
+
+describe("the table of tools on a phone", () => {
+  it("names the other tools that do a thing too, and says so where there is none or where all do", () => {
+    expect(alsoBy([true, false, false, false, false])).toBe("Only Barback");
+    expect(alsoBy([true, false, true, true, true])).toBe("Also Backward, CG2AT2, cg2all");
+    expect(alsoBy([true, true, true, true, true])).toBe("All of them do");
+  });
+
+  it("lists only what Barback does itself, each line with what the table says", () => {
+    expect(FEATURES.every((f) => f.has[0])).toBe(true);
+    const html = renderToStaticMarkup(createElement(Features));
+    for (const f of FEATURES) expect(html).toContain(`>${f.what}</span>`);
+    expect(html.split(">Only Barback</span>").length - 1).toBe(FEATURES.filter((f) => !f.has.slice(1).some(Boolean)).length);
   });
 });

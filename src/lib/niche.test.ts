@@ -15,7 +15,7 @@ describe("broadside", () => {
 });
 
 describe("nicheView", () => {
-  it("draws back from a round molecule, which would reach over the top of the arch", () => {
+  it("draws back from a round molecule, which would reach over the top of the stage", () => {
     const ring = new Float32Array(24);
     for (let i = 0; i < 8; i++) {
       ring[3 * i] = 0.35 * Math.cos((i * Math.PI) / 4);

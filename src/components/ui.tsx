@@ -1,4 +1,5 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
+import { useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 
 export function cx(...classes: (string | false | null | undefined)[]): string {
   return classes.filter(Boolean).join(" ");
@@ -54,6 +55,20 @@ export function Panel({ title, action, className, children }: { title?: string; 
       )}
       {children}
     </section>
+  );
+}
+
+/** Long words that a phone folds away behind a line to tap; from sm they simply stand there. */
+export function PhoneFold({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={className}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className={cx("flex min-h-11 w-full items-center justify-between gap-3 text-left text-[16px] font-semibold text-accent sm:hidden", FOCUS)}>
+        {label}
+        <ChevronDown className={cx("size-4 shrink-0 transition-transform", open && "rotate-180")} aria-hidden="true" />
+      </button>
+      <div className={cx(!open && "max-sm:hidden")}>{children}</div>
+    </div>
   );
 }
 

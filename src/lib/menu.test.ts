@@ -5,7 +5,7 @@ import { createEngine } from "./automap";
 import { library } from "./library";
 import { EXAMPLES, pour } from "./menu";
 
-describe("the house list", () => {
+describe("the example molecules", () => {
   const engine = createEngine(library());
   it.each(EXAMPLES.map((e) => [e.name, e] as const))("says what %s really comes to", (_, example) => {
     const [molecule] = analyze(readFileSync(`public/example/${example.file}`, "utf8"), example.file, { engine, points: 100 }).molecules;

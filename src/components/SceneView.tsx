@@ -1,6 +1,6 @@
 /** Beads and the atoms that came out of them, rendered with analytical WebGL2 ray-casting (Canvas2D fallback). Lengths are nm. */
 import { ChevronLeft, ChevronRight, Droplets, Minus, Plus, RotateCcw } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { boxCorners } from "../lib/backmap/box";
 import type { Scene } from "../lib/backmap/job";
 import { FAMILY, familyColour } from "../lib/colours";
@@ -78,7 +78,7 @@ function buildFrameData(
   const m = turned(view.yaw, view.pitch);
   const [mx, my, mz] = picked.middle;
   const proj = projectParams(width, height, picked.reach, view.zoom);
-  const bg = hexToRgb(dark ? "#071914" : "#ffffff");
+  const bg = hexToRgb(dark ? "#0c1118" : "#ffffff");
 
   const nb = picked.beads.length;
   const na = atoms && e > 0.02 ? picked.atoms.length : 0;
@@ -487,7 +487,6 @@ export function SceneView({
   autoRotate = false,
   initialMix,
   stage = "auto",
-  behind,
   bothWays = false,
 }: {
   scene: Scene;
@@ -496,21 +495,18 @@ export function SceneView({
   compact?: boolean;
   autoRotate?: boolean;
   initialMix?: number;
-  stage?: "auto" | "dark";
-  /** what stands behind the molecule, under the drawing */
-  behind?: ReactNode;
+  stage?: "auto" | "figure";
   /** a new molecule goes from its atoms to its beads and back once, before it rests at `initialMix` */
   bothWays?: boolean;
 }) {
-  const isDarkStage = stage === "dark" || dark;
-  const isDarkTheater = stage === "dark";
+  const isFigure = stage === "figure";
   const frame = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<WebGL2MolecularRenderer | null>(null);
   const userMovedRef = useRef(false);
   const mixedRef = useRef(false);
   const [engine, setEngine] = useState<"webgl" | "2d">("webgl");
-  const [size, setSize] = useState({ width: compact ? 680 : 720, height: isDarkTheater ? 400 : compact ? 340 : 420 });
+  const [size, setSize] = useState({ width: compact ? 680 : 720, height: isFigure ? 400 : compact ? 340 : 420 });
   const [mix, setMix] = useState(() => (scene.atoms !== null && initialMix !== undefined ? initialMix : 0));
   const [water, setWater] = useState(false);
   const [alone, setAlone] = useState<number | null>(null);
@@ -527,20 +523,20 @@ export function SceneView({
   const isSingle = alone !== null || (!hasWater && molecules.length === 1);
   const defaultView = useMemo<View>(() => {
     const { positions, heavy } = scene.beads;
-    if (isDarkTheater) return nicheView(positions, (i) => beadRadius(heavy[i]), { ...size, pitch: 0.22, wanted: 1.32, pad: SINGLE_PAD });
+    if (isFigure) return nicheView(positions, (i) => beadRadius(heavy[i]), { ...size, pitch: 0.22, wanted: 1.32, pad: SINGLE_PAD });
     const wanted = compact ? { yaw: 0.18, pitch: 0.22, zoom: 1.32 } : { yaw: START.yaw, pitch: START.pitch, zoom: isSingle ? 1.18 : 1 };
     return { ...wanted, zoom: fitZoom(wanted.zoom, size.width, size.height) };
-  }, [scene, isDarkTheater, compact, isSingle, size]);
+  }, [scene, isFigure, compact, isSingle, size]);
   const [view, setView] = useState<View>(defaultView);
   // a view that nobody has turned yet follows the stage when its size changes, so that a narrow stage does not cut the system
-  // (one that turns by itself keeps its turn and takes the zoom); in the niche another molecule starts from its own view
+  // (one that turns by itself keeps its turn and takes the zoom); on the first screen another molecule starts from its own view
   const untouched = useRef({ view: defaultView, scene });
   useEffect(() => {
     const before = untouched.current;
     untouched.current = { view: defaultView, scene };
-    if (isDarkTheater && before.scene !== scene) setView(defaultView);
-    else setView((v) => (v === before.view ? defaultView : isDarkTheater && v.zoom === before.view.zoom ? { ...v, zoom: defaultView.zoom } : v));
-  }, [defaultView, scene, isDarkTheater]);
+    if (isFigure && before.scene !== scene) setView(defaultView);
+    else setView((v) => (v === before.view ? defaultView : isFigure && v.zoom === before.view.zoom ? { ...v, zoom: defaultView.zoom } : v));
+  }, [defaultView, scene, isFigure]);
 
   // another system starts from the whole of it
   useEffect(() => setAlone(null), [beadCount, molecules.length]);
@@ -632,7 +628,7 @@ export function SceneView({
     const watch = new ResizeObserver(([entry]) => {
       const width = Math.max(240, Math.round(entry.contentRect.width));
       const measuredH = Math.round(entry.contentRect.height);
-      const fallbackH = isDarkTheater
+      const fallbackH = isFigure
         ? Math.max(380, Math.min(440, Math.round(width * 0.64)))
         : compact
           ? Math.max(330, Math.min(380, Math.round(width * 0.58)))
@@ -642,7 +638,7 @@ export function SceneView({
     });
     watch.observe(element);
     return () => watch.disconnect();
-  }, [compact, isDarkTheater]);
+  }, [compact, isFigure]);
 
   // Initialize WebGL2 renderer once when engine === "webgl"
   useEffect(() => {
@@ -674,16 +670,16 @@ export function SceneView({
     if (engine === "webgl") {
       const renderer = rendererRef.current;
       if (!renderer) return;
-      const frameData = buildFrameData(width, height, pixel, scene, view, mix, picked, isDarkStage, isSingle);
+      const frameData = buildFrameData(width, height, pixel, scene, view, mix, picked, dark, isSingle);
       renderer.render(frameData, view.zoom);
       return;
     }
 
     const ctx = element.getContext("2d");
     if (!ctx) return;
-    const handle = requestAnimationFrame(() => paint2D(ctx, width, height, pixel, scene, view, mix, picked, isDarkStage, isSingle));
+    const handle = requestAnimationFrame(() => paint2D(ctx, width, height, pixel, scene, view, mix, picked, dark, isSingle));
     return () => cancelAnimationFrame(handle);
-  }, [engine, scene, view, mix, picked, isDarkStage, size, isSingle]);
+  }, [engine, scene, view, mix, picked, dark, size, isSingle]);
 
   // pinching on a trackpad zooms; a plain wheel still scrolls the page
   useEffect(() => {
@@ -728,7 +724,7 @@ export function SceneView({
 
   const legend = presentFamilies.map((fam) => (
     <span key={fam} className="inline-flex items-center gap-1.5">
-      <span className="size-2.5 rounded-full" style={{ background: isDarkStage ? FAMILY[fam].fillDark : FAMILY[fam].fill }} aria-hidden="true" />
+      <span className="size-2.5 rounded-full" style={{ background: dark ? FAMILY[fam].fillDark : FAMILY[fam].fill }} aria-hidden="true" />
       <span className="capitalize text-ink">{FAMILY[fam].name}</span>
     </span>
   ));
@@ -739,27 +735,26 @@ export function SceneView({
         ref={frame}
         className={cx(
           "relative w-full overflow-hidden",
-          isDarkTheater ? "bg-canvas min-h-[340px] flex-1" : compact && "min-h-[330px] flex-1",
+          isFigure ? "min-h-[270px] flex-1 bg-paper sm:min-h-[390px]" : compact && "min-h-[330px] flex-1",
         )}
         style={
-          isDarkTheater
+          isFigure
             ? undefined
             : {
                 ...(compact ? undefined : { height: size.height }),
-                background: isDarkStage
-                  ? "radial-gradient(circle at 50% 44%, #103126 0%, #071914 100%)"
-                  : "radial-gradient(circle at 50% 44%, #ffffff 0%, #f5f8f2 100%)",
+                background: dark
+                  ? "radial-gradient(circle at 50% 44%, #1b2736 0%, #0c1118 100%)"
+                  : "radial-gradient(circle at 50% 44%, #ffffff 0%, #f6f8fa 100%)",
               }
         }
       >
-        {behind}
         <canvas
           key={engine}
           ref={canvasRef}
           tabIndex={0}
           role="img"
           aria-label={`${beadCount.toLocaleString("en-US")} beads${hasAtoms ? ` and the ${atomCount.toLocaleString("en-US")} atoms that were placed on them` : ""}. Drag to turn, or use the arrow keys.`}
-          className={cx("relative block cursor-grab touch-pan-y active:cursor-grabbing", FOCUS)}
+          className={cx(compact ? "absolute inset-0" : "relative", "block cursor-grab touch-pan-y active:cursor-grabbing", FOCUS)}
           style={compact ? { width: "100%", height: "100%" } : { width: size.width, height: size.height }}
           onPointerDown={(e) => {
             userMovedRef.current = true;
@@ -795,13 +790,13 @@ export function SceneView({
         <div
           className={cx(
             "absolute flex gap-0.5 rounded-md border p-0.5",
-            isDarkTheater ? "bottom-3 right-3 border-line bg-canvas" : "right-2.5 top-2.5 border-line/80 bg-paper/85 backdrop-blur-sm",
+            isFigure ? "bottom-3 right-3 border-line bg-paper" : "right-2.5 top-2.5 border-line/80 bg-paper/85 backdrop-blur-sm",
           )}
         >
-          <IconButton label="Closer" onClick={() => zoom(1.25)} className={isDarkTheater ? "size-9" : "size-7"}>
+          <IconButton label="Closer" onClick={() => zoom(1.25)} className={isFigure ? "size-9" : "size-7"}>
             <Plus className="size-3.5" />
           </IconButton>
-          <IconButton label="Further away" onClick={() => zoom(1 / 1.25)} className={isDarkTheater ? "size-9" : "size-7"}>
+          <IconButton label="Further away" onClick={() => zoom(1 / 1.25)} className={isFigure ? "size-9" : "size-7"}>
             <Minus className="size-3.5" />
           </IconButton>
           <IconButton
@@ -810,13 +805,13 @@ export function SceneView({
               userMovedRef.current = true;
               setView(defaultView);
             }}
-            className={isDarkTheater ? "size-9" : "size-7"}
+            className={isFigure ? "size-9" : "size-7"}
           >
             <RotateCcw className="size-3.5" />
           </IconButton>
         </div>
 
-        {!isDarkTheater && presentFamilies.length > 0 && (
+        {!isFigure && presentFamilies.length > 0 && (
           <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-line/70 bg-paper/85 px-2.5 py-1 text-[16px] text-muted backdrop-blur-sm">{legend}</div>
         )}
       </div>
@@ -824,8 +819,8 @@ export function SceneView({
       <div
         className={cx(
           "flex flex-wrap items-center gap-x-4 gap-y-2 border-t",
-          isDarkTheater
-            ? "border-line bg-side px-4 py-3 text-muted"
+          isFigure
+            ? "border-line px-4 py-2.5 text-muted"
             : compact
               ? "border-line bg-side/50 px-4 py-2"
               : "border-line px-4 py-2.5",
@@ -854,7 +849,7 @@ export function SceneView({
             disabled={!hasAtoms}
             onChange={(e) => mixTo(Number(e.target.value))}
             aria-label="From the beads to the atoms"
-            className={cx(isDarkTheater ? "studio-range-dark" : "studio-range", "min-w-0 flex-1 disabled:cursor-not-allowed disabled:opacity-40")}
+            className={cx("studio-range", "min-w-0 flex-1 disabled:cursor-not-allowed disabled:opacity-40")}
           />
           <button
             type="button"
@@ -871,7 +866,7 @@ export function SceneView({
           </button>
         </div>
 
-        {isDarkTheater && presentFamilies.length > 0 && <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 text-[16px]">{legend}</div>}
+        {isFigure && presentFamilies.length > 0 && <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[16px]">{legend}</div>}
 
         {!compact &&
           (alone === null ? (
