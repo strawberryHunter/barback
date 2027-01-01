@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commonTiles, sameMapping } from "./compare";
+import { commonTiles, pairTiles, sameMapping } from "./compare";
 import { library } from "./library";
 import type { Tile } from "./tiles";
 
@@ -77,5 +77,23 @@ describe("commonTiles", () => {
   it("finds nothing in common when no bead of one is a bead of the other", () => {
     const c = pick("TOLU");
     expect(commonTiles(c, tiles([0, 1, 2]), tiles([3, 4], [4, 5, 6]))).toBe(0);
+  });
+});
+
+describe("pairTiles", () => {
+  // benzene: the three beads of a cut are equal by symmetry
+  it("takes no bead twice, and of equal ones the preferred first", () => {
+    const c = pick("BENZ");
+    const a = tiles([0, 1], [2, 3], [4, 5]);
+    expect(pairTiles(c, a, a.slice(0, 1))).toEqual([0, -1, -1]);
+    expect(pairTiles(c, a, a.slice(0, 2), (i, j) => i === 2 && j === 1)).toEqual([0, -1, 1]);
+    expect(pairTiles(c, a, a, (i, j) => j === 2 - i)).toEqual([2, 1, 0]);
+  });
+
+  it("finds as many partners as there are common tiles", () => {
+    const c = pick("TOLU");
+    const a = tiles([0, 1, 2], [3, 4], [5, 6]);
+    const b = tiles([0, 1, 6], [5, 4], [3], [2]);
+    expect(pairTiles(c, a, b).filter((j) => j >= 0)).toHaveLength(commonTiles(c, a, b));
   });
 });

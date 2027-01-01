@@ -1,8 +1,8 @@
 {
- "beads": 1904,
- "molecules": 342,
- "types": 101,
- "numbers per bead": 1489,
+ "beads": 2154,
+ "molecules": 383,
+ "types": 106,
+ "numbers per bead": 1570,
  "settings": {
   "nearest published bead": "KNeighborsClassifier(algorithm='brute', metric='cosine', n_neighbors=1)",
   "5 nearest beads": "KNeighborsClassifier(algorithm='brute', metric='cosine', weights='distance')",
@@ -14,385 +14,133 @@
  },
  "folds": {
   "random": {
-   "nearest published bead, 25 % of the training molecules": {
-    "same type, %": 76.8,
-    "same family and level, %": 83.3,
-    "same size, %": 87.1,
-    "seconds": 0.1
-   },
-   "nearest published bead, 50 % of the training molecules": {
-    "same type, %": 82.1,
-    "same family and level, %": 86.7,
-    "same size, %": 90.5,
-    "seconds": 0.2
-   },
-   "nearest published bead, 75 % of the training molecules": {
-    "same type, %": 84.4,
-    "same family and level, %": 88.6,
-    "same size, %": 92.3,
-    "seconds": 0.2
-   },
    "nearest published bead": {
-    "same type, %": 86.1,
-    "same family and level, %": 89.7,
-    "same size, %": 92.9,
-    "seconds": 0.3
-   },
-   "5 nearest beads, 25 % of the training molecules": {
-    "same type, %": 75.1,
-    "same family and level, %": 80.4,
-    "same size, %": 85.5,
-    "seconds": 0.1
-   },
-   "5 nearest beads, 50 % of the training molecules": {
-    "same type, %": 80.4,
-    "same family and level, %": 84.6,
-    "same size, %": 88.4,
-    "seconds": 0.2
-   },
-   "5 nearest beads, 75 % of the training molecules": {
-    "same type, %": 82.9,
-    "same family and level, %": 87.3,
-    "same size, %": 91.2,
-    "seconds": 0.3
-   },
-   "5 nearest beads": {
-    "same type, %": 84.2,
-    "same family and level, %": 88.5,
-    "same size, %": 91.9,
-    "seconds": 0.3
-   },
-   "logistic regression, 25 % of the training molecules": {
-    "same type, %": 76.7,
-    "same family and level, %": 81.1,
-    "same size, %": 87.9,
-    "seconds": 4.2
-   },
-   "logistic regression, 50 % of the training molecules": {
-    "same type, %": 81.7,
-    "same family and level, %": 85.7,
-    "same size, %": 91.4,
-    "seconds": 5.2
-   },
-   "logistic regression, 75 % of the training molecules": {
-    "same type, %": 84.4,
-    "same family and level, %": 88.0,
-    "same size, %": 93.2,
-    "seconds": 5.9
-   },
-   "logistic regression": {
-    "same type, %": 85.8,
-    "same family and level, %": 89.3,
-    "same size, %": 93.6,
-    "seconds": 5.8
-   },
-   "linear support vectors, 25 % of the training molecules": {
-    "same type, %": 77.3,
-    "same family and level, %": 83.1,
-    "same size, %": 87.5,
-    "seconds": 0.5
-   },
-   "linear support vectors, 50 % of the training molecules": {
-    "same type, %": 82.7,
-    "same family and level, %": 87.2,
-    "same size, %": 90.9,
+    "same type, %": 87.4,
+    "same family and level, %": 90.8,
+    "same size, %": 93.5,
     "seconds": 0.9
    },
-   "linear support vectors, 75 % of the training molecules": {
-    "same type, %": 85.9,
-    "same family and level, %": 89.9,
-    "same size, %": 92.9,
-    "seconds": 1.4
+   "5 nearest beads": {
+    "same type, %": 85.7,
+    "same family and level, %": 89.3,
+    "same size, %": 92.4,
+    "seconds": 1.0
+   },
+   "logistic regression": {
+    "same type, %": 87.7,
+    "same family and level, %": 90.8,
+    "same size, %": 94.6,
+    "seconds": 22.4
    },
    "linear support vectors": {
-    "same type, %": 86.9,
-    "same family and level, %": 90.4,
-    "same size, %": 93.9,
-    "seconds": 3.1
-   },
-   "random forest, 25 % of the training molecules": {
-    "same type, %": 79.3,
-    "same family and level, %": 83.5,
-    "same size, %": 92.5,
-    "seconds": 3.9
-   },
-   "random forest, 50 % of the training molecules": {
-    "same type, %": 84.3,
-    "same family and level, %": 87.3,
+    "same type, %": 89.0,
+    "same family and level, %": 92.1,
     "same size, %": 95.3,
-    "seconds": 4.4
-   },
-   "random forest, 75 % of the training molecules": {
-    "same type, %": 86.6,
-    "same family and level, %": 89.2,
-    "same size, %": 95.7,
-    "seconds": 5.4
+    "seconds": 19.7
    },
    "random forest": {
-    "same type, %": 87.8,
-    "same family and level, %": 90.3,
-    "same size, %": 96.0,
-    "seconds": 7.6
-   },
-   "extremely randomized trees, 25 % of the training molecules": {
-    "same type, %": 79.3,
-    "same family and level, %": 83.7,
-    "same size, %": 91.8,
-    "seconds": 3.8
-   },
-   "extremely randomized trees, 50 % of the training molecules": {
-    "same type, %": 84.2,
-    "same family and level, %": 87.5,
-    "same size, %": 94.2,
-    "seconds": 6.2
-   },
-   "extremely randomized trees, 75 % of the training molecules": {
-    "same type, %": 86.4,
-    "same family and level, %": 89.5,
-    "same size, %": 95.3,
-    "seconds": 9.0
+    "same type, %": 89.4,
+    "same family and level, %": 91.4,
+    "same size, %": 96.7,
+    "seconds": 31.5
    },
    "extremely randomized trees": {
-    "same type, %": 87.9,
-    "same family and level, %": 90.5,
-    "same size, %": 95.5,
-    "seconds": 12.4
-   },
-   "multilayer perceptron, 25 % of the training molecules": {
-    "same type, %": 76.1,
-    "same family and level, %": 81.5,
-    "same size, %": 87.6,
-    "seconds": 27.4
-   },
-   "multilayer perceptron, 50 % of the training molecules": {
-    "same type, %": 81.3,
-    "same family and level, %": 86.3,
-    "same size, %": 89.9,
-    "seconds": 40.5
-   },
-   "multilayer perceptron, 75 % of the training molecules": {
-    "same type, %": 84.7,
-    "same family and level, %": 89.0,
-    "same size, %": 92.5,
-    "seconds": 45.2
+    "same type, %": 89.3,
+    "same family and level, %": 91.7,
+    "same size, %": 96.2,
+    "seconds": 51.6
    },
    "multilayer perceptron": {
-    "same type, %": 86.0,
-    "same family and level, %": 89.8,
-    "same size, %": 92.6,
-    "seconds": 49.9
+    "same type, %": 87.8,
+    "same family and level, %": 90.9,
+    "same size, %": 94.1,
+    "seconds": 119.2
    }
   },
   "similar": {
-   "nearest published bead, 25 % of the training molecules": {
-    "same type, %": 60.3,
-    "same family and level, %": 66.8,
-    "same size, %": 77.8,
-    "seconds": 0.1
-   },
-   "nearest published bead, 50 % of the training molecules": {
-    "same type, %": 64.6,
-    "same family and level, %": 72.1,
-    "same size, %": 81.7,
-    "seconds": 0.1
-   },
-   "nearest published bead, 75 % of the training molecules": {
-    "same type, %": 73.9,
-    "same family and level, %": 79.3,
-    "same size, %": 87.8,
-    "seconds": 0.2
-   },
    "nearest published bead": {
-    "same type, %": 74.8,
-    "same family and level, %": 79.8,
+    "same type, %": 76.1,
+    "same family and level, %": 80.3,
     "same size, %": 87.6,
-    "seconds": 0.2
-   },
-   "5 nearest beads, 25 % of the training molecules": {
-    "same type, %": 59.2,
-    "same family and level, %": 66.8,
-    "same size, %": 73.9,
-    "seconds": 0.1
-   },
-   "5 nearest beads, 50 % of the training molecules": {
-    "same type, %": 61.1,
-    "same family and level, %": 69.0,
-    "same size, %": 76.5,
-    "seconds": 0.1
-   },
-   "5 nearest beads, 75 % of the training molecules": {
-    "same type, %": 72.5,
-    "same family and level, %": 77.5,
-    "same size, %": 86.6,
-    "seconds": 0.2
+    "seconds": 1.0
    },
    "5 nearest beads": {
-    "same type, %": 72.8,
-    "same family and level, %": 77.9,
-    "same size, %": 87.5,
-    "seconds": 0.2
-   },
-   "logistic regression, 25 % of the training molecules": {
-    "same type, %": 62.4,
-    "same family and level, %": 68.3,
-    "same size, %": 79.6,
-    "seconds": 4.8
-   },
-   "logistic regression, 50 % of the training molecules": {
-    "same type, %": 68.8,
-    "same family and level, %": 75.2,
-    "same size, %": 84.3,
-    "seconds": 6.0
-   },
-   "logistic regression, 75 % of the training molecules": {
-    "same type, %": 75.3,
-    "same family and level, %": 80.1,
-    "same size, %": 89.0,
-    "seconds": 9.2
+    "same type, %": 73.2,
+    "same family and level, %": 77.8,
+    "same size, %": 86.2,
+    "seconds": 1.0
    },
    "logistic regression": {
-    "same type, %": 76.2,
-    "same family and level, %": 80.9,
-    "same size, %": 89.5,
-    "seconds": 5.9
-   },
-   "linear support vectors, 25 % of the training molecules": {
-    "same type, %": 63.9,
-    "same family and level, %": 70.6,
-    "same size, %": 81.4,
-    "seconds": 0.5
-   },
-   "linear support vectors, 50 % of the training molecules": {
-    "same type, %": 71.2,
-    "same family and level, %": 78.4,
-    "same size, %": 85.3,
-    "seconds": 0.9
-   },
-   "linear support vectors, 75 % of the training molecules": {
-    "same type, %": 76.4,
-    "same family and level, %": 81.3,
-    "same size, %": 87.7,
-    "seconds": 1.4
+    "same type, %": 76.6,
+    "same family and level, %": 81.0,
+    "same size, %": 89.4,
+    "seconds": 29.7
    },
    "linear support vectors": {
-    "same type, %": 76.6,
-    "same family and level, %": 81.8,
-    "same size, %": 89.2,
-    "seconds": 4.8
-   },
-   "random forest, 25 % of the training molecules": {
-    "same type, %": 65.2,
-    "same family and level, %": 71.6,
-    "same size, %": 87.1,
-    "seconds": 9.4
-   },
-   "random forest, 50 % of the training molecules": {
-    "same type, %": 74.2,
-    "same family and level, %": 79.0,
-    "same size, %": 91.2,
-    "seconds": 11.9
-   },
-   "random forest, 75 % of the training molecules": {
-    "same type, %": 79.7,
-    "same family and level, %": 83.0,
-    "same size, %": 93.2,
-    "seconds": 6.7
+    "same type, %": 77.6,
+    "same family and level, %": 82.6,
+    "same size, %": 89.8,
+    "seconds": 24.7
    },
    "random forest": {
-    "same type, %": 80.5,
-    "same family and level, %": 84.3,
-    "same size, %": 93.9,
-    "seconds": 6.3
-   },
-   "extremely randomized trees, 25 % of the training molecules": {
-    "same type, %": 65.9,
-    "same family and level, %": 71.6,
-    "same size, %": 84.8,
-    "seconds": 3.7
-   },
-   "extremely randomized trees, 50 % of the training molecules": {
-    "same type, %": 73.8,
-    "same family and level, %": 79.3,
-    "same size, %": 91.2,
-    "seconds": 5.0
-   },
-   "extremely randomized trees, 75 % of the training molecules": {
-    "same type, %": 79.5,
-    "same family and level, %": 83.0,
-    "same size, %": 92.5,
-    "seconds": 5.8
+    "same type, %": 81.0,
+    "same family and level, %": 84.5,
+    "same size, %": 93.5,
+    "seconds": 31.2
    },
    "extremely randomized trees": {
-    "same type, %": 79.9,
-    "same family and level, %": 83.9,
-    "same size, %": 93.5,
-    "seconds": 8.4
-   },
-   "multilayer perceptron, 25 % of the training molecules": {
-    "same type, %": 63.1,
-    "same family and level, %": 69.2,
-    "same size, %": 79.9,
-    "seconds": 19.0
-   },
-   "multilayer perceptron, 50 % of the training molecules": {
-    "same type, %": 68.1,
-    "same family and level, %": 75.0,
-    "same size, %": 82.9,
-    "seconds": 26.4
-   },
-   "multilayer perceptron, 75 % of the training molecules": {
-    "same type, %": 75.8,
-    "same family and level, %": 80.5,
-    "same size, %": 87.7,
-    "seconds": 34.5
+    "same type, %": 80.8,
+    "same family and level, %": 84.8,
+    "same size, %": 93.4,
+    "seconds": 30.5
    },
    "multilayer perceptron": {
-    "same type, %": 75.9,
-    "same family and level, %": 79.6,
-    "same size, %": 88.1,
-    "seconds": 50.8
+    "same type, %": 76.5,
+    "same family and level, %": 80.1,
+    "same size, %": 87.7,
+    "seconds": 121.2
    }
   },
   "external": {
    "nearest published bead": {
-    "same type, %": 57.8,
-    "same family and level, %": 68.0,
-    "same size, %": 79.3
+    "same type, %": 62.2,
+    "same family and level, %": 72.4,
+    "same size, %": 81.4
    },
    "5 nearest beads": {
-    "same type, %": 54.3,
-    "same family and level, %": 65.8,
-    "same size, %": 77.5
+    "same type, %": 59.6,
+    "same family and level, %": 71.1,
+    "same size, %": 78.8
    },
    "logistic regression": {
-    "same type, %": 60.5,
-    "same family and level, %": 68.7,
-    "same size, %": 80.3
+    "same type, %": 62.5,
+    "same family and level, %": 71.7,
+    "same size, %": 81.4
    },
    "linear support vectors": {
-    "same type, %": 58.3,
-    "same family and level, %": 71.7,
-    "same size, %": 78.4
+    "same type, %": 61.8,
+    "same family and level, %": 75.9,
+    "same size, %": 80.3
    },
    "random forest": {
-    "same type, %": 61.2,
-    "same family and level, %": 68.4,
-    "same size, %": 89.6
+    "same type, %": 65.1,
+    "same family and level, %": 73.7,
+    "same size, %": 90.1
    },
    "extremely randomized trees": {
-    "same type, %": 64.2,
-    "same family and level, %": 72.2,
-    "same size, %": 89.8
+    "same type, %": 65.4,
+    "same family and level, %": 75.0,
+    "same size, %": 88.7
    },
    "multilayer perceptron": {
-    "same type, %": 56.1,
-    "same family and level, %": 68.7,
-    "same size, %": 76.2
+    "same type, %": 60.7,
+    "same family and level, %": 74.6,
+    "same size, %": 81.0
    }
   }
  },
  "external beads": {
   "asked": 547,
-  "of a type that the library does not hold, counted as wrong": 33
+  "of a type that the library does not hold, counted as wrong": 29
  }
 }

@@ -1,6 +1,7 @@
 /**
  * The files that keep trained models: the checkpoint of the type network (scripts/train_types.py) and the models of
- * the comparison (scripts/compare_models.py). They need a Python with torch, or with scikit-learn; set
+ * the comparison (scripts/compare_models.py); the trees that name bead types (scripts/train_trees.py); pieces of
+ * scripts/build_library.py. They need a Python with torch, with scikit-learn, or with RDKit; set
  * BARBACK_PYTHON to one. Where there is none the test is skipped by name, never quietly passed.
  */
 import { execFileSync } from "node:child_process";
@@ -9,7 +10,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { library } from "../src/lib/library";
 import { PYTHON } from "../src/lib/testing/reader";
+import type { BeadGraph } from "../src/lib/typenet";
+import { beadCounts, readTypeTrees, treeTypes, type TypeTreesFile } from "../src/lib/typetrees";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 
@@ -155,5 +159,89 @@ print(json.dumps({"first": first.tolist(), "second": second.tolist(), "third": t
     } finally {
       rmSync(folder, { recursive: true });
     }
+  });
+});
+
+describe("the trees that name bead types", () => {
+  it.skipIf(!has("sklearn"))("count, answer and read back in TypeScript as in Python, also with more than 255 mixed leaves", () => {
+    const folder = mkdtempSync(join(tmpdir(), "barback-trees-"));
+    try {
+      const code = `
+import json, random, sys
+sys.path.insert(0, sys.argv[1])
+import train_trees as t
+features = json.loads(open(sys.argv[1] + "/../src/data/typetrees.json", encoding="utf8").read())["atomFeatures"]
+away = [features.index(f"{k} bonds away") for k in t.SHELLS]
+pick, names = random.Random(5), ["C1", "P2", "Q5", "SN4a"]
+beads = []
+for k in range(900):
+    atoms = [sorted(pick.sample(range(8), 2)) for _ in range(5)]
+    for i, a in enumerate(atoms[2:]):
+        a.append(away[i])
+    kind = pick.choice(names)
+    beads.append({"molecule": k // 3, "type": kind, "same": k, "atoms": atoms, "weight": [1, pick.choice([0.5, 1]), 0, 0, 0], "bonds": [[i, i + 1, [0]] for i in range(4)], "extra": [0.5, 1 if kind == "Q5" else 0, 0, 0]})
+# beads that are the same but for the type make leaves of several types
+beads += [{**b, "type": pick.choice(names)} for b in beads for _ in range(pick.randrange(14))]
+data = {"atomFeatures": features}
+file, model, columns = t.train(beads, data, names)
+t.write(sys.argv[2] + "/trees.json", file)
+some = beads[:40]
+print(json.dumps({"beads": some, "rows": t.table(some, data).tolist(), "answers": t.answers(model, columns, some, data, names).tolist()}))
+`;
+      const out = python(code, folder) as { beads: BeadGraph[]; rows: number[][]; answers: number[][] };
+      const file = JSON.parse(readFileSync(join(folder, "trees.json"), "utf8")) as TypeTreesFile;
+      expect(file.trained.molecules).toBe(300);
+      expect(file.mixed.length).toBeGreaterThan(255);
+      const trees = readTypeTrees(file);
+      out.beads.forEach((b, i) => {
+        expect([...beadCounts(b, file.shells)]).toEqual(out.rows[i]);
+        treeTypes(trees, b).forEach((p, k) => expect(p).toBeCloseTo(out.answers[i][k], 3));
+      });
+    } finally {
+      rmSync(folder, { recursive: true });
+    }
+  });
+});
+
+describe("the library of published models", () => {
+  it.skipIf(!has("rdkit"))("gives an atom that no bead lists to the bead with most of its neighbours, and writes the charge state of a peptide", () => {
+    const code = `
+import json, sys
+sys.path.insert(0, sys.argv[1])
+import build_library as b
+from rdkit import Chem
+# a chain 0-1-2-3-4-5 with 6 on 2 and 3: 6 and 3 are in no bead
+groups = [{0, 1, 2}, {4, 5}]
+got = b.give_unlisted([["C", 2]] * 7, [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [2, 6], [3, 6]], groups)
+try:
+    b.give_unlisted([["C", 2]] * 2, [], [{0}])
+    lone = "taken"
+except ValueError as e:
+    lone = str(e)
+peptide = Chem.MolFromSequence("GDG")
+atoms = [[a.GetSymbol(), a.GetTotalNumHs()] for a in peptide.GetAtoms()]
+for a, h in zip(peptide.GetAtoms(), atoms):
+    name = (a.GetPDBResidueInfo().GetResidueNumber(), a.GetPDBResidueInfo().GetName().strip())
+    h[1] = {(1, "N"): 3, (2, "OD1"): 0, (2, "OD2"): 0, (3, "OXT"): 0}.get(name, h[1])
+print(json.dumps({"groups": [sorted(g) for g in groups], "got": [sorted(g) for g in got], "lone": lone, "smiles": b.peptide_smiles(peptide, atoms)}))
+`;
+    const out = python(code, "") as { groups: number[][]; got: number[][]; lone: string; smiles: string };
+    expect(out.got.flat().sort()).toEqual([3, 6]);
+    expect(out.groups.flat().sort()).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(out.groups).toEqual([[0, 1, 2], [3, 4, 5, 6]]);
+    expect(out.lone).toMatch(/atom 1 is bonded to no bead/);
+    expect(out.smiles).toBe("[NH3+]CC(=O)N[C@@H](CC(=O)[O-])C(=O)NCC(=O)[O-]");
+  });
+
+  it("holds the amino acids as Martini 3 has them, and steroids with every heavy atom in a bead", () => {
+    const beads = (id: string) => library().find((m) => m.id === id)!.beads.map((b) => b.type);
+    // Souza et al. 2021: Trp TC4 TN6d TC5 TC5 TC5, Phe SC4 TC5 TC5, Lys SC3 SQ4p, Asp SQ5n; the backbone P2, the ends Q5
+    expect(beads("GTRPG")).toEqual(["Q5", "P2", "TC4", "TN6d", "TC5", "TC5", "TC5", "Q5"]);
+    expect(beads("GPHEG")).toEqual(["Q5", "P2", "SC4", "TC5", "TC5", "Q5"]);
+    expect(beads("GLYSG")).toEqual(["Q5", "P2", "SC3", "SQ4p", "Q5"]);
+    expect(beads("GASPG")).toEqual(["Q5", "P2", "SQ5n", "Q5"]);
+    const steroids = library().filter((m) => m.src === "ste");
+    expect(steroids).toHaveLength(18);
+    for (const m of steroids) expect(new Set(m.beads.flatMap((b) => b.atoms)).size, m.id).toBe(m.chem.atoms.length);
   });
 });

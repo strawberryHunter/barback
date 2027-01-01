@@ -25,6 +25,13 @@ export interface Sample {
   used: Uint8Array;
 }
 
+/**
+ * Whether the mapping model learns from a published molecule. The steroids leave atoms out of their beads and the
+ * amino acids all have the one backbone bead of a protein: with them in, fewer of the other molecules get their
+ * published mapping, in all three tests (scripts/benchmark.ts). Bead types are learned from every data set.
+ */
+export const teachesMapping = (m: Pick<LibraryMolecule, "src">): boolean => m.src !== "ste" && m.src !== "aa";
+
 /** The published mapping of a library molecule as tiles; beads without atoms are left out. */
 export function publishedTiles(m: LibraryMolecule): Tile[] {
   const count = new Array<number>(m.chem.atoms.length).fill(0);

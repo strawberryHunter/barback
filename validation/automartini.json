@@ -12,30 +12,30 @@
    "molecules": 171,
    "Auto-MartiniM3": {
     "same mapping, % of molecules": 26.3,
-    "published beads found, %": 38,
-    "atoms and type both right, % of beads": 17.4,
-    "right type among the beads found, %": 45.7
+    "published beads found, %": 36,
+    "atoms and type both right, % of beads": 16.1,
+    "right type among the beads found, %": 44.6
    },
    "Barback, molecule left out (random folds)": {
-    "same mapping, % of molecules": 62,
-    "published beads found, %": 73.9,
-    "atoms and type both right, % of beads": 61.9,
-    "right type among the beads found, %": 83.7
+    "same mapping, % of molecules": 63.2,
+    "published beads found, %": 75,
+    "atoms and type both right, % of beads": 64,
+    "right type among the beads found, %": 85.3
    }
   },
   "all molecules of at most 25 heavy atoms": {
    "molecules": 284,
    "Auto-MartiniM3": {
     "same mapping, % of molecules": 15.8,
-    "published beads found, %": 20.2,
-    "atoms and type both right, % of beads": 9.2,
-    "right type among the beads found, %": 45.7
+    "published beads found, %": 19.1,
+    "atoms and type both right, % of beads": 8.5,
+    "right type among the beads found, %": 44.6
    },
    "Barback, molecule left out (random folds)": {
-    "same mapping, % of molecules": 66.5,
-    "published beads found, %": 80.1,
-    "atoms and type both right, % of beads": 70,
-    "right type among the beads found, %": 87.4
+    "same mapping, % of molecules": 66.2,
+    "published beads found, %": 79.7,
+    "atoms and type both right, % of beads": 70.9,
+    "right type among the beads found, %": 89
    }
   }
  },
@@ -44,30 +44,30 @@
    "molecules": 171,
    "Auto-MartiniM3": {
     "same mapping, % of molecules": 26.3,
-    "published beads found, %": 38,
-    "atoms and type both right, % of beads": 17.4,
-    "right type among the beads found, %": 45.7
+    "published beads found, %": 36,
+    "atoms and type both right, % of beads": 16.1,
+    "right type among the beads found, %": 44.6
    },
    "Barback, molecule left out (similar folds)": {
-    "same mapping, % of molecules": 56.1,
-    "published beads found, %": 65.6,
-    "atoms and type both right, % of beads": 47.4,
-    "right type among the beads found, %": 72.3
+    "same mapping, % of molecules": 53.2,
+    "published beads found, %": 63.8,
+    "atoms and type both right, % of beads": 48.4,
+    "right type among the beads found, %": 75.8
    }
   },
   "all molecules of at most 25 heavy atoms": {
    "molecules": 284,
    "Auto-MartiniM3": {
     "same mapping, % of molecules": 15.8,
-    "published beads found, %": 20.2,
-    "atoms and type both right, % of beads": 9.2,
-    "right type among the beads found, %": 45.7
+    "published beads found, %": 19.1,
+    "atoms and type both right, % of beads": 8.5,
+    "right type among the beads found, %": 44.6
    },
    "Barback, molecule left out (similar folds)": {
-    "same mapping, % of molecules": 51.8,
-    "published beads found, %": 65.1,
-    "atoms and type both right, % of beads": 49.5,
-    "right type among the beads found, %": 76
+    "same mapping, % of molecules": 48.9,
+    "published beads found, %": 63.1,
+    "atoms and type both right, % of beads": 50.4,
+    "right type among the beads found, %": 79.9
    }
   }
  },
@@ -84,9 +84,9 @@
    "molecules": 154,
    "Auto-MartiniM3": {
     "same mapping, % of molecules": 36.4,
-    "published beads found, %": 34.8,
+    "published beads found, %": 33.9,
     "atoms and type both right, % of beads": 17.2,
-    "right type among the beads found, %": 49.4
+    "right type among the beads found, %": 50.7
    },
    "Barback, data set in none of its models": {
     "same mapping, % of molecules": 62.3,
@@ -99,9 +99,9 @@
    "molecules": 166,
    "Auto-MartiniM3": {
     "same mapping, % of molecules": 33.7,
-    "published beads found, %": 31.2,
+    "published beads found, %": 30.4,
     "atoms and type both right, % of beads": 15.4,
-    "right type among the beads found, %": 49.4
+    "right type among the beads found, %": 50.7
    },
    "Barback, data set in none of its models": {
     "same mapping, % of molecules": 60.2,

@@ -3,7 +3,7 @@ import data from "../data/library.json";
 import type { Bond } from "./graph";
 import { perceive, type Chem } from "./perceive";
 
-export type SourceKey = "sm" | "met" | "sol" | "lip";
+export type SourceKey = "sm" | "met" | "sol" | "lip" | "ste" | "aa";
 
 export interface Source {
   title: string;

@@ -3,7 +3,7 @@ import { ArrowRight, Check, Copy } from "lucide-react";
 import { useState } from "react";
 import gromacsRuns from "../../validation/gromacs-runs.json";
 import account from "../data/provenance.json";
-import type { Provenance } from "../lib/provenance";
+import { publishedModels, type Provenance } from "../lib/provenance";
 import { cx, FOCUS } from "./ui";
 
 const ACCOUNT = account as Provenance;
@@ -53,7 +53,7 @@ const MCP_TOOLS = [
   { name: "write_martini_files", what: "Return .ndx, .map, .itp, .gro" },
   { name: "check_backmap_files", what: "Pre-flight CG/AA file validation" },
   { name: "backmap_to_atoms", what: "Place atoms & run geometry checks" },
-  { name: "find_published_model", what: "Search 345 published models" },
+  { name: "find_published_model", what: `Search ${publishedModels((account as Provenance).data)} published models` },
   { name: "explain_bead_type", what: "Decode any Martini 3 bead type" },
 ];
 

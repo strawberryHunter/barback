@@ -37,10 +37,10 @@ export function sameMapping(c: Chem, a: readonly Tile[], b: readonly Tile[]): bo
   return isomorphism(x.labels, x.nbr, y.labels, y.nbr) !== null;
 }
 
-/** Number of tiles of `a` that have a partner in `b`, counting tiles that the symmetry of the molecule exchanges as equal. */
-export function commonTiles(c: Chem, a: readonly Tile[], b: readonly Tile[]): number {
+/** A number for every tile; tiles that the symmetry of the molecule exchanges have the same one. */
+function tileColours(c: Chem, tiles: readonly Tile[]): number[] {
   const labels = atomLabels(c).fine;
-  const classes = [...a, ...b].map((t) => withTiles(c, [t]));
+  const classes = tiles.map((t) => withTiles(c, [t]));
   // refine all copies together so that the colours are comparable
   const offset: number[] = [];
   const allLabels: string[] = [];
@@ -52,7 +52,31 @@ export function commonTiles(c: Chem, a: readonly Tile[], b: readonly Tile[]): nu
     allNbr.push(...k.nbr.map((x) => x.map((y) => y + o)));
   }
   const colour = refine(allLabels, allNbr);
-  const beadColour = offset.map((o) => colour[o + labels.length]);
+  return offset.map((o) => colour[o + labels.length]);
+}
+
+/**
+ * The partner of every tile of `a` in `b` (its place, or -1), up to the symmetry of the molecule; no tile of `b` is
+ * taken twice. Where several are equal, one that `prefer` accepts is taken first.
+ */
+export function pairTiles(c: Chem, a: readonly Tile[], b: readonly Tile[], prefer: (i: number, j: number) => boolean = () => false): number[] {
+  const colour = tileColours(c, [...a, ...b]);
+  const partner = new Array<number>(a.length).fill(-1);
+  const taken = new Set<number>();
+  for (const wanted of [true, false])
+    for (let i = 0; i < a.length; i++) {
+      if (partner[i] >= 0) continue;
+      const j = b.findIndex((_, k) => !taken.has(k) && colour[a.length + k] === colour[i] && (!wanted || prefer(i, k)));
+      if (j < 0) continue;
+      partner[i] = j;
+      taken.add(j);
+    }
+  return partner;
+}
+
+/** Number of tiles of `a` that have a partner in `b`, counting tiles that the symmetry of the molecule exchanges as equal. */
+export function commonTiles(c: Chem, a: readonly Tile[], b: readonly Tile[]): number {
+  const beadColour = tileColours(c, [...a, ...b]);
   const left = new Map<number, number>();
   for (const k of beadColour.slice(a.length)) left.set(k, (left.get(k) ?? 0) + 1);
   let common = 0;

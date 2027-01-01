@@ -65,7 +65,7 @@ describe("analyze", () => {
       expect(votes.length).toBeGreaterThan(0);
       for (const vote of votes) {
         expect(real.has(vote.type)).toBe(true);
-        expect(vote.part).toBeCloseTo((vote.bySimilar + vote.byNetwork!) / 2, 9);
+        expect(vote.part).toBeCloseTo((vote.byNetwork! + vote.byTrees!) / 2, 9);
         const seen = vote.evidence.map((e) => `${e.key} ${e.atoms.join(",")}`);
         expect(new Set(seen).size).toBe(seen.length);
         for (const e of vote.evidence) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ComparisonRow } from "../lib/provenance";
-import { leaders } from "./Models";
+import { unlikeWords, leaders } from "./Models";
 
 const row = (model: string, random: number, similar: number, other: number | null): ComparisonRow => ({ model, ships: false, random, similar, other });
 
@@ -18,5 +18,13 @@ describe("leaders", () => {
 
   it("names none where the test was not asked", () => {
     expect(leaders([row("forest", 87.8, 80.5, null)], "other")).toEqual([]);
+  });
+});
+
+describe("unlikeWords", () => {
+  it("gives share and number of the beads without an equal one for each test, and leaves out a test that was not run", () => {
+    const words = unlikeWords({ random: { beads: 651, right: 71.6 }, similar: { beads: 1377, right: 71.2 }, other: { beads: 461, right: 68.3 } });
+    expect(words).toContain("71.6 % of 651 in random folds, 71.2 % of 1,377 with similar molecules left out, 68.3 % of 461 on the other data set.");
+    expect(unlikeWords({ random: { beads: 1, right: 0 }, similar: { beads: 1, right: 100 }, other: null })).not.toContain("other data set");
   });
 });

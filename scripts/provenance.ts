@@ -24,9 +24,11 @@ export function current(): Provenance {
   return gather({
     library: read<Shipped["library"]>("src/data/library.json"),
     typenet: read<Shipped["typenet"]>("src/data/typenet.json"),
+    typetrees: read<Shipped["typetrees"]>("src/data/typetrees.json"),
     weights: read<Shipped["weights"]>("src/data/weights.json"),
     logp: read<Shipped["logp"]>("src/data/logp.json"),
     benchmark: { random: summary("random"), similar: summary("similar"), external: summary("external") },
+    similarRows: read<{ rows: Shipped["similarRows"] }>("validation/benchmark-similar.json").rows,
     comparison: read<Shipped["comparison"]>("validation/model-comparison.json"),
     automartini: read<Shipped["automartini"]>("validation/automartini.json"),
     sasa: read<{ summary: Shipped["sasa"] }>("validation/sasa.json").summary,
@@ -35,7 +37,7 @@ export function current(): Provenance {
     timing: read<Shipped["timing"]>("validation/timing.json"),
     bonded: read<{ molecules: Shipped["bonded"] }>("validation/bonded.json").molecules,
     backward: read<Shipped["backward"]>("validation/backward.json"),
-    kB: { library: kB("src/data/library.json"), typenet: kB("src/data/typenet.json"), weights: kB("src/data/weights.json"), logp: kB("src/data/logp.json") },
+    kB: { library: kB("src/data/library.json"), typenet: kB("src/data/typenet.json"), typetrees: kB("src/data/typetrees.json"), weights: kB("src/data/weights.json"), logp: kB("src/data/logp.json") },
   });
 }
 

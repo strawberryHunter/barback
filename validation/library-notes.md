@@ -69,9 +69,13 @@ lip DLDM: names of the mapping that the atomistic itp does not have: H13
 lip DLDMH: 1 atomistic itps; beads N1 CX GL1 GL2 C1A D2A D3A C4A C1B D2B D3B C4B, in the itp NP CX GL1 GL2 C1A D2A D3A C4A C1B D2B D3B C4B: left out
 lip DLDAP: names of the mapping that the atomistic itp does not have: H12S H13S H12Y H13Y
 lip DLDAPH: names of the mapping that the atomistic itp does not have: H12S H13S H12Y H13Y
+ste 3WF: bead 7 TN2 (C C): polar type without N, O, P or S
+ste: heavy atoms that the mappings leave out, given to the bead with most of their neighbours (w0): 61
 sm: 90 molecules, 781 heavy atoms, 350 beads
 met: 178 molecules, 3565 heavy atoms, 1450 beads
 sol: 52 molecules, 327 heavy atoms, 88 beads
 lip: 25 molecules, 568 heavy atoms, 157 beads
+ste: 18 molecules, 409 heavy atoms, 146 beads
+aa: 24 molecules, 419 heavy atoms, 111 beads
 wrote /dev/null (0 kB)
 ```

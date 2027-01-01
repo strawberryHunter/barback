@@ -8,12 +8,14 @@ describe("screenOf", () => {
     expect(screenOf("back", true)).toBe("back");
     expect(screenOf("guide", false)).toBe("guide");
     expect(screenOf("models", false)).toBe("models");
+    expect(screenOf("method", true)).toBe("method");
   });
 });
 
 describe("comesFrom", () => {
   it("brings a later screen in from the right and an earlier one from the left", () => {
     expect(comesFrom("landing", "models")).toBe("right");
+    expect(comesFrom("models", "method")).toBe("right");
     expect(comesFrom("models", "back")).toBe("left");
     expect(comesFrom("landing", "work")).toBe("right");
     expect(comesFrom("work", "landing")).toBe("left");

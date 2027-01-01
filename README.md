@@ -18,10 +18,9 @@ and PubChem sends the 3D structure, or paste the text of a structure file anywhe
 - **work out the mapping**: all the ways the heavy atoms can be cut into groups of at most four, scored by a
   model fitted on the published Martini 3 mappings, with the probability of every bead, and the next most
   likely ways to cut it beside it;
-- **choose the bead types** from two answers: which published beads this one looks like, and a small
-  graph network trained on the same library — averaged, or the network alone where no published bead is
-  close. Every bead keeps its runners-up and the published beads behind
-  each vote, so you can see why and pick another type;
+- **choose the bead types** from two answers, averaged: a small graph network and a hundred decision trees,
+  both trained on the published beads. Every bead keeps its runners-up, and the published beads that look
+  like it are drawn beside them, so you can judge and pick another type;
 - **recognise a published molecule** and then use the published model instead of guessing;
 - **write the files**: a GROMACS index of the mapping, a `.map` for martinize2, a `.itp` with bonds,
   constraints, improper dihedrals, virtual sites and exclusions, and a coarse-grained `.gro`;
@@ -111,24 +110,33 @@ has it, and their numbers add up to those of the whole system; in the three exam
 
 ## How good is it
 
-Measured by leaving molecules out of the library of 345 published models and mapping them again:
+Measured by leaving molecules out of the library of 387 published models and asking for them again. How each
+number is measured, with a worked example, is on the page "How it was tested"
+([live](https://strawberryhunter.github.io/barback/?view=method)).
 
-| | mapping identical | published beads found | bonds right | type identical | within one level | atoms and type both right |
-|---|---|---|---|---|---|---|
-| random folds (342 molecules, 1904 beads) | 69.3 % | 85.8 % | 94.2 % | 88.3 % | 95.3 % | 78.4 % |
-| the most similar molecules left out | 45.6 % | 64.1 % | 86.5 % | 77.5 % | 89.9 % | 50.4 % |
-| 172 molecules from a library it has never seen (547 beads) | 59.3 % | 61.2 % | 82.1 % | 70.4 % | 93.9 % | 43.5 % |
+| | mapping identical | published beads found | bonds right | type identical | type identical, no equal bead learned | within one level | atoms and type both right |
+|---|---|---|---|---|---|---|---|
+| random folds | 68.7 % | 85.5 % | 94.2 % | 90.5 % | 77.6 % | 96 % | 78.7 % |
+| the most similar molecules left out | 43.3 % | 62.6 % | 85.8 % | 81.9 % | 75.8 % | 91.6 % | 52.1 % |
+| 172 molecules from a library it has never seen (547 beads) | 59.3 % | 61.2 % | 82.1 % | 71.8 % | 69.9 % | 94.7 % | 43.1 % |
 
-The type is the mean of two answers when a published bead is at least 0.95 like the bead, and the answer of
-the network alone when none is. On the random folds the votes alone are right 87.4 % of the time and the
-network alone 87.8 %; together 88.3 %. They agree on 91 % of beads, and where they agree the type is right
-93.4 % of the time against 36.8 % where they do not — so the page marks the beads the two agree on. Up to
-0.2.0 the two were always averaged, which gave 75.7 % and 68.0 % in the second and third row. The 0.95 was
-read off these same three tests, so the gain is a little optimistic. Other kinds of model on the same beads
-and folds — random forest, extra trees, logistic regression, support vectors, a perceptron, nearest beads —
-are in [`validation/model-comparison.json`](validation/model-comparison.json) and on the page "Models and
-data": a random forest leads when similar molecules are left out (80.5 %), what the page does leads on the
-library it has never seen (70.4 %), and no kind of model leads everywhere.
+Types are asked for 2,154 beads of 383 molecules in the first two rows, mappings for 342 of these molecules: the 18
+steroids and 24 amino acids added in 0.9.0 teach bead types only, because a mapping model trained on them too
+found fewer of the other published mappings. Left out of the mapping model as they are, a new steroid or peptide
+should not be expected to get the published mapping.
+
+The type is the mean of two answers, a graph network and a hundred randomized decision trees. Alone they are
+right 89.5 % and 90 % of the time in the first row, 76.6 % and 80.4 % in the second, 71.5 % and 68 % in the third.
+On the random folds they agree on 93.1 % of beads; there the type is right 93.9 % of the time, against
+45.3 % where they do not, so the page marks the beads the two agree on. Many beads occur in several molecules
+with the same surroundings and are easy; the fifth column counts only those without an equal among the beads
+learned from.
+
+Against 0.8.4, on the same 342 molecules, types went from 88.3 % to 89.9 % in the first row and from 77.5 % to
+81.8 % in the second (molecules with the same skeleton are now always left out together, which makes that test
+stricter). On the library never seen they went from 70.4 % to 71.8 %, which is within chance for 547 beads.
+The seven other kinds of model on the same beads and folds all do worse in each of the three tests; they are in
+[`validation/model-comparison.json`](validation/model-comparison.json) and on the page "Models & validation".
 
 Against the tool that exists, on molecules neither has an advantage on:
 [Auto-MartiniM3](https://github.com/Martini-Force-Field-Initiative/Automartini_M3) was run as a program on
@@ -139,9 +147,9 @@ as nothing found, 33.7 % and 15.4 % against 60.2 % and 45.0 %.
 
 On Barback's own library the same tool was run on the molecules of at most 25 heavy atoms and gave a
 model for 171 of 284. On those 171 it has the published mapping for 26.3 % of molecules and the published
-atoms and type for 17.4 % of beads; Barback, with each molecule left out of what it learned from, 62.0 % and
-61.9 % (56.1 % and 47.4 % when the similar molecules are left out too). Over all 284, with no model counted
-as nothing found, 15.8 % and 9.2 % against 66.5 % and 70.0 %. What is counted is agreement with the published
+atoms and type for 16.1 % of beads; Barback, with each molecule left out of what it learned from, 63.2 % and
+64 % (53.2 % and 48.4 % when the similar molecules are left out too). Over all 284, with no model counted
+as nothing found, 15.8 % and 8.5 % against 66.2 % and 70.9 %. What is counted is agreement with the published
 models: Barback learned from published models and Auto-MartiniM3 works from rules, so this shows how well
 each reproduces them, not how well a model simulates. The first screen of the page shows the comparison on
 the library Barback never saw; the page "Models and validation" shows both, the kinds of model that were
@@ -167,7 +175,8 @@ for each residue and cg2all is for proteins; what each does is in the table on t
 The written files were checked against the sources they came from: 88 of 90 index files hold exactly the
 groups of atoms the published ones do, 89 of 89 comparable topologies make exactly the virtual sites the
 published ones do, and 130 topologies pass `gmx grompp` with no warning. The surfaces agree with `gmx sasa`
-to 0.12 % (atoms) and 0.08 % (beads) over 154 structures. Numbers and how they were measured: [`validation/`](validation).
+to 0.24 % (atoms) and 0.17 % (beads) in the median over 154 structures with the 960 points per sphere the page
+uses, and to 0.12 % and 0.08 % with 4,800. Numbers and how they were measured: [`validation/`](validation).
 
 Bond lengths and angles were checked in a run, on one molecule so far: ibuprofen for 4 ns with all its atoms
 (OpenFF Sage 2.1.0, TIP3P, 300 K, 1 bar), and twice for 20 ns as beads in the folder Barback writes. With
@@ -278,18 +287,19 @@ and checks the atoms and writes the folder only when it is given one (`out`).
 
 ```sh
 npm install
-npm test          # 650 tests; six of them call Python (pypdf to read a PDF back, PyTorch and
-                  # scikit-learn for the kept models) and are skipped by name where it lacks
-                  # them: BARBACK_PYTHON=/path/to/python npm test
+npm test          # 677 tests; nine of them call Python (pypdf to read a PDF back, PyTorch and
+                  # scikit-learn for the models, RDKit for the library) and are skipped by name
+                  # where it lacks them: BARBACK_PYTHON=/path/to/python npm test
 npm run build     # the page, into dist/
 npm run build:node
 ```
 
 The library of published models is built from the sources below with
-`python scripts/build_library.py --sm <M3-Small-Molecules> --met <M3-Metabolome> --ff <martini-forcefields> --lip <M3_Ionizable_Lipids> --out src/data/library.json`,
+`python scripts/build_library.py --sm <M3-Small-Molecules> --met <M3-Metabolome> --ff <martini-forcefields> --lip <M3_Ionizable_Lipids> --ste <M3-Steroid-Hormones> --aa <vermouth-martinize> --out src/data/library.json`,
 the mapping weights with `npx vite-node scripts/train_mapping.ts`, the free-energy fit with
 `npx vite-node scripts/fit_logp.ts`, and the network with `npx vite-node scripts/export_beads.ts` followed by
-`python scripts/train_types.py` (PyTorch; the weights ship as int8 and the browser runs them on its own).
+`python scripts/train_types.py` (PyTorch; the weights ship as int8 and the browser runs them on its own) and
+`python scripts/train_trees.py` (scikit-learn; two bytes a node).
 `npx vite-node scripts/benchmark.ts` writes the tables above, `npx vite-node scripts/check_guide.ts`
 checks every sentence of the bead-type guide against the official interaction table, and
 `npx vite-node scripts/check_sites.ts -- --sm <M3-Small-Molecules>` compares the virtual sites with the
@@ -318,7 +328,7 @@ Every molecule's generated run folder was executed directly in GROMACS (`2024.5-
 | Molecule | Beads | Charge | Water | Box (nm) | EM Fmax (kJ/mol/nm) | 20 ps MD | LINCS warnings |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | ATP | 13 | -4 | 981 | 5.00 | 61.4 | ok | 0 |
-| Cholesterol | 9 | 0 | 714 | 4.50 | 94.6 | ok | 0 |
+| Cholesterol | 9 | 0 | 714 | 4.50 | 72.9 | ok | 0 |
 | Caffeine | 7 | 0 | 504 | 4.00 | 56.2 | ok | 0 |
 | Ibuprofen | 6 | 0 | 501 | 4.00 | 76.3 | ok | 0 |
 | Aspirin | 5 | 0 | 504 | 4.00 | 71.4 | ok | 0 |

@@ -1,5 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { FOLDS, folds } from "./cv";
+import { library } from "../src/lib/library";
+import { clusters, entriesOf, FOLDS, folds, sameSkeleton } from "./cv";
+
+describe("clusters", () => {
+  it("keep one molecule in two charge states together, and two stereoisomers", () => {
+    const entries = entriesOf(library());
+    const at = (id: string) => entries.findIndex((e) => e.s.id.split(":").pop() === id);
+    for (const [a, b] of [["ATP", "ATPH"], ["G6P", "M6P"]]) {
+      expect(at(a)).toBeGreaterThanOrEqual(0);
+      expect(sameSkeleton(entries[at(a)], entries[at(b)])).toBe(true);
+    }
+    expect(sameSkeleton(entries[at("ATP")], entries[at("G6P")])).toBe(false);
+    const group = clusters(entries);
+    entries.forEach((e, i) => entries.slice(0, i).forEach((f, j) => e.s.chem.atoms.length === f.s.chem.atoms.length && sameSkeleton(e, f) && expect(group[i], `${e.s.id} and ${f.s.id}`).toBe(group[j])));
+  });
+});
 
 describe("folds", () => {
   it("puts a hundred molecules of their own into ten folds of ten", () => {

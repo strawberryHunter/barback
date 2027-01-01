@@ -21,7 +21,7 @@ function Candidates({ votes, chosen, dark, onPick }: { votes: MoleculeResult["de
     <div className="space-y-1">
       {top.map((vote) => {
         const colour = familyColour(vote.type);
-        const agree = vote.byNetwork !== null && vote.bySimilar >= 0.3 && vote.byNetwork >= 0.3;
+        const agree = vote.byNetwork !== null && vote.byTrees !== null && vote.byTrees >= 0.3 && vote.byNetwork >= 0.3;
         return (
           <button
             key={vote.type}
@@ -29,11 +29,9 @@ function Candidates({ votes, chosen, dark, onPick }: { votes: MoleculeResult["de
             disabled={!onPick}
             onClick={() => onPick?.(vote.type)}
             title={
-              vote.byNetwork === null
+              vote.byNetwork === null || vote.byTrees === null
                 ? `${percent(vote.bySimilar)} from the published beads that look like it`
-                : vote.votesCount
-                  ? `${percent(vote.bySimilar)} from the published beads that look like it, ${percent(vote.byNetwork)} from the network`
-                  : `${percent(vote.byNetwork)} from the network, which answers alone here: no published bead is enough like this one to count (they would have said ${percent(vote.bySimilar)})`
+                : `${percent(vote.byNetwork)} from the network, ${percent(vote.byTrees)} from the trees; the bar is their mean. Published beads that look like this one: ${percent(vote.bySimilar)}`
             }
             className={cx("relative flex w-full items-center gap-2 overflow-hidden rounded-md px-2 py-1 text-left", FOCUS, onPick && "hover:bg-raised")}
           >
@@ -42,7 +40,7 @@ function Candidates({ votes, chosen, dark, onPick }: { votes: MoleculeResult["de
               {vote.type}
             </span>
             <span className="relative flex-1 truncate text-[16px] text-muted">{explainType(vote.type).level.words}</span>
-            {agree && <Check className="relative size-3 shrink-0 text-accent" aria-label="the published beads and the network both say this" />}
+            {agree && <Check className="relative size-3 shrink-0 text-accent" aria-label="the network and the trees both say this" />}
             <span className="nums relative w-9 shrink-0 text-right text-[16px] text-muted">{percent(vote.part)}</span>
             {vote.type === chosen && <Circle className="relative size-2.5 shrink-0 fill-current text-accent" aria-label="in use" />}
           </button>

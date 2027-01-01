@@ -7,7 +7,7 @@ scripts/benchmark.ts ("same type for the published atoms"), answered by other fa
   python scripts/compare_models.py beads.json --out validation/model-comparison.json [--curve] [--only rf,logreg] [--save folder]
 
 Needs numpy and scikit-learn. Every model gets one fixed setting, written below; none was tuned on the folds. The
-answers of the code that ships (the votes, the graph neural network and the two together) are measured by
+answers of the code that ships (the graph neural network, the trees and the two together) are measured by
 scripts/benchmark.ts on the same beads and folds; src/lib/provenance.ts puts the two tables side by side. A bead whose atoms and surroundings occur n times in the training molecules counts
 1/sqrt(n) there, as in scripts/train_types.py. With --curve, the models are also trained on a part of the training
 molecules of every fold, to see whether more published models would still help. When beads.json holds the beads

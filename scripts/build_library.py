@@ -9,6 +9,9 @@ Sources (all Apache-2.0), given as local clones or files:
                                                           of the beads are assigned in chains.tsv
   lip  Martini-Force-Field-Initiative/M3_Ionizable_Lipids fragments (.ndx, pdb, CG itp) and whole lipids (.ndx with
                                                           atom names, CHARMM itp, CG itp)
+  ste  Martini-Force-Field-Initiative/M3-Steroid-Hormones .ndx, averaged pdb, CG itp; the SMILES are in steroids.tsv
+  aa   marrink-lab/vermouth-martinize                     the amino acids of martinize2 (.map, .ff), each written as
+                                                          the middle residue of a tripeptide with charged glycine ends
 
 A molecule is written as
   atoms  [element, number of hydrogens]                    heavy atoms only
@@ -27,7 +30,7 @@ are printed and change nothing: the distances between the weighted centres of th
 included) against the lengths of the "cog" model (or of "opt" where there is no "cog" one; published lengths
 can be adjusted on purpose), and bead types that cannot describe the atoms they are given (type_conflict).
 
-  python scripts/build_library.py --sm M3-Small-Molecules --met M3-Metabolome --ff martini-forcefields --lip M3_Ionizable_Lipids --out src/data/library.json
+  python scripts/build_library.py --sm M3-Small-Molecules --met M3-Metabolome --ff martini-forcefields --lip M3_Ionizable_Lipids --ste M3-Steroid-Hormones --aa vermouth-martinize --out src/data/library.json
 """
 import argparse
 import csv
@@ -524,6 +527,138 @@ def ionizable_lipids(root, report):
     return out
 
 
+def give_unlisted(atoms, bonds, groups):
+    """
+    Gives every heavy atom that no bead lists to the bead that holds most of its neighbours, the smallest of equals, and
+    returns for each bead the atoms it got that way: the published mapping leaves them out of the position (w0).
+    `groups` (sets of atoms) is changed.
+    """
+    nbr = [[] for _ in atoms]
+    for i, j in bonds:
+        nbr[i].append(j)
+        nbr[j].append(i)
+    got = [set() for _ in groups]
+    left = [a for a in range(len(atoms)) if not any(a in g for g in groups)]
+    while left:
+        # the atom with most neighbours in one bead goes first, so that a carbonyl carbon joins its own oxygen
+        near, _, _, a, k = max((sum(b in g for b in nbr[a]), -len(g), -a, a, k) for a in left for k, g in enumerate(groups))
+        if not near:
+            raise ValueError(f"atom {a} is bonded to no bead")
+        groups[k].add(a)
+        got[k].add(a)
+        left.remove(a)
+    return got
+
+
+def steroid_hormones(root, report):
+    from rdkit import Chem
+
+    root, out = Path(root), []
+    topology = "martini_v3.0.0_steroid_hormones_v1.itp"
+    macro = dict(re.findall(r"^#define\s+(bt_\S+)\s+(\S+)", (root / topology).read_text(), re.M))
+    published, mol = {}, None
+    for sec, f in sections(root / topology):
+        if sec == "moleculetype":
+            mol = f[0]
+            published[mol] = []
+        elif sec == "atoms" and f[1] != "U":  # U: a particle of the frame, without interactions
+            published[mol].append((f[4], macro[f[1]]))
+    for line in Path(__file__).with_name("steroids.tsv").read_text(encoding="utf8").splitlines():
+        if line.startswith("#"):
+            continue
+        mol, name, smiles = line.split("\t")
+        folder = root / f"{name}-{mol}"
+        text = [x for x in (folder / "average.pdb").read_text().splitlines() if x.startswith(("ATOM", "HETATM"))]
+        elements, xyz = [x[76:78].strip().capitalize() for x in text], read_pdb(folder / "average.pdb")
+        new = {i: k for k, i in enumerate(i for i, el in enumerate(elements) if el != "H")}
+        atoms = [[elements[i], 0] for i in new]
+        near = [(new[i], new[j]) for i, j in bonds_by_distance(elements, xyz) if i in new and j in new]
+        # in an averaged structure two atoms can come as near as bonded ones: the SMILES says which bonds are too many
+        for cut in itertools.combinations(range(len(near)), len(near) - Chem.MolFromSmiles(smiles).GetNumBonds()):
+            bonds = sorted(sorted(b) for k, b in enumerate(near) if k not in cut)
+            if hydrogens_from_smiles(atoms, bonds, smiles) != "other molecule":
+                break
+        else:
+            raise ValueError(f"ste {mol}: the averaged structure and the SMILES are different molecules")
+        groups = read_ndx(folder / "mapping.ndx")
+        if [n for n, _ in groups] != [n for n, _ in published[mol]]:
+            raise ValueError(f"ste {mol}: beads {[n for n, _ in groups]} in the ndx, {[n for n, _ in published[mol]]} in the itp")
+        members = [{new[i] for i in g if i in new} for _, g in groups]
+        got = give_unlisted(atoms, bonds, members)
+        beads = [[t, sorted(m), *([{"w0": sorted(w)}] if w else [])] for (_, t), m, w in zip(published[mol], members, got)]
+        entry = {"id": mol, "name": name, "src": "ste", "smiles": smiles, "file": topology, "atoms": atoms, "bonds": bonds, "beads": beads}
+        note_conflicts(entry, report)
+        out.append(entry)
+    report.append(f"ste: heavy atoms that the mappings leave out, given to the bead with most of their neighbours (w0): {sum(len(b[2]['w0']) for m in out for b in m['beads'] if len(b) > 2)}")
+    return out
+
+
+# Amino acids with a mapping for the names of the Amber force fields: one letter, and hydrogens of the side chain where
+# the state is not the one of the SMILES. HID is left out: its file gives CG to another bead than those of HIE and HIP do.
+AMINO_ACIDS = {
+    "ALA": ("A", {}), "ARG": ("R", {"NE": 1, "NH1": 2, "NH2": 2}), "ASN": ("N", {}), "ASP": ("D", {"OD1": 0, "OD2": 0}), "ASH": ("D", {}), "CYS": ("C", {}),
+    "GLN": ("Q", {}), "GLU": ("E", {"OE1": 0, "OE2": 0}), "GLH": ("E", {}), "GLY": ("G", {}), "HIE": ("H", {"ND1": 0, "NE2": 1}), "HIP": ("H", {"ND1": 1, "NE2": 1}),
+    "ILE": ("I", {}), "LEU": ("L", {}), "LYS": ("K", {"NZ": 3}), "LYN": ("K", {}), "MET": ("M", {}), "PHE": ("F", {}), "PRO": ("P", {}), "SER": ("S", {}),
+    "THR": ("T", {}), "TRP": ("W", {}), "TYR": ("Y", {}), "VAL": ("V", {}),
+}
+STATE_WORDS = {"ASH": "Asp (neutral)", "GLH": "Glu (neutral)", "LYN": "Lys (neutral)", "HIE": "His", "HIP": "His (protonated)"}
+
+
+def amino_acids(root, report):
+    from rdkit import Chem
+
+    data, out = Path(root) / "vermouth/data", []
+    topology = "force_fields/martini3001/05-aminoacids.ff"
+    backbone = re.search(r"^prot_default_bb_type\s+(\S+)", (data / topology).read_text(), re.M)[1]
+    published, res = {}, None
+    for sec, f in sections(data / topology):
+        if sec == "moleculetype":
+            res = f[0]
+            published[res] = []
+        elif sec == "atoms":
+            published[res].append((f[4], f[1].replace("$prot_default_bb_type", backbone)))
+    for res, (letter, hydrogens) in AMINO_ACIDS.items():
+        peptide = Chem.MolFromSequence(f"G{letter}G")
+        where = [(a.GetPDBResidueInfo().GetResidueNumber(), a.GetPDBResidueInfo().GetName().strip()) for a in peptide.GetAtoms()]
+        at = {w: i for i, w in enumerate(where)}
+        atoms = [[a.GetSymbol(), a.GetTotalNumHs()] for a in peptide.GetAtoms()]
+        for w, h in {(1, "N"): 3, (3, "OXT"): 0, **{(2, n): h for n, h in hydrogens.items()}}.items():
+            atoms[at[w]][1] = h
+        members, w0 = {n: set() for n, _ in published[res]}, {n: set() for n, _ in published[res]}
+        for sec, f in sections(data / f"mappings/martini3001/{res.lower()}.amber.map"):
+            name = "CD1" if (res, f[1:2]) == ("ILE", ["CD"]) else f[1] if len(f) > 1 else ""
+            if sec != "atoms" or (2, name) not in at:  # hydrogens follow their heavy atom
+                continue
+            for bead in f[2:]:
+                members[bead.strip("!")].add(at[2, name])
+                if bead.startswith("!"):
+                    w0[bead.strip("!")].add(at[2, name])
+        missing = {i for (n, _), i in at.items() if n == 2} - set().union(*members.values())
+        if missing:
+            raise ValueError(f"aa {res}: atoms in no bead: {sorted(where[i][1] for i in missing)}")
+        # the ends carry the charges that martinize2 gives them (10-modifications.ff: N-ter and C-ter, Q5)
+        beads = [["Q5", [i for (n, _), i in at.items() if n == 1]]] + [[t, sorted(members[n]), *([{"w0": sorted(w0[n])}] if w0[n] else [])] for n, t in published[res]]
+        beads.append(["Q5", [i for (n, _), i in at.items() if n == 3]])
+        entry = {"id": f"G{res}G", "name": f"Gly-{STATE_WORDS.get(res, res.capitalize())}-Gly", "src": "aa", "smiles": peptide_smiles(peptide, atoms), "file": f"vermouth/data/{topology}", "atoms": atoms,
+                 "bonds": sorted(sorted((b.GetBeginAtomIdx(), b.GetEndAtomIdx())) for b in peptide.GetBonds()), "beads": beads}
+        note_conflicts(entry, report)
+        out.append(entry)
+    return out
+
+
+def peptide_smiles(peptide, atoms):
+    """The SMILES of the peptide in the charge state that the hydrogens of `atoms` say."""
+    from rdkit import Chem
+
+    m = Chem.RWMol(peptide)
+    for a, (_, h) in zip(m.GetAtoms(), atoms):
+        a.SetFormalCharge(a.GetFormalCharge() + h - a.GetTotalNumHs())
+        a.SetNumExplicitHs(h)
+        a.SetNoImplicit(True)
+    Chem.SanitizeMol(m)
+    return Chem.MolToSmiles(m)
+
+
 def commit(path):
     return subprocess.run(["git", "-C", str(path), "log", "-1", "--format=%H"], capture_output=True, text=True, check=True).stdout.strip()
 
@@ -535,12 +670,15 @@ def main():
     ap.add_argument("--met", required=True)
     ap.add_argument("--ff", required=True, help="clone of marrink-lab/martini-forcefields")
     ap.add_argument("--lip", required=True)
+    ap.add_argument("--ste", required=True)
+    ap.add_argument("--aa", required=True, help="clone of marrink-lab/vermouth-martinize")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     report = []
     solvents = "martini_forcefields/regular/v3.0.0/gmx_files/martini_v3.0.0_solvents_v1.itp"
     sm, met, sol = small_molecules(a.sm, report), metabolome(a.met, report), chains(Path(__file__).with_name("chains.tsv"), a.ff, solvents, report)
     lip = ionizable_lipids(a.lip, report)
+    ste, aa = steroid_hormones(a.ste, report), amino_acids(a.aa, report)
     data = {
         "sources": {
             "sm": {"title": "Martini 3 small-molecule database", "url": "https://github.com/Martini-Force-Field-Initiative/M3-Small-Molecules", "commit": commit(a.sm), "licence": "Apache-2.0",
@@ -551,12 +689,16 @@ def main():
                     "cite": "P. C. T. Souza et al., Nat. Methods 2021, 18, 382", "doi": "10.1038/s41592-021-01098-3"},
             "lip": {"title": "Martini 3 ionizable lipids", "url": "https://github.com/Martini-Force-Field-Initiative/M3_Ionizable_Lipids", "commit": commit(a.lip), "licence": "Apache-2.0",
                     "cite": "L. R. Kjølbye et al., J. Chem. Theory Comput. 2026, 22, 1069", "doi": "10.1021/acs.jctc.5c01207"},
+            "ste": {"title": "Martini 3 steroid hormones", "url": "https://github.com/Martini-Force-Field-Initiative/M3-Steroid-Hormones", "commit": commit(a.ste), "licence": "Apache-2.0",
+                    "cite": "T. Z. Madaloz et al., J. Chem. Inf. Model. 2026", "doi": "10.1021/acs.jcim.6c03293"},
+            "aa": {"title": "Martini 3 amino acids (martinize2)", "url": "https://github.com/marrink-lab/vermouth-martinize", "commit": commit(a.aa), "licence": "Apache-2.0",
+                   "cite": "P. C. T. Souza et al., Nat. Methods 2021, 18, 382", "doi": "10.1038/s41592-021-01098-3"},
         },
-        "molecules": sm + met + sol + lip,
+        "molecules": sm + met + sol + lip + ste + aa,
     }
     Path(a.out).write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False) + "\n", encoding="utf8")
     print("\n".join(report))
-    for key, mols in (("sm", sm), ("met", met), ("sol", sol), ("lip", lip)):
+    for key, mols in (("sm", sm), ("met", met), ("sol", sol), ("lip", lip), ("ste", ste), ("aa", aa)):
         print(f"{key}: {len(mols)} molecules, {sum(len(m['atoms']) for m in mols)} heavy atoms, {sum(len(m['beads']) for m in mols)} beads")
     print(f"wrote {a.out} ({Path(a.out).stat().st_size / 1024:.0f} kB)")
 

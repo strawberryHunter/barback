@@ -3,11 +3,11 @@
   {
    "name": "Library of published models",
    "decides": "Whether your molecule already has a published model, and which published beads look like yours.",
-   "kind": "look-up by graph, and votes of the most similar beads",
-   "trainedOn": "345 published models, 1932 beads",
+   "kind": "look-up by graph, and the most similar beads, shown beside the answer",
+   "trainedOn": "387 published models, 2189 beads",
    "file": "src/data/library.json",
-   "kB": 187,
-   "tested": "Votes alone name 87.4 % of beads as published in random folds, 72.8 % when similar molecules are left out, 66 % on the other data set.",
+   "kB": 213,
+   "tested": "Votes alone name 89.2 % of beads as published in random folds, 77.9 % when similar molecules are left out, 67.3 % on the other data set.",
    "script": "scripts/build_library.py"
   },
   {
@@ -17,18 +17,28 @@
    "trainedOn": "342 published models",
    "file": "src/data/weights.json",
    "kB": 4,
-   "tested": "The same mapping as published for 69.3 % of molecules in random folds, 45.6 % when similar molecules are left out, 59.3 % on the other data set.",
+   "tested": "The same mapping as published for 68.7 % of molecules in random folds, 43.3 % when similar molecules are left out, 59.3 % on the other data set.",
    "script": "scripts/train_mapping.ts"
   },
   {
    "name": "Type network",
-   "decides": "The Martini 3 type of each bead.",
-   "kind": "graph neural network, 3 networks of 4 layers of 48, 101 types",
-   "trainedOn": "1932 beads of 345 published models",
+   "decides": "The Martini 3 type of each bead, with the trees.",
+   "kind": "graph neural network, 3 networks of 4 layers of 48, 106 types",
+   "trainedOn": "2189 beads of 387 published models",
    "file": "src/data/typenet.json",
-   "kB": 397,
-   "tested": "Names 87.8 % of beads as published in random folds, 77.9 % when similar molecules are left out, 69.8 % on the other data set.",
+   "kB": 398,
+   "tested": "Names 89.5 % of beads as published in random folds, 76.6 % when similar molecules are left out, 71.5 % on the other data set.",
    "script": "scripts/train_types.py"
+  },
+  {
+   "name": "Type trees",
+   "decides": "The Martini 3 type of each bead, with the network: the page takes the mean of the two.",
+   "kind": "100 extremely randomized decision trees on 141 counts of atoms in and around the bead, 106 types",
+   "trainedOn": "2189 beads of 387 published models",
+   "file": "src/data/typetrees.json",
+   "kB": 195,
+   "tested": "Names 90 % of beads as published in random folds, 80.4 % when similar molecules are left out, 68 % on the other data set.",
+   "script": "scripts/train_trees.py"
   },
   {
    "name": "Partition estimate",
@@ -41,6 +51,66 @@
    "script": "scripts/fit_logp.ts"
   }
  ],
+ "asked": {
+  "random": {
+   "molecules": 383,
+   "beads": 2154,
+   "mappings": 342
+  },
+  "similar": {
+   "molecules": 383,
+   "beads": 2154,
+   "mappings": 342
+  },
+  "other": {
+   "molecules": 172,
+   "beads": 547,
+   "mappings": 172
+  }
+ },
+ "example": {
+  "key": "sm:CUME",
+  "name": "cumene",
+  "sameMapping": true,
+  "beads": [
+   {
+    "atoms": [
+     0,
+     1,
+     2
+    ],
+    "published": "SC3",
+    "given": "SC2"
+   },
+   {
+    "atoms": [
+     3,
+     4,
+     5
+    ],
+    "published": "TC5",
+    "given": "TC5"
+   },
+   {
+    "atoms": [
+     3,
+     7,
+     8
+    ],
+    "published": "TC5",
+    "given": "TC5"
+   },
+   {
+    "atoms": [
+     5,
+     6,
+     7
+    ],
+    "published": "TC5",
+    "given": "TC5"
+   }
+  ]
+ },
  "data": [
   {
    "name": "Martini 3 small-molecule database",
@@ -54,7 +124,7 @@
     "beads": 350
    },
    "state": "in the models",
-   "use": "Read into the library of published models; the mapping weights and the type network learned from it."
+   "use": "Read into the library of published models; the mapping weights, the type network and the type trees learned from it."
   },
   {
    "name": "Martini 3 Metabolome",
@@ -68,7 +138,7 @@
     "beads": 1337
    },
    "state": "in the models",
-   "use": "Read into the library of published models; the mapping weights and the type network learned from it. The partition estimate is fitted on its simulated transfer free energies."
+   "use": "Read into the library of published models; the mapping weights, the type network and the type trees learned from it. The partition estimate is fitted on its simulated transfer free energies."
   },
   {
    "name": "Martini 3 solvents (martini_v3.0.0_solvents_v1.itp)",
@@ -82,7 +152,7 @@
     "beads": 88
    },
    "state": "in the models",
-   "use": "Read into the library of published models; the mapping weights and the type network learned from it."
+   "use": "Read into the library of published models; the mapping weights, the type network and the type trees learned from it."
   },
   {
    "name": "Martini 3 ionizable lipids",
@@ -96,7 +166,35 @@
     "beads": 157
    },
    "state": "in the models",
-   "use": "Read into the library of published models; the mapping weights and the type network learned from it."
+   "use": "Read into the library of published models; the mapping weights, the type network and the type trees learned from it."
+  },
+  {
+   "name": "Martini 3 steroid hormones",
+   "url": "https://github.com/Martini-Force-Field-Initiative/M3-Steroid-Hormones",
+   "licence": "Apache-2.0",
+   "commit": "a9e71f2",
+   "cite": "T. Z. Madaloz et al., J. Chem. Inf. Model. 2026",
+   "holds": "18 steroid hormones (146 beads)",
+   "count": {
+    "molecules": 18,
+    "beads": 146
+   },
+   "state": "in the models",
+   "use": "Read into the library of published models; the mapping weights, the type network and the type trees learned from it."
+  },
+  {
+   "name": "Martini 3 amino acids (martinize2)",
+   "url": "https://github.com/marrink-lab/vermouth-martinize",
+   "licence": "Apache-2.0",
+   "commit": "57d0b31",
+   "cite": "P. C. T. Souza et al., Nat. Methods 2021, 18, 382",
+   "holds": "24 amino acids, each between two glycines (111 beads)",
+   "count": {
+    "molecules": 24,
+    "beads": 111
+   },
+   "state": "in the models",
+   "use": "Read into the library of published models; the mapping weights, the type network and the type trees learned from it."
   },
   {
    "name": "M3-Bible",
@@ -106,15 +204,6 @@
    "holds": "333 molecules with bead types, 172 of them not in the library (547 beads)",
    "state": "test only",
    "use": "It has no licence, so nothing of it ships and nothing is trained on it. The 172 molecules are the test on chemistry that no model of Barback has seen."
-  },
-  {
-   "name": "M3-Steroid-Hormones",
-   "url": "https://github.com/Martini-Force-Field-Initiative/M3-Steroid-Hormones",
-   "licence": "Apache-2.0",
-   "commit": "a9e71f2",
-   "holds": "21 steroid hormones with mappings and bead types",
-   "state": "held, not used yet",
-   "use": "Its mappings share atoms between beads by weight and name bead types through macros. The reader for that form is not written yet."
   },
   {
    "name": "M3-Lipid-Parameters",
@@ -135,86 +224,107 @@
   }
  ],
  "comparison": {
-  "beads": 1904,
-  "molecules": 342,
-  "types": 101,
+  "beads": 2154,
+  "molecules": 383,
+  "types": 106,
   "otherBeads": 547,
   "rows": [
    {
+    "model": "network and trees together",
+    "ships": true,
+    "random": 90.5,
+    "similar": 81.9,
+    "other": 71.8
+   },
+   {
     "model": "random forest",
     "ships": false,
-    "random": 87.8,
-    "similar": 80.5,
-    "other": 61.2
+    "random": 89.4,
+    "similar": 81,
+    "other": 65.1
    },
    {
     "model": "extremely randomized trees",
     "ships": false,
-    "random": 87.9,
-    "similar": 79.9,
-    "other": 64.2
+    "random": 89.3,
+    "similar": 80.8,
+    "other": 65.4
    },
    {
-    "model": "graph neural network",
+    "model": "randomized trees on counts of atoms",
     "ships": true,
-    "random": 87.8,
+    "random": 90,
+    "similar": 80.4,
+    "other": 68
+   },
+   {
+    "model": "votes of similar published beads",
+    "ships": false,
+    "random": 89.2,
     "similar": 77.9,
-    "other": 69.8
-   },
-   {
-    "model": "votes and network together",
-    "ships": true,
-    "random": 88.3,
-    "similar": 77.5,
-    "other": 70.4
+    "other": 67.3
    },
    {
     "model": "linear support vectors",
     "ships": false,
-    "random": 86.9,
+    "random": 89,
+    "similar": 77.6,
+    "other": 61.8
+   },
+   {
+    "model": "graph neural network",
+    "ships": true,
+    "random": 89.5,
     "similar": 76.6,
-    "other": 58.3
+    "other": 71.5
    },
    {
     "model": "logistic regression",
     "ships": false,
-    "random": 85.8,
-    "similar": 76.2,
-    "other": 60.5
+    "random": 87.7,
+    "similar": 76.6,
+    "other": 62.5
    },
    {
     "model": "multilayer perceptron",
     "ships": false,
-    "random": 86,
-    "similar": 75.9,
-    "other": 56.1
+    "random": 87.8,
+    "similar": 76.5,
+    "other": 60.7
    },
    {
     "model": "nearest published bead",
     "ships": false,
-    "random": 86.1,
-    "similar": 74.8,
-    "other": 57.8
+    "random": 87.4,
+    "similar": 76.1,
+    "other": 62.2
    },
    {
     "model": "5 nearest beads",
     "ships": false,
-    "random": 84.2,
-    "similar": 72.8,
-    "other": 54.3
-   },
-   {
-    "model": "votes of similar published beads",
-    "ships": true,
-    "random": 87.4,
-    "similar": 72.8,
-    "other": 66
+    "random": 85.7,
+    "similar": 73.2,
+    "other": 59.6
    }
-  ]
+  ],
+  "unlike": {
+   "random": {
+    "beads": 722,
+    "right": 77.6
+   },
+   "similar": {
+    "beads": 1502,
+    "right": 75.8
+   },
+   "other": {
+    "beads": 448,
+    "right": 69.9
+   }
+  }
  },
  "mapping": {
-  "random": 69.3,
-  "similar": 45.6,
+  "random": 68.7,
+  "similar": 43.3,
   "other": 59.3
  },
  "against": {
@@ -226,14 +336,14 @@
     {
      "measure": "Molecules with the published mapping",
      "theirs": 26.3,
-     "random": 62,
-     "similar": 56.1
+     "random": 63.2,
+     "similar": 53.2
     },
     {
      "measure": "Beads with the published atoms and type",
-     "theirs": 17.4,
-     "random": 61.9,
-     "similar": 47.4
+     "theirs": 16.1,
+     "random": 64,
+     "similar": 48.4
     }
    ]
   },
@@ -243,14 +353,14 @@
     {
      "measure": "Molecules with the published mapping",
      "theirs": 15.8,
-     "random": 66.5,
-     "similar": 51.8
+     "random": 66.2,
+     "similar": 48.9
     },
     {
      "measure": "Beads with the published atoms and type",
-     "theirs": 9.2,
-     "random": 70,
-     "similar": 49.5
+     "theirs": 8.5,
+     "random": 70.9,
+     "similar": 50.4
     }
    ]
   },

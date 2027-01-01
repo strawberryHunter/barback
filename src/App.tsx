@@ -5,6 +5,7 @@ import { Beads } from "./components/Beads";
 import { Checks } from "./components/Checks";
 import { FileViewer } from "./components/Files";
 import { Guide } from "./components/Guide";
+import { Method, ValidationPages } from "./components/Method";
 import { Models } from "./components/Models";
 import { Bonded } from "./components/Bonded";
 import { Landing } from "./components/Landing";
@@ -286,13 +287,13 @@ export default function App() {
     [openText],
   );
 
-  // URL deep-linking: ?example=ATP, ?q=ibuprofen, or ?view=back|guide|models
+  // URL deep-linking: ?example=ATP, ?q=ibuprofen, or ?view=back|guide|models|method
   useEffect(() => {
     if (deepLinked.current) return;
     deepLinked.current = true;
     const params = new URLSearchParams(window.location.search);
     const v = params.get("view");
-    if (v === "back" || v === "guide" || v === "models") {
+    if (v === "back" || v === "guide" || v === "models" || v === "method") {
       setView(v);
       return;
     }
@@ -454,7 +455,7 @@ export default function App() {
     { view: "molecule", label: "Atoms \u2192 Martini 3", short: "AA\u2192CG", onClick: () => setView("molecule"), active: view === "molecule" },
     { view: "back", label: "Beads \u2192 Atoms", short: "CG\u2192AA", onClick: () => setView("back"), active: view === "back" },
     { view: "guide", label: "Bead Types", short: "Types", onClick: () => setView("guide"), active: view === "guide" },
-    { view: "models", label: "Validation", short: "Checks", onClick: () => setView("models"), active: view === "models" },
+    { view: "models", label: "Validation", short: "Checks", onClick: () => setView("models"), active: view === "models" || view === "method" },
   ];
 
   return (
@@ -616,6 +617,7 @@ export default function App() {
           <main key="models" className={cx("mx-auto w-full min-w-0 max-w-[1240px] px-4 py-6 sm:px-5 sm:py-10", slide)}>
             <h1 className="font-display text-[32px] leading-[1.06] text-ink sm:text-[44px]">Models &amp; validation</h1>
             <p className="mb-5 mt-2 text-[17px] text-muted sm:mb-7 sm:text-[18px]">Benchmarks, training sets, model comparisons, and GROMACS checks.</p>
+            <ValidationPages view={view} onView={setView} />
             <div className="space-y-6 sm:space-y-8">
               <Benchmark />
               <BackBenchmark />
@@ -625,6 +627,13 @@ export default function App() {
             </div>
             <h2 className="mb-3 mt-7 font-display text-[24px] text-ink sm:mt-10 sm:text-[26px]">In full</h2>
             <Models />
+          </main>
+        ) : view === "method" ? (
+          <main key="method" className={cx("mx-auto w-full min-w-0 max-w-[1240px] px-4 py-6 sm:px-5 sm:py-10", slide)}>
+            <h1 className="font-display text-[32px] leading-[1.06] text-ink sm:text-[44px]">How it was tested</h1>
+            <p className="mb-5 mt-2 text-[17px] text-muted sm:mb-7 sm:text-[18px]">What was hidden from Barback, what it was asked, and what its answers were compared with.</p>
+            <ValidationPages view={view} onView={setView} />
+            <Method dark={dark} />
           </main>
         ) : view === "back" ? (
           <main key="back" className={cx("min-w-0", slide)}>

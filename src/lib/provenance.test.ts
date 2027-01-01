@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { backVersus, bondedOf, checksOf, gather, OTHER_DATA, versus, type BackRow, type Shipped } from "./provenance";
+import { backVersus, bondedOf, checksOf, exampleOf, gather, OTHER_DATA, publishedModels, versus, type BackRow, type Shipped } from "./provenance";
 
 /** A library of three molecules from two sources, with made-up test results. */
 function small(): Shipped {
@@ -7,20 +7,22 @@ function small(): Shipped {
   const row = (value: number) => ({ "same type, %": value });
   return {
     library: { sources: { sm: source("small"), met: source("metabolome") }, molecules: [
-        { src: "sm", beads: [["TN1", [0, 1]], ["TC5", [2, 3]]] },
+        { src: "sm", id: "CUME", name: "cumene", beads: [["TN1", [0, 1]], ["TC5", [2, 3]]] },
         // the second bead has no atoms of its own: a site placed from other beads, which is not counted
         { src: "sm", beads: [["C1", [0, 1, 2, 3]], ["TC5", [], { v: 1 }]] },
         { src: "met", beads: [["P2", [0, 1]], ["SP1", [2, 3, 4]], ["Q5", [5]]] },
       ],
     },
     typenet: { hidden: 48, layers: 4, networks: [0, 0, 0], types: ["C1", "P2"], trained: { beads: 6, molecules: 3 } },
+    typetrees: { trees: [0, 0], columns: [1, 2, 3], types: ["C1", "P2"], trained: { beads: 6, molecules: 3 } },
     weights: { molecules: 3, features: { ring: 1.5, hetero: -0.5 } },
     logp: { trained: 1, loo: { rmse: 3.68, r2: 0.899 } },
     benchmark: {
-      random: { "the same, by the votes alone, %": 87.4, "the same, by the network alone, %": 87.8, "same type for the published atoms, %": 88.3, "same mapping, % of molecules": 69.3 },
-      similar: { "the same, by the votes alone, %": 72.8, "the same, by the network alone, %": 77.9, "same type for the published atoms, %": 78.1, "same mapping, % of molecules": 45.6 },
-      external: { "the same, by the votes alone, %": 66, "the same, by the network alone, %": 69.8, "same type for the published atoms, %": 70.4, "same mapping, % of molecules": 59.3 },
+      random: { "the same, by the votes alone, %": 87.4, "the same, by the network alone, %": 87.8, "the same, by the trees alone, %": 86.5, "beads unlike every bead learned from": 651, molecules: 383, beads: 2154, "molecules asked for their mapping": 342, "same type for those, %": 71.6, "same type for the published atoms, %": 88.3, "same mapping, % of molecules": 69.3 },
+      similar: { "the same, by the votes alone, %": 72.8, "the same, by the network alone, %": 77.9, "the same, by the trees alone, %": 79.9, "beads unlike every bead learned from": 1377, molecules: 383, beads: 2154, "molecules asked for their mapping": 342, "same type for those, %": 71.2, "same type for the published atoms, %": 78.1, "same mapping, % of molecules": 45.6 },
+      external: { "the same, by the votes alone, %": 66, "the same, by the network alone, %": 69.8, "the same, by the trees alone, %": 60.5, "beads unlike every bead learned from": 461, molecules: 172, beads: 547, "molecules asked for their mapping": 172, "same type for those, %": 68.3, "same type for the published atoms, %": 70.4, "same mapping, % of molecules": 59.3 },
     },
+    similarRows: [{ id: "sm:CUME", sameMapping: true, types: [{ published: "TN1", given: "TN2" }, { published: "TC5", given: "TC5" }] }],
     comparison: {
       beads: 6,
       molecules: 3,
@@ -41,7 +43,7 @@ function small(): Shipped {
     ],
     measured: { experiment: { molecules: 27, rmse: 2.03 }, simulationsAgainstExperiment: { molecules: 27, rmse: 2.47 } },
     timing: { machine: "a laptop", rows: [{ molecule: "ibuprofen (15)", medianMs: 38.4 }] },
-    kB: { library: 187, typenet: 397, weights: 4, logp: 30 },
+    kB: { library: 187, typenet: 397, typetrees: 195, weights: 4, logp: 30 },
   };
 }
 
@@ -61,31 +63,36 @@ describe("gather", () => {
       ["small", "2 small molecules (3 beads)", "in the models", "0123456"],
       ["metabolome", "1 metabolites (3 beads)", "in the models", "0123456"],
     ]);
-    expect(data[0].use).toBe("Read into the library of published models; the mapping weights and the type network learned from it.");
+    expect(data[0].use).toBe("Read into the library of published models; the mapping weights, the type network and the type trees learned from it.");
     expect(data[1].use).toContain("The partition estimate is fitted on its simulated transfer free energies.");
     expect(data.slice(2)).toEqual(OTHER_DATA);
+    expect(publishedModels(data)).toBe(3);
   });
 
   it("says for every trained model what it was trained on and how it tests", () => {
     const models = gather(small()).models;
-    expect(models.map((m) => m.file)).toEqual(["src/data/library.json", "src/data/weights.json", "src/data/typenet.json", "src/data/logp.json"]);
+    expect(models.map((m) => m.file)).toEqual(["src/data/library.json", "src/data/weights.json", "src/data/typenet.json", "src/data/typetrees.json", "src/data/logp.json"]);
     expect(models[0].trainedOn).toBe("3 published models, 6 beads");
     expect(models[1].kind).toContain("2 weights");
     expect(models[1].tested).toContain("69.3 % of molecules in random folds, 45.6 % when similar molecules are left out, 59.3 % on the other data set");
     expect(models[2].kind).toBe("graph neural network, 3 networks of 4 layers of 48, 2 types");
     expect(models[2].tested).toContain("87.8 % of beads as published in random folds, 77.9 %");
-    expect(models[3].tested).toContain("3.7 kJ/mol");
+    expect(models[3].kind).toBe("2 extremely randomized decision trees on 3 counts of atoms in and around the bead, 2 types");
+    expect(models[3].tested).toContain("86.5 % of beads as published in random folds, 79.9 %");
+    expect(models[4].tested).toContain("3.7 kJ/mol");
   });
 
   it("orders the compared models by the test that leaves similar molecules out, and leaves the learning curve out", () => {
-    const { rows, otherBeads } = gather(small()).comparison;
+    const { rows, otherBeads, unlike } = gather(small()).comparison;
     expect(rows).toEqual([
       { model: "random forest", ships: false, random: 87.8, similar: 80.5, other: 61.3 },
-      { model: "votes and network together", ships: true, random: 88.3, similar: 78.1, other: 70.4 },
+      { model: "randomized trees on counts of atoms", ships: true, random: 86.5, similar: 79.9, other: 60.5 },
+      { model: "network and trees together", ships: true, random: 88.3, similar: 78.1, other: 70.4 },
       { model: "graph neural network", ships: true, random: 87.8, similar: 77.9, other: 69.8 },
-      { model: "votes of similar published beads", ships: true, random: 87.4, similar: 72.8, other: 66 },
+      { model: "votes of similar published beads", ships: false, random: 87.4, similar: 72.8, other: 66 },
     ]);
     expect(otherBeads).toBe(547);
+    expect(unlike).toEqual({ random: { beads: 651, right: 71.6 }, similar: { beads: 1377, right: 71.2 }, other: { beads: 461, right: 68.3 } });
   });
 
   it("gives no number for the other data set when it was not asked", () => {
@@ -93,8 +100,22 @@ describe("gather", () => {
     delete shipped.comparison.folds.external;
     delete shipped.comparison["external beads"];
     const { rows, otherBeads } = gather(shipped).comparison;
-    expect(rows.map((r) => r.other)).toEqual([null, null, null, null]);
+    expect(rows.map((r) => r.other)).toEqual([null, null, null, null, null]);
     expect(otherBeads).toBeNull();
+  });
+
+  it("says how much each test asked, and shows one molecule with both answers", () => {
+    const { asked, example } = gather(small());
+    expect(asked.similar).toEqual({ molecules: 383, beads: 2154, mappings: 342 });
+    expect(asked.other).toEqual({ molecules: 172, beads: 547, mappings: 172 });
+    expect(example).toEqual({ key: "sm:CUME", name: "cumene", sameMapping: true, beads: [{ atoms: [0, 1], published: "TN1", given: "TN2" }, { atoms: [2, 3], published: "TC5", given: "TC5" }] });
+  });
+
+  it("refuses an example that was tested on other beads, or not at all", () => {
+    const { library, similarRows } = small();
+    expect(() => exampleOf("sm:CUME", library, [{ ...similarRows[0], types: [{ published: "C1", given: "C1" }] }])).toThrow(/other beads than the library has/);
+    expect(() => exampleOf("sm:CUME", library, [])).toThrow(/not in the benchmark/);
+    expect(() => exampleOf("sm:NONE", library, similarRows)).toThrow(/not in the library/);
   });
 
   it("refuses a library whose molecule comes from a source it does not describe", () => {

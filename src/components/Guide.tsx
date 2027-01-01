@@ -5,7 +5,9 @@
  */
 import { ChevronDown } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import account from "../data/provenance.json";
 import { familyColour } from "../lib/colours";
+import { publishedModels, type Provenance } from "../lib/provenance";
 import type { Example } from "../lib/examples";
 import {
   barOn,
@@ -689,7 +691,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
       </section>
 
       <p className="text-[16px] text-muted">
-        Interaction depths read from martini_v3.0.0.itp; bead counts taken across the 345 published models bundled in Barback.
+        Interaction depths read from martini_v3.0.0.itp; bead counts taken across the {publishedModels((account as Provenance).data)} published models bundled in Barback.
       </p>
     </div>
   );

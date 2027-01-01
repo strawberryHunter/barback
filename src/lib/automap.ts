@@ -1,13 +1,15 @@
 /** One call from a molecule to its Martini 3 beads: published model when there is one, otherwise mapping and types by example. */
 import netFile from "../data/typenet.json";
+import treesFile from "../data/typetrees.json";
 import weightFile from "../data/weights.json";
 import { isomorphism } from "./graph";
 import { marginals } from "./lattice";
 import type { LibraryMolecule } from "./library";
-import { FEATURES, mappingProblem, rankMappings, sampleOf, scores, solve, TileCounts } from "./mapping";
+import { FEATURES, mappingProblem, rankMappings, sampleOf, teachesMapping, scores, solve, TileCounts } from "./mapping";
 import type { Chem } from "./perceive";
 import { atomLabels, tileId, type Tile } from "./tiles";
 import { beadGraph, netTypes, readTypeNet, type TypeNet, type TypeNetFile } from "./typenet";
+import { readTypeTrees, treeTypes, type TypeTrees, type TypeTreesFile } from "./typetrees";
 import { beadProfile, splitType, typedBeads, voteTypes, type TypedBead, type Vote } from "./typing";
 
 export interface BeadChoice {
@@ -54,19 +56,20 @@ export interface Engine {
   counts: TileCounts;
   weights: Float64Array;
   typed: TypedBead[];
-  /** the second opinion on bead types; without it the similar beads decide alone */
+  /** the two models that name bead types; without either of them the similar beads decide */
   net: TypeNet | null;
+  trees: TypeTrees | null;
 }
 
 export function createEngine(molecules: readonly LibraryMolecule[]): Engine {
   const counts = new TileCounts();
-  for (const m of molecules) counts.add(sampleOf(m));
+  for (const m of molecules) if (teachesMapping(m)) counts.add(sampleOf(m));
   const table = weightFile.features as Record<string, number>;
   const weights = Float64Array.from(FEATURES, (f) => {
     if (!(f in table)) throw new Error(`src/data/weights.json has no weight for "${f}": run scripts/train_mapping.ts -- --write`);
     return table[f];
   });
-  return { molecules, counts, weights, typed: typedBeads(molecules), net: readTypeNet(netFile as unknown as TypeNetFile) };
+  return { molecules, counts, weights, typed: typedBeads(molecules), net: readTypeNet(netFile as unknown as TypeNetFile), trees: readTypeTrees(treesFile as unknown as TypeTreesFile) };
 }
 
 /** Published models of this molecule: same atoms, bonds and hydrogens first, then the same skeleton with other hydrogens. */
@@ -84,8 +87,8 @@ export function findPublished(chem: Chem, molecules: readonly LibraryMolecule[])
     const loose = isomorphism(chem.atoms.map((a) => a.el), chem.nbr, molecule.chem.atoms.map((a) => a.el), molecule.chem.nbr);
     if (loose) out.push({ molecule, map: loose, sameHydrogens: false });
   }
-  // the small-molecule set is the reference; then the solvents, the metabolome and the ionizable lipids
-  const rank = { sm: 0, sol: 1, met: 2, lip: 3 };
+  // the small-molecule set is the reference; then the solvents, the metabolome, the ionizable lipids, the steroids and the amino acids
+  const rank = { sm: 0, sol: 1, met: 2, lip: 3, ste: 4, aa: 5 };
   return out.sort((a, b) => Number(b.sameHydrogens) - Number(a.sameHydrogens) || rank[a.molecule.src] - rank[b.molecule.src]);
 }
 
@@ -155,15 +158,9 @@ export interface AutoMapOptions {
 }
 
 /**
- * How like the bead its most similar published bead must be for the votes to count. Below it the network answers
- * alone: in the tests that leave molecules out (validation/benchmark-*.json) the network is right more often than
- * the votes for such beads, and the votes pull the mean the wrong way.
- */
-export const TRUST_VOTES = 0.95;
-
-/**
- * The types that fit a bead, the best first: the mean of two answers, the votes of the published beads that look like it
- * and the types the network gives it; the network alone when no published bead is at least TRUST_VOTES like it.
+ * The types that fit a bead, the best first: the mean of what the network and the trees say. The votes of the published
+ * beads that look like it are told beside them, as evidence to look at, and decide only for an engine without the two
+ * models: in the tests that leave molecules out (validation/benchmark-*.json) the mean is right more often without them.
  * Only Q and D beads carry a charge.
  */
 export function typeTile(chem: Chem, tile: Tile, charge: number, engine: Engine, skip?: (molecule: number) => boolean): Vote[] {
@@ -173,20 +170,19 @@ export function typeTile(chem: Chem, tile: Tile, charge: number, engine: Engine,
   const list = fits.length ? fits : votes;
   const total = list.reduce((t, v) => t + v.part, 0);
   const similar = list.map((v) => ({ ...v, part: v.part / total }));
-  if (!engine.net) return similar;
-  const { types } = engine.net;
-  const answer = new Map(Array.from(netTypes(engine.net, beadGraph(chem, tile, charge)), (p, i) => [types[i], p]));
-  const nearest = similar.reduce((best, v) => Math.max(best, v.beads[0]?.[1] ?? 0), 0);
-  const votesCount = nearest >= TRUST_VOTES;
-  const share = votesCount ? 0.5 : 0;
-  const both = similar.map((v) => {
-    const byNetwork = answer.get(v.type) ?? 0;
-    answer.delete(v.type);
-    return { ...v, part: share * v.part + (1 - share) * byNetwork, bySimilar: v.part, byNetwork, votesCount };
-  });
-  // a type that none of the beads left in the vote has, in the tests that leave molecules out
-  for (const [type, byNetwork] of answer) if (byNetwork > 0) both.push({ type, part: (1 - share) * byNetwork, bySimilar: 0, byNetwork, votesCount, beads: [] });
-  return both.sort((a, b) => b.part - a.part);
+  if (!engine.net || !engine.trees) return similar;
+  const graph = beadGraph(chem, tile, charge);
+  const said = new Map<string, { byNetwork: number; byTrees: number }>();
+  netTypes(engine.net, graph).forEach((p, i) => said.set(engine.net!.types[i], { byNetwork: p, byTrees: 0 }));
+  treeTypes(engine.trees, graph).forEach((p, i) => said.set(engine.trees!.types[i], { byNetwork: said.get(engine.trees!.types[i])?.byNetwork ?? 0, byTrees: p }));
+  const seen = new Map(similar.map((v) => [v.type, v]));
+  return [...new Set([...seen.keys(), ...said.keys()])]
+    .flatMap((type): Vote[] => {
+      const { byNetwork, byTrees } = said.get(type) ?? { byNetwork: 0, byTrees: 0 };
+      const like = seen.get(type);
+      return like || byNetwork + byTrees > 0 ? [{ type, part: (byNetwork + byTrees) / 2, bySimilar: like?.part ?? 0, byNetwork, byTrees, votesCount: false, beads: like?.beads ?? [] }] : [];
+    })
+    .sort((a, b) => b.part - a.part);
 }
 
 /**

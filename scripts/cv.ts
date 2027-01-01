@@ -1,7 +1,8 @@
 /** Pieces shared by train_mapping.ts and benchmark.ts: usable molecules, the fit of the weights, clusters and folds. */
+import { isomorphism } from "../src/lib/graph";
 import { marginals } from "../src/lib/lattice";
 import type { LibraryMolecule } from "../src/lib/library";
-import { FEATURES, mappingProblem, publishedTiles, sampleOf, scores, type Problem, type Sample, type TileCounts } from "../src/lib/mapping";
+import { FEATURES, mappingProblem, publishedTiles, sampleOf, scores, teachesMapping, type Problem, type Sample, type TileCounts } from "../src/lib/mapping";
 import { lbfgs } from "../src/lib/optimize";
 import { tileId, type Tile } from "../src/lib/tiles";
 
@@ -14,6 +15,8 @@ export interface Entry {
   official: Tile[];
   /** the published mapping gives every atom weight one with connected beads */
   trainable: boolean;
+  /** its data set teaches the mapping model (src/lib/mapping.ts) */
+  teaches: boolean;
 }
 
 export function entriesOf(molecules: readonly LibraryMolecule[]): Entry[] {
@@ -23,7 +26,7 @@ export function entriesOf(molecules: readonly LibraryMolecule[]): Entry[] {
     const load = new Array<number>(m.chem.atoms.length).fill(0);
     for (const t of official) for (const a of t.atoms) load[a] += t.shared.includes(a) ? 1 : 2;
     const ids = new Set(s.tiles.map(tileId));
-    return { s, official, trainable: load.every((x) => x === 2) && official.every((t) => ids.has(tileId(t))) };
+    return { s, official, trainable: load.every((x) => x === 2) && official.every((t) => ids.has(tileId(t))), teaches: teachesMapping(m) };
   });
 }
 
@@ -69,7 +72,16 @@ export function fit(data: Fit[], start?: ArrayLike<number>) {
   );
 }
 
-/** Single linkage clusters by the overlap of the fragments of up to four atoms. */
+/** The same atoms and bonds, whatever the hydrogens: one molecule in two charge states, or two stereoisomers. */
+export function sameSkeleton(a: Entry, b: Entry): boolean {
+  const [x, y] = [a.s.chem, b.s.chem];
+  if (x.atoms.length !== y.atoms.length || x.bonds.length !== y.bonds.length) return false;
+  const labels = (c: typeof x) => c.atoms.map((t, i) => `${t.el}${c.nbr[i].length}`);
+  const [p, q] = [labels(x), labels(y)];
+  return [...p].sort().join() === [...q].sort().join() && isomorphism(p, x.nbr, q, y.nbr) !== null;
+}
+
+/** Single linkage clusters by the overlap of the fragments of up to four atoms; molecules with one skeleton are always together. */
 export function clusters(entries: readonly Entry[]): number[] {
   const sets = entries.map((e) => new Set(e.s.tiles.flatMap((t, i) => (t.atoms.length <= 4 && !t.shared.length ? [e.s.keys[i].frag] : []))));
   const parent = entries.map((_, i) => i);
@@ -78,7 +90,7 @@ export function clusters(entries: readonly Entry[]): number[] {
     for (let j = 0; j < i; j++) {
       let both = 0;
       for (const k of sets[i]) if (sets[j].has(k)) both++;
-      if (both / (sets[i].size + sets[j].size - both) >= SIMILAR) parent[root(i)] = root(j);
+      if (both / (sets[i].size + sets[j].size - both) >= SIMILAR || sameSkeleton(entries[i], entries[j])) parent[root(i)] = root(j);
     }
   return entries.map((_, i) => root(i));
 }

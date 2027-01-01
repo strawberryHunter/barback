@@ -38,7 +38,7 @@ export interface TrainedModel {
 
 export interface ComparisonRow {
   model: string;
-  /** Whether this model is part of the page today. */
+  /** Whether this model has a say in the types the page gives today. */
   ships: boolean;
   /** Published beads given their published type, % of beads, when the atoms of the bead are given. */
   random: number;
@@ -131,10 +131,31 @@ export interface Off {
   spread: number;
 }
 
+/** The beads of each test that no bead learned from is just like (the same atoms in the same surroundings): how many, and how many of them get their published type, %. */
+export type Unlike = Record<"random" | "similar", { beads: number; right: number }> & { other: { beads: number; right: number } | null };
+
+/** How many published models and beads each test asks for, and how many of the models are asked for their mapping. */
+export type Asked = Record<"random" | "similar", AskedOf> & { other: AskedOf | null };
+export interface AskedOf {
+  molecules: number;
+  beads: number;
+  mappings: number;
+}
+
+/** One published model as the test with similar molecules left out saw it: for each bead its atoms, the published type and the type given. */
+export interface Example {
+  key: string;
+  name: string;
+  sameMapping: boolean;
+  beads: { atoms: number[]; published: string; given: string }[];
+}
+
 export interface Provenance {
   models: TrainedModel[];
   data: DataSet[];
-  comparison: { beads: number; molecules: number; types: number; otherBeads: number | null; rows: ComparisonRow[] };
+  comparison: { beads: number; molecules: number; types: number; otherBeads: number | null; rows: ComparisonRow[]; unlike: Unlike };
+  asked: Asked;
+  example: Example;
   /** Molecules that get the published mapping when left out, %, in the three tests. */
   mapping: { random: number; similar: number; other: number | null };
   against: Versus;
@@ -171,12 +192,15 @@ export interface BackRow {
 
 export interface Shipped {
   /** src/data/library.json; a bead is its type, its atoms and sometimes a note. A bead without atoms is a site placed from other beads. */
-  library: { sources: Record<string, Source>; molecules: { src: string; beads: [string, number[], unknown?][] }[] };
+  library: { sources: Record<string, Source>; molecules: { src: string; id?: string; name?: string; beads: [string, number[], unknown?][] }[] };
   typenet: { hidden: number; layers: number; networks: unknown[]; types: string[]; trained: { beads: number; molecules: number } };
+  typetrees: { trees: unknown[]; columns: number[]; types: string[]; trained: { beads: number; molecules: number } };
   weights: { molecules: number; features: Record<string, number> };
   logp: { trained: number; loo: { rmse: number; r2: number } };
   /** The summaries of validation/benchmark-{random,similar,external}.json. */
   benchmark: Record<"random" | "similar" | "external", Record<string, number>>;
+  /** The molecules of validation/benchmark-similar.json. */
+  similarRows: { id: string; sameMapping: boolean; types: { published: string; given: string }[] }[];
   /** validation/model-comparison.json. */
   comparison: { beads: number; molecules: number; types: number; folds: Record<string, Record<string, Record<string, number>>>; "external beads"?: { asked: number } };
   /** validation/automartini.json: per kind of fold, the two sets of molecules. */
@@ -194,11 +218,11 @@ export interface Shipped {
   /** validation/backward.json, where it exists: the other tool's atoms and Barback's own, a line per test molecule. */
   backward?: { tool: string; version: string; tries: number; forcefield: string; runs: { asked: number; came: number }; molecules: BackRow[]; barback: BackRow[] };
   /** The size of each shipped file in kB. */
-  kB: Record<"library" | "typenet" | "weights" | "logp", number>;
+  kB: Record<"library" | "typenet" | "typetrees" | "weights" | "logp", number>;
 }
 
 /** What each source of the library is called in a sentence. */
-const HOLDS: Record<string, string> = { sm: "small molecules", met: "metabolites", sol: "solvents", lip: "ionizable-lipid fragments" };
+const HOLDS: Record<string, string> = { sm: "small molecules", met: "metabolites", sol: "solvents", lip: "ionizable-lipid fragments", ste: "steroid hormones", aa: "amino acids, each between two glycines" };
 
 /** Data that is on the bench but in no model. Each line was checked at the source on 2026-12-28. */
 export const OTHER_DATA: DataSet[] = [
@@ -210,15 +234,6 @@ export const OTHER_DATA: DataSet[] = [
     holds: "333 molecules with bead types, 172 of them not in the library (547 beads)",
     state: "test only",
     use: "It has no licence, so nothing of it ships and nothing is trained on it. The 172 molecules are the test on chemistry that no model of Barback has seen.",
-  },
-  {
-    name: "M3-Steroid-Hormones",
-    url: "https://github.com/Martini-Force-Field-Initiative/M3-Steroid-Hormones",
-    licence: "Apache-2.0",
-    commit: "a9e71f2",
-    holds: "21 steroid hormones with mappings and bead types",
-    state: "held, not used yet",
-    use: "Its mappings share atoms between beads by weight and name bead types through macros. The reader for that form is not written yet.",
   },
   {
     name: "M3-Lipid-Parameters",
@@ -240,13 +255,14 @@ export const OTHER_DATA: DataSet[] = [
 ];
 
 /** The answer the page gives for the type of a bead, as the comparison of models calls it. */
-export const ANSWER = "votes and network together";
+export const ANSWER = "network and trees together";
 
-/** The three answers of the page and where the benchmark of the shipped code keeps each. */
-const SHIPPED: [string, string][] = [
-  ["votes of similar published beads", "the same, by the votes alone, %"],
-  ["graph neural network", "the same, by the network alone, %"],
-  [ANSWER, "same type for the published atoms, %"],
+/** The answers of the shipped code, where its benchmark keeps each, and whether it has a say in the type: the votes are only shown beside it. */
+const SHIPPED: [string, string, boolean][] = [
+  ["votes of similar published beads", "the same, by the votes alone, %", false],
+  ["graph neural network", "the same, by the network alone, %", true],
+  ["randomized trees on counts of atoms", "the same, by the trees alone, %", true],
+  [ANSWER, "same type for the published atoms, %", true],
 ];
 
 function percent(row: Record<string, number> | undefined, model: string, fold: string): number {
@@ -368,9 +384,25 @@ export function checksOf(sasa: Shipped["sasa"], backmap: Shipped["backmap"], mea
   };
 }
 
+/** How many published models the library holds. */
+export const publishedModels = (data: readonly Pick<DataSet, "count">[]): number => data.reduce((t, d) => t + (d.count?.molecules ?? 0), 0);
+
+/** The molecule that the page on the tests is explained with: small, known to everybody, and with one bead that Barback names differently. */
+export const EXAMPLE = "sm:CUME";
+
+/** A molecule of the library beside what the test with similar molecules left out answered for it. */
+export function exampleOf(key: string, library: Shipped["library"], rows: Shipped["similarRows"]): Example {
+  const molecule = library.molecules.find((m) => `${m.src}:${m.id}` === key);
+  const row = rows.find((r) => r.id === key);
+  if (!molecule || !row) throw new Error(`the example ${key} is not in the ${molecule ? "benchmark" : "library"}`);
+  const beads = molecule.beads.filter((b) => b[1].length > 0);
+  if (beads.map((b) => b[0]).join() !== row.types.map((t) => t.published).join()) throw new Error(`the benchmark of ${key} was run on other beads than the library has`);
+  return { key, name: molecule.name ?? key, sameMapping: row.sameMapping, beads: beads.map((b, k) => ({ atoms: b[1], published: row.types[k].published, given: row.types[k].given })) };
+}
+
 /** The whole account, from the parsed shipped files. Throws when a file lacks what the account needs. */
 export function gather(shipped: Shipped): Provenance {
-  const { library, typenet, weights, logp, benchmark, comparison, kB } = shipped;
+  const { library, typenet, typetrees, weights, logp, benchmark, comparison, kB } = shipped;
   const withAtoms = (molecules: Shipped["library"]["molecules"]) => molecules.reduce((t, m) => t + m.beads.filter((b) => b[1].length > 0).length, 0);
   const beads = withAtoms(library.molecules);
 
@@ -388,7 +420,7 @@ export function gather(shipped: Shipped): Provenance {
       holds: `${molecules.length} ${what} (${withAtoms(molecules)} beads)`,
       count: { molecules: molecules.length, beads: withAtoms(molecules) },
       state: "in the models",
-      use: `Read into the library of published models; the mapping weights and the type network learned from it.${key === "met" ? " The partition estimate is fitted on its simulated transfer free energies." : ""}`,
+      use: `Read into the library of published models; the mapping weights, the type network and the type trees learned from it.${key === "met" ? " The partition estimate is fitted on its simulated transfer free energies." : ""}`,
     };
   });
   const known = new Set(Object.keys(library.sources));
@@ -399,7 +431,7 @@ export function gather(shipped: Shipped): Provenance {
     {
       name: "Library of published models",
       decides: "Whether your molecule already has a published model, and which published beads look like yours.",
-      kind: "look-up by graph, and votes of the most similar beads",
+      kind: "look-up by graph, and the most similar beads, shown beside the answer",
       trainedOn: `${library.molecules.length} published models, ${beads} beads`,
       file: "src/data/library.json",
       kB: kB.library,
@@ -418,13 +450,23 @@ export function gather(shipped: Shipped): Provenance {
     },
     {
       name: "Type network",
-      decides: "The Martini 3 type of each bead.",
+      decides: "The Martini 3 type of each bead, with the trees.",
       kind: `graph neural network, ${typenet.networks.length} networks of ${typenet.layers} layers of ${typenet.hidden}, ${typenet.types.length} types`,
       trainedOn: `${typenet.trained.beads} beads of ${typenet.trained.molecules} published models`,
       file: "src/data/typenet.json",
       kB: kB.typenet,
       tested: `Names ${random["the same, by the network alone, %"]} % of beads as published in random folds, ${similar["the same, by the network alone, %"]} % when similar molecules are left out, ${external["the same, by the network alone, %"]} % on the other data set.`,
       script: "scripts/train_types.py",
+    },
+    {
+      name: "Type trees",
+      decides: "The Martini 3 type of each bead, with the network: the page takes the mean of the two.",
+      kind: `${typetrees.trees.length} extremely randomized decision trees on ${typetrees.columns.length} counts of atoms in and around the bead, ${typetrees.types.length} types`,
+      trainedOn: `${typetrees.trained.beads} beads of ${typetrees.trained.molecules} published models`,
+      file: "src/data/typetrees.json",
+      kB: kB.typetrees,
+      tested: `Names ${random["the same, by the trees alone, %"]} % of beads as published in random folds, ${similar["the same, by the trees alone, %"]} % when similar molecules are left out, ${external["the same, by the trees alone, %"]} % on the other data set.`,
+      script: "scripts/train_trees.py",
     },
     {
       name: "Partition estimate",
@@ -456,19 +498,25 @@ export function gather(shipped: Shipped): Provenance {
         other: folds.external ? percent(folds.external[model], model, "external") : null,
       })),
     // what the page itself answers, from the benchmark of the code that ships
-    ...SHIPPED.map(([model, key]) => ({
+    ...SHIPPED.map(([model, key, ships]) => ({
       model,
-      ships: true,
+      ships,
       random: asked(random, key, "random"),
       similar: asked(similar, key, "similar"),
       other: folds.external ? asked(external, key, "external") : null,
     })),
   ].sort((a, b) => b.similar - a.similar || a.model.localeCompare(b.model));
 
+  const unlike = (summary: Record<string, number>, fold: string) => ({ beads: asked(summary, "beads unlike every bead learned from", fold), right: asked(summary, "same type for those, %", fold) });
+
+  const count = (summary: Record<string, number>, fold: string): AskedOf => ({ molecules: asked(summary, "molecules", fold), beads: asked(summary, "beads", fold), mappings: asked(summary, "molecules asked for their mapping", fold) });
+
   return {
     models,
+    asked: { random: count(random, "random"), similar: count(similar, "similar"), other: folds.external ? count(external, "external") : null },
+    example: exampleOf(EXAMPLE, library, shipped.similarRows),
     data: [...data, ...OTHER_DATA],
-    comparison: { beads: comparison.beads, molecules: comparison.molecules, types: comparison.types, otherBeads: comparison["external beads"]?.asked ?? null, rows },
+    comparison: { beads: comparison.beads, molecules: comparison.molecules, types: comparison.types, otherBeads: comparison["external beads"]?.asked ?? null, rows, unlike: { random: unlike(random, "random"), similar: unlike(similar, "similar"), other: folds.external ? unlike(external, "external") : null } },
     mapping: {
       random: asked(random, "same mapping, % of molecules", "random"),
       similar: asked(similar, "same mapping, % of molecules", "similar"),

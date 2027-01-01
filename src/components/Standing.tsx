@@ -24,7 +24,7 @@ const BUILT_ON: { name: string; url: string; what: string }[] = [
 /** The steps of the page, with a short name for the algorithm of each and the words its account must still hold. */
 const FLOW: { from: string; to: string; how: string; file: string; says: string }[] = [
   { from: "Your atoms", to: "Beads", how: "Log-linear scoring", file: "src/data/weights.json", says: "log-linear" },
-  { from: "Beads", to: "Bead types", how: "Similar-bead votes + neural network", file: "src/data/typenet.json", says: "graph neural network" },
+  { from: "Beads", to: "Bead types", how: "Neural network + decision trees", file: "src/data/typenet.json", says: "graph neural network" },
   { from: "Bead types", to: "log P", how: "Ridge regression", file: "src/data/logp.json", says: "ridge regression" },
 ];
 
@@ -552,13 +552,14 @@ function FlowFigure() {
   );
 }
 
-const TESTS: { key: "random" | "similar" | "other"; name: string }[] = [
+export const TESTS: { key: "random" | "similar" | "other"; name: string }[] = [
   { key: "random", name: "A random tenth left out" },
   { key: "similar", name: "Similar molecules left out" },
   { key: "other", name: "A library never seen" },
 ];
 
-function TestBar({ name, value }: { name: string; value: number }) {
+/** One share of a test as a bar with its name and its number. */
+export function TestBar({ name, value }: { name: string; value: number }) {
   return (
     <div className="grid grid-cols-[5.5rem_1fr_3.5rem] items-center gap-x-2">
       <span className="text-[16px] text-muted">{name}</span>

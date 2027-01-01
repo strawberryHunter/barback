@@ -1,5 +1,5 @@
 /**
- * Fits the weights of src/lib/mapping.ts to all published mappings and writes src/data/weights.json.
+ * Fits the weights of src/lib/mapping.ts to the published mappings (of the data sets that teach it) and writes src/data/weights.json.
  * How well the method does on molecules it has not seen is measured by scripts/benchmark.ts.
  *
  *   npx vite-node scripts/train_mapping.ts
@@ -9,7 +9,7 @@ import { library } from "../src/lib/library";
 import { FEATURES, TileCounts } from "../src/lib/mapping";
 import { entriesOf, fit, L2, prepare } from "./cv";
 
-const entries = entriesOf(library());
+const entries = entriesOf(library()).filter((e) => e.teaches);
 const counts = new TileCounts();
 for (const e of entries) counts.add(e.s);
 const usable = entries.filter((e) => e.trainable);

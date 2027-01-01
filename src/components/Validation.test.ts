@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import runs from "../../validation/gromacs-runs.json";
 import account from "../data/provenance.json";
+import { ANSWER } from "../lib/provenance";
 import { MeasureRows, Models } from "./Models";
 import { Built, Checked } from "./Standing";
 
@@ -27,7 +28,7 @@ describe("the validation on a phone", () => {
     const { rows } = account.comparison;
     const best = rows.reduce((a, b) => (b.similar > a.similar ? b : a));
     const built = renderToStaticMarkup(createElement(Built));
-    if (best.model !== "votes and network together") expect(built).toContain(`; ${best.model} leads one test`);
+    if (best.model !== ANSWER) expect(built).toContain(`; ${best.model} leads one test`);
     expect(renderToStaticMarkup(createElement(Checked))).toContain(`${runs.runs.filter((r) => r.mdFinished).length} of ${runs.runs.length} molecules ran to the end`);
   });
 });

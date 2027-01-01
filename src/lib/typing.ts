@@ -187,12 +187,13 @@ export function similarities(query: BeadProfile, beads: readonly TypedBead[], s:
 
 export interface Vote {
   type: string;
-  /** part of all votes; with the network asked as well, the mean of its answer and that of the similar beads, or its answer alone */
+  /** part of all votes; with the network and the trees asked as well, the mean of their two answers */
   part: number;
-  /** the two answers by themselves, when both were asked */
+  /** the three answers by themselves, when all were asked */
   bySimilar?: number;
   byNetwork?: number;
-  /** false when both were asked and the similar beads were too unlike the bead to count */
+  byTrees?: number;
+  /** false when the similar beads are told as evidence only and have no say in `part` */
   votesCount?: boolean;
   /** published beads of this type, the most similar first: [index in the list of typed beads, similarity] */
   beads: [number, number][];

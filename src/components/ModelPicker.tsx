@@ -9,8 +9,10 @@ const GROUP: Record<SourceKey, string> = {
   met: "Metabolites",
   sol: "Solvents",
   lip: "Ionizable lipids",
+  ste: "Steroid hormones",
+  aa: "Amino acids (Gly-X-Gly)",
 };
-const ORDER: SourceKey[] = ["sm", "met", "sol", "lip"];
+const ORDER: SourceKey[] = ["sm", "met", "sol", "lip", "ste", "aa"];
 
 export function ModelPicker({
   open,

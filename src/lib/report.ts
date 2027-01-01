@@ -205,7 +205,7 @@ export function report(analysis: Analysis, which = 0, when = new Date()): Uint8A
     const why = !predicted
       ? ""
       : first?.evidence[0]
-        ? ` · like ${first.evidence[0].name || first.evidence[0].id} (${Math.round(100 * first.evidence[0].similarity)}% alike), ${Math.round(100 * first.part)}% of the vote`
+        ? ` · like ${first.evidence[0].name || first.evidence[0].id} (${Math.round(100 * first.evidence[0].similarity)}% alike), ${Math.round(100 * first.part)}% likely`
         : " · no close example among the published beads";
     page.text(left + 42, y - 9.5, fit(stands + why, right - left - 42, 7.5), { size: 7.5, colour: MUTED });
     y -= 21;

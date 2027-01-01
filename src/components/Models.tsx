@@ -3,7 +3,7 @@
  * is read from src/data/provenance.json, which scripts/provenance.ts writes from the shipped files themselves.
  */
 import account from "../data/provenance.json";
-import type { ComparisonRow, DataState, Provenance } from "../lib/provenance";
+import type { ComparisonRow, DataState, Provenance, Unlike } from "../lib/provenance";
 import { cx, Pill, PhoneFold } from "./ui";
 
 const ACCOUNT = account as Provenance;
@@ -27,7 +27,7 @@ export function leaders(rows: ComparisonRow[], test: Test): string[] {
 }
 
 /** A part of the full account. On a phone its title is the button that opens it. */
-function Section({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
+export function Section({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
   return (
     <section aria-label={title} className="overflow-hidden rounded-xl border border-line">
       <header className="flex flex-wrap items-baseline gap-x-3 border-b border-line bg-side px-3 py-2 max-sm:hidden">
@@ -40,6 +40,13 @@ function Section({ title, note, children }: { title: string; note?: string; chil
       </PhoneFold>
     </section>
   );
+}
+
+/** How the page does on the beads that it can look up nowhere: those without an equal one among the beads learned from. */
+export function unlikeWords(unlike: Unlike): string {
+  const part = ({ beads, right }: { beads: number; right: number }, where: string) => `${right.toFixed(1)} % of ${beads.toLocaleString("en-US")} ${where}`;
+  const parts = [part(unlike.random, "in random folds"), part(unlike.similar, "with similar molecules left out"), ...(unlike.other ? [part(unlike.other, "on the other data set")] : [])];
+  return `Many beads occur in several molecules with the same surroundings, and those are easy. Of the beads that have no equal among those learned from, the page names as published ${parts.join(", ")}.`;
 }
 
 /** One measure of a comparison on a phone, where the columns of the table do not fit: what is counted, then each number with its name. */
@@ -309,6 +316,7 @@ export function Models() {
             {comparison.otherBeads !== null && ` The other data set is ${comparison.otherBeads} beads of molecules that the library does not hold (M3-Bible); the models are trained on the whole library for it.`}{" "}
             Agreeing with a published model is not the same as being physically right: the checks on a molecule's own page are for that.
           </p>
+          <p className="text-ink">{unlikeWords(comparison.unlike)}</p>
         </div>
       </Section>
     </div>

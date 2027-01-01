@@ -16,10 +16,10 @@
  * written as `unseen` into the same file. The runs are those of run_automartini.py on that list of molecules.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { commonTiles, sameMapping } from "../src/lib/compare";
+import { pairTiles, sameMapping } from "../src/lib/compare";
 import { library, type LibraryMolecule } from "../src/lib/library";
 import { perceive } from "../src/lib/perceive";
-import { publishedTiles } from "../src/lib/mapping";
+import { publishedTiles, teachesMapping } from "../src/lib/mapping";
 import type { Tile } from "../src/lib/tiles";
 import { isomorphism, neighbours, type Bond } from "../src/lib/graph";
 
@@ -47,6 +47,8 @@ const theirs = new Map<string, Row>();
 const failed = new Map<string, string>();
 let odd = 0;
 molecules.forEach(({ key, id: ran, m }, i) => {
+  // as in the table of scripts/benchmark.ts: only data sets that the mapping model learns from
+  if (!EXTERNAL && !teachesMapping(m)) return;
   const dir = `${RUN}/${String(i).padStart(3, "0")}`;
   if (!existsSync(`${dir}/status.json`)) return;
   const status = JSON.parse(readFileSync(`${dir}/status.json`, "utf8")) as { id: string; state: string };
@@ -81,14 +83,10 @@ molecules.forEach(({ key, id: ran, m }, i) => {
   const tiles: Tile[] = made.map((b) => ({ atoms: b.atoms, shared: b.atoms.filter((a) => count.get(a)! > 1) }));
   const official = publishedTiles(m);
   const types = m.beads.filter((b) => b.atoms.length).map((b) => b.type);
-  let found = 0;
-  let both = 0;
-  official.forEach((t, k) => {
-    const j = tiles.findIndex((x) => commonTiles(m.chem, [t], [x]) === 1);
-    if (j < 0) return;
-    found++;
-    if (made[j].type === types[k]) both++;
-  });
+  // paired as scripts/benchmark.ts pairs Barback's beads
+  const partner = pairTiles(m.chem, official, tiles, (k, j) => made[j].type === types[k]);
+  const found = partner.filter((j) => j >= 0).length;
+  const both = partner.filter((j, k) => j >= 0 && made[j].type === types[k]).length;
   theirs.set(id, { id, beads: official.length, found, both, same: sameMapping(m.chem, official, tiles) });
 });
 console.log(`Auto-MartiniM3: a model for ${theirs.size} molecules, none for ${failed.size} (${[...new Set(failed.values())].map((s) => `${s} ${[...failed.values()].filter((x) => x === s).length}`).join(", ")}); atoms whose element does not match: ${odd}; molecules whose atoms could not be matched: ${unmatched}`);
