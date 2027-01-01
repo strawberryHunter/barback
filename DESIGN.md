@@ -35,6 +35,7 @@ All colours are CSS variables in `src/index.css`; components use the token names
 - Corners are square to the eye (2 to 3 px).
 - Input and figure stand side by side from 1024 px; below that the input comes first.
 - A phone (under 640 px) gets a shorter first screen, about 5,500 px at 390: the measured numbers in two columns with `short` words, a bar in one line with its name and number, long explanations behind a line to tap (`PhoneFold`), and the table of tools as a list that names the other tools. Nothing measured is left out, and a fold that holds a point for another tool says so in its label.
+- The bead types on a phone, about 4,800 px at 390: a part of the name or a size in one row with its letter or sphere on the left, the levels one family at a time without their bars, and the labels, the example drawings and the chart of all levels behind a line to tap.
 - A molecule starts broadside and drawn back until it stays on the stage through a whole turn (`src/lib/niche.ts`).
 - One authored movement: a chosen molecule goes from its atoms to its beads and back, once. Screens slide in from the side of their name in the menu. With reduced motion nothing moves.
 

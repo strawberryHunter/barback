@@ -607,9 +607,9 @@ export default function App() {
         )}
 
         {view === "guide" ? (
-          <main key="guide" className={cx("mx-auto w-full max-w-[1240px] px-5 py-10", slide)}>
+          <main key="guide" className={cx("mx-auto w-full max-w-[1240px] px-4 py-6 sm:px-5 sm:py-10", slide)}>
             <h1 className="font-display text-[36px] leading-[1.06] text-ink sm:text-[44px]">Bead types</h1>
-            <p className="mb-7 mt-2 text-[18px] text-muted">Interactive Martini 3 type decoder, bead sizes, polarity spectrum, and chemical group reference.</p>
+            <p className="mb-5 mt-2 text-[17px] text-muted sm:mb-7 sm:text-[18px]">Interactive Martini 3 type decoder, bead sizes, polarity spectrum, and chemical group reference.</p>
             <Guide counts={catalogue.counts} dark={dark} beads={molecule ? molecule.beads.map((b, k) => ({ type: b.type, name: beadName(b, k, molecule.chem) })) : []} />
           </main>
         ) : view === "models" ? (

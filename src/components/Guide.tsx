@@ -28,7 +28,7 @@ import {
 import { askExamples, askSketches } from "../worker/client";
 import type { Sketch } from "../worker/protocol";
 import { BeadThumb, Structure } from "./Structure";
-import { cx, FOCUS, Pill } from "./ui";
+import { cx, FOCUS, PhoneFold, Pill } from "./ui";
 
 const WHOLE = "sm:PBZOA";
 const OF_SIZE: Record<"R" | "S" | "T", string> = { R: "sol:OCT", S: "sm:CHEX", T: "sm:BENZ" };
@@ -36,6 +36,13 @@ const TRY = ["SN4a", "TC5e", "SQ5n", "P1", "SC3", "C1"];
 const FAMILY_ORDER: Family[] = ["P", "N", "C", "X", "Q", "D"];
 /** px per nm for Lennard-Jones sigma spheres (R=94, S=82, T=68 px) */
 const NM = 200;
+
+/** What the level explorer opens with: every level, or on a phone one family, with the others a tap away. */
+export function startFamily(phone: boolean): Family | "all" {
+  return phone ? FAMILY_ORDER[0] : "all";
+}
+
+const isPhone = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(max-width: 639.98px)").matches;
 
 const ROLE: Record<NamePart["role"], string> = {
   size: "Size",
@@ -84,7 +91,7 @@ function Meter({ pull, reach, fill, scale = false }: { pull: number; reach: numb
           </>
         )}
       </span>
-      <span className="w-8 shrink-0">water</span>
+      <span className="w-11 shrink-0 sm:w-8">water</span>
     </span>
   );
 }
@@ -203,7 +210,7 @@ function StudioSphere({ letter, sigma, dark }: { letter: "R" | "S" | "T"; sigma:
 
 export function Guide({ counts, dark, beads }: { counts: Record<string, number>; dark: boolean; beads: { type: string; name: string }[] }) {
   const [open, setOpen] = useState<string | null>(null);
-  const [familyFilter, setFamilyFilter] = useState<Family | "all">("all");
+  const [familyFilter, setFamilyFilter] = useState<Family | "all">(() => startFamily(isPhone()));
   const [examples, setExamples] = useState<Map<string, Example[]>>(new Map());
   const [sketches, setSketches] = useState<Map<string, Sketch>>(new Map());
   const [failed, setFailed] = useState<string | null>(null);
@@ -302,7 +309,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {failed && (
         <p role="alert" className="rounded-lg border border-warn/40 bg-warn/10 px-4 py-2.5 text-[17px] text-warn">
           Could not load guide drawings: {failed}
@@ -310,7 +317,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
       )}
 
       {/* 1. Interactive Type Anatomy Decoder */}
-      <section aria-labelledby="decoder-heading" className="card rounded-xl border border-line bg-paper p-5 sm:p-6">
+      <section aria-labelledby="decoder-heading" className="card rounded-xl border border-line bg-paper p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 id="decoder-heading" className="font-display text-[28px] font-normal leading-tight text-ink">
@@ -368,18 +375,18 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
 
         {read.parts && read.level && (
           <>
-            <ol className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <ol className="mt-4 grid gap-2 sm:mt-5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-4">
               {read.parts.map((part, k) => {
                 const colored = part.role === "family" || part.role === "level";
                 const c = tint(read.level.id);
                 return (
                   <li
                     key={`${part.role}-${k}`}
-                    className="relative overflow-hidden rounded-lg border border-line bg-side/35 p-4"
+                    className="relative overflow-hidden rounded-lg border border-line bg-side/35 p-3 max-sm:grid max-sm:grid-cols-[2.5rem_minmax(0,1fr)] max-sm:gap-x-2 sm:p-4"
                     style={colored ? { borderTopWidth: 2, borderTopColor: c.fill } : undefined}
                   >
-                    <p className="text-[16px] font-medium uppercase tracking-wide text-muted">{ROLE[part.role]}</p>
-                    <div className="mt-2 flex h-11 items-end">
+                    <p className="text-[16px] font-medium uppercase tracking-wide text-muted max-sm:hidden">{ROLE[part.role]}</p>
+                    <div className="flex max-sm:row-span-2 max-sm:items-start sm:mt-2 sm:h-11 sm:items-end">
                       {part.text ? (
                         <span
                           className="font-mono text-[32px] font-semibold leading-none"
@@ -388,11 +395,14 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
                           {part.text}
                         </span>
                       ) : (
-                        <span className="rounded border border-dashed border-line bg-paper px-2 py-0.5 font-mono text-[16px] text-muted">implicit R</span>
+                        <span className="rounded border border-dashed border-line bg-paper px-2 py-0.5 font-mono text-[16px] text-muted"><span className="max-sm:hidden">implicit </span>R</span>
                       )}
                     </div>
-                    <p className="mt-2.5 text-[17px] font-semibold text-ink">{part.name}</p>
-                    <p className="mt-1 text-[16px] leading-relaxed text-muted">{part.words}</p>
+                    <p className="text-[17px] font-semibold text-ink sm:mt-2.5">
+                      {part.role !== "level" && <span className="font-normal text-muted sm:hidden">{ROLE[part.role]}: </span>}
+                      {part.name}
+                    </p>
+                    <p className="text-[16px] leading-snug text-muted sm:mt-1 sm:leading-relaxed">{part.words}</p>
                   </li>
                 );
               })}
@@ -417,30 +427,30 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
       </section>
 
       {/* 2. Bead Sizes to Scale (3D Studio Spheres) */}
-      <section aria-labelledby="sizes-heading" className="card rounded-xl border border-line bg-paper p-5 sm:p-6">
-        <div className="mb-5">
+      <section aria-labelledby="sizes-heading" className="card rounded-xl border border-line bg-paper p-4 sm:p-6">
+        <div className="mb-3 sm:mb-5">
           <h2 id="sizes-heading" className="font-display text-[28px] font-normal leading-tight text-ink">
             Bead sizes
           </h2>
           <p className="mt-0.5 text-[16px] text-muted">Drawn to Lennard-Jones σ scale: 0.47, 0.41, and 0.34 nm.</p>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-2 sm:gap-4 md:grid-cols-3">
           {SIZES.map((s) => {
             const sketch = sketches.get(OF_SIZE[s.letter]);
             return (
-              <div key={s.letter} className="flex flex-col rounded-xl border border-line bg-paper p-4">
+              <div key={s.letter} className="rounded-xl border border-line bg-paper p-3 max-sm:grid max-sm:grid-cols-[6rem_minmax(0,1fr)] max-sm:gap-x-3 sm:flex sm:flex-col sm:p-4">
                 <StudioSphere letter={s.letter} sigma={s.sigma} dark={dark} />
-                <div className="mt-1 text-center">
+                <div className="sm:mt-1 sm:text-center">
                   <h3 className="text-[18px] font-semibold text-ink">{s.name}</h3>
-                  <div className="mt-1.5 flex items-center justify-center gap-1.5 font-mono text-[16px] text-muted">
+                  <div className="mt-1 flex flex-wrap items-center gap-1 font-mono text-[16px] text-muted sm:mt-1.5 sm:justify-center sm:gap-1.5">
                     <span className="rounded bg-side px-1.5 py-0.5">{s.sigma.toFixed(2)} nm</span>
                     <span className="rounded bg-side px-1.5 py-0.5">{s.mass} u</span>
                     <span className="rounded bg-side px-1.5 py-0.5">~{s.atoms} atoms</span>
                   </div>
-                  <p className="mt-2 text-[16px] leading-relaxed text-muted">{s.words}</p>
+                  <p className="mt-1.5 text-[16px] leading-snug text-muted sm:mt-2 sm:leading-relaxed">{s.words}</p>
                 </div>
-                <div className="mt-auto pt-4">
+                <PhoneFold label={sketch ? `Example ${sketch.name}: ${sketch.chem.atoms.length} atoms, ${sketch.beads.length} beads` : "An example"} className="max-sm:col-span-2 sm:mt-auto sm:pt-4">
                   <div className="flex min-h-[184px] flex-col items-center justify-center rounded-lg border border-line/70 bg-side/50 p-3">
                     {sketch ? (
                       <>
@@ -455,7 +465,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
                       <Waiting className="h-[110px] w-full" />
                     )}
                   </div>
-                </div>
+                </PhoneFold>
               </div>
             );
           })}
@@ -463,8 +473,8 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
       </section>
 
       {/* 3. Worked Example + Full-Width Polarity Spectrum */}
-      <section aria-labelledby="worked-heading" className="card rounded-xl border border-line bg-paper p-5 sm:p-6">
-        <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+      <section aria-labelledby="worked-heading" className="card rounded-xl border border-line bg-paper p-4 sm:p-6">
+        <div className="grid items-center gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
           <div className="rounded-lg border border-line/70 bg-side/40 p-3">
             {whole ? <Structure molecule={drawn(whole)} dark={dark} fontSize={17} /> : <Waiting className="h-[200px]" />}
           </div>
@@ -478,7 +488,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
                 : "A published Martini 3 mapping shown over its heavy atoms."}
             </p>
             {kinds.length > 0 && (
-              <ul className="mt-4 space-y-2">
+              <ul className="mt-3 space-y-1.5 sm:mt-4 sm:space-y-2">
                 {kinds.map(({ type, count, says }) => (
                   <li key={type} className="flex items-start gap-2.5 rounded-lg border border-line/80 bg-side/35 px-3 py-2 text-[16px]">
                     <span className="mt-1.5 size-2 shrink-0 rounded-full" style={{ background: tint(type).fill }} aria-hidden="true" />
@@ -497,28 +507,30 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
         </div>
       </section>
 
-      <section aria-labelledby="spectrum-heading" className="card rounded-xl border border-line bg-paper p-5 sm:p-6">
-        <div className="mb-4">
+      <section aria-labelledby="spectrum-heading" className="card rounded-xl border border-line bg-paper p-4 sm:p-6">
+        <div className="mb-1 sm:mb-4">
           <h2 id="spectrum-heading" className="font-display text-[28px] font-normal leading-tight text-ink">
             Polarity spectrum
           </h2>
           <p className="mt-0.5 text-[16px] text-muted">Interaction depth with water minus oil (C1), read from martini_v3.0.0.itp across all 28 levels.</p>
         </div>
-        <div className="rounded-lg border border-line/70 bg-side/25 p-3">
-          <PolaritySpectrum dark={dark} />
-        </div>
+        <PhoneFold label="Show the chart (it scrolls sideways)">
+          <div className="rounded-lg border border-line/70 bg-side/25 p-3">
+            <PolaritySpectrum dark={dark} />
+          </div>
+        </PhoneFold>
       </section>
 
       {/* 4. Unified Interactive Level Explorer */}
       <section aria-labelledby="levels-heading" className="card overflow-hidden rounded-xl border border-line bg-paper">
-        <div className="border-b border-line bg-side/50 px-5 py-4">
+        <div className="border-b border-line bg-side/50 px-4 py-4 sm:px-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div>
               <h2 id="levels-heading" className="font-display text-[28px] font-normal leading-tight text-ink">
                 Level explorer
               </h2>
               <p className="mt-0.5 text-[16px] text-muted">
-                Water minus oil (C1) attraction in kJ/mol (±3 scale; ±6 for Q and D). Click any row to inspect published chemical groups.
+                Water minus oil (C1) attraction in kJ/mol<span className="max-sm:hidden"> (±3 scale; ±6 for Q and D)</span>. Click any row to inspect published chemical groups.
               </p>
             </div>
           </div>
@@ -530,7 +542,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
               aria-selected={familyFilter === "all"}
               onClick={() => setFamilyFilter("all")}
               className={cx(
-                "inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-[16px] font-medium transition-colors",
+                "inline-flex h-10 items-center gap-1.5 rounded-md border px-2.5 text-[16px] font-medium transition-colors sm:h-8",
                 FOCUS,
                 familyFilter === "all" ? "border-accent bg-accent text-on-accent" : "border-line bg-paper text-muted hover:bg-raised hover:text-ink",
               )}
@@ -548,15 +560,15 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
                   aria-selected={active}
                   onClick={() => setFamilyFilter(fam)}
                   className={cx(
-                    "inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-[16px] font-medium transition-colors",
+                    "inline-flex h-10 items-center gap-1.5 rounded-md border px-2.5 text-[16px] font-medium transition-colors sm:h-8",
                     FOCUS,
                     active ? "border-accent bg-accent text-on-accent" : "border-line bg-paper text-muted hover:bg-raised hover:text-ink",
                   )}
                 >
                   <span className="size-2 rounded-full" style={{ background: active ? "currentColor" : tint(`${fam}1`).fill }} aria-hidden="true" />
                   <span className="font-mono font-semibold">{fam}</span>
-                  <span className="hidden sm:inline">{FAMILIES[fam].name}</span>
-                  <span className="nums opacity-65">{fCount}</span>
+                  <span>{FAMILIES[fam].name}</span>
+                  <span className="nums opacity-65 max-sm:hidden">{fCount}</span>
                 </button>
               );
             })}
@@ -578,23 +590,25 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
                   onClick={() => setOpen(isOpen ? null : l.id)}
                   aria-expanded={isOpen}
                   className={cx(
-                    "grid w-full gap-x-6 gap-y-2 px-5 py-3 text-left transition-colors sm:grid-cols-[19rem_minmax(0,1fr)_auto] sm:items-center",
+                    "grid w-full gap-x-3 px-4 py-2.5 text-left transition-colors max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center sm:gap-x-6 sm:gap-y-2 sm:px-5 sm:py-3 sm:grid-cols-[19rem_minmax(0,1fr)_auto] sm:items-center",
                     FOCUS,
                     !isOpen && "hover:bg-side/40",
                   )}
                 >
-                  <span className="block min-w-0">
-                    <span className="mb-1 flex flex-wrap items-baseline gap-x-2">
+                  <span className="block min-w-0 max-sm:col-start-1">
+                    <span className="flex flex-wrap sm:mb-1 items-baseline gap-x-2">
                       <span className="min-w-[2.4rem] font-mono text-[18px] font-semibold" style={{ color: colour.text }}>
                         {l.id}
                       </span>
                       <span className="nums font-mono text-[16px] font-semibold text-ink">{signed(pull)} kJ/mol</span>
                       <span className="hidden text-[16px] text-muted sm:inline">{heldMore(pull)}</span>
                     </span>
-                    <Meter pull={pull} reach={barReach(l.family)} fill={colour.fill} />
+                    <span className="block max-sm:hidden">
+                      <Meter pull={pull} reach={barReach(l.family)} fill={colour.fill} />
+                    </span>
                   </span>
 
-                  <span className="block min-w-0">
+                  <span className="block min-w-0 max-sm:col-start-1">
                     <span className="block text-[17px] leading-snug text-ink">{l.words}</span>
                     <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[16px] text-muted">
                       <span>{count ? `${count.toLocaleString("en-US")} published ${count === 1 ? "bead" : "beads"}` : "No published examples"}</span>
@@ -602,7 +616,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
                     </span>
                   </span>
 
-                  <span className="flex items-center justify-end gap-3">
+                  <span className="flex items-center justify-end gap-3 max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-1">
                     {found?.[0] && (
                       <span className="hidden w-[112px] overflow-hidden rounded border border-line bg-paper lg:block">
                         {thumbOf(found[0], 110, 62, 22)}
@@ -613,7 +627,7 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
                 </button>
 
                 {isOpen && (
-                  <div className="space-y-3 border-t border-line/60 px-5 pb-4 pt-3 text-[17px] leading-relaxed text-ink">
+                  <div className="space-y-3 border-t border-line/60 px-4 pb-4 sm:px-5 pt-3 text-[17px] leading-relaxed text-ink">
                     {here.length > 0 && <p className="text-[16px] font-medium text-accent">In your molecule: {here.join(", ")}</p>}
                     <p className="max-w-[78ch] text-[16px] text-muted">
                       Attraction to water: <span className="nums font-mono font-medium text-ink">{l.water.toFixed(2)} kJ/mol</span> · Oil (C1):{" "}
@@ -659,16 +673,16 @@ export function Guide({ counts, dark, beads }: { counts: Record<string, number>;
           </h2>
           <p className="mt-0.5 text-[16px] text-muted">Suffix letters refine specific interactions without changing the base polarity level.</p>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid max-sm:divide-y max-sm:divide-line max-sm:border max-sm:border-line max-sm:bg-paper sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
           {LABELS.map((l) => (
-            <div key={l.letter} className="card flex gap-3 rounded-xl border border-line bg-paper p-4">
-              <span className="inline-grid size-8 shrink-0 place-items-center rounded-md border border-line bg-side font-mono text-[18px] font-semibold text-ink">
+            <div key={l.letter} className="card flex gap-3 max-sm:px-3 max-sm:py-1 sm:rounded-xl sm:border sm:border-line sm:bg-paper sm:p-4">
+              <span className="inline-grid size-8 shrink-0 place-items-center rounded-md border border-line bg-side font-mono text-[18px] max-sm:mt-1.5 font-semibold text-ink">
                 {l.letter}
               </span>
-              <div className="min-w-0">
-                <h3 className="text-[17px] font-semibold capitalize text-ink">{l.name}</h3>
-                <p className="mt-1 text-[16px] leading-relaxed text-muted">{l.words}</p>
-              </div>
+              <PhoneFold label={l.name} className="min-w-0 flex-1">
+                <h3 className="text-[17px] font-semibold capitalize text-ink max-sm:hidden">{l.name}</h3>
+                <p className="text-[16px] leading-relaxed text-muted max-sm:pb-2 sm:mt-1">{l.words}</p>
+              </PhoneFold>
             </div>
           ))}
         </div>
