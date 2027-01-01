@@ -60,3 +60,33 @@ export function keptBeads(m: Made, chem: Chem): { atoms: number[]; shared: numbe
   }
   return out;
 }
+
+/**
+ * Into how many pieces the bonds, constraints and virtual sites of a topology (.itp) leave its beads: one for a
+ * molecule that holds together. GROMACS runs a topology in pieces without a word, and the pieces drift apart.
+ */
+export function piecesOf(itp: string): number {
+  const up = new Map<number, number>();
+  const root = (a: number): number => {
+    const next = up.get(a);
+    if (next === undefined) throw new Error(`the topology names bead ${a}, which its [ atoms ] do not hold`);
+    return next === a ? a : root(next);
+  };
+  const join = (beads: number[]) => beads.forEach((b) => up.set(root(b), root(beads[0])));
+  let section = "";
+  for (const line of itp.split("\n")) {
+    const text = line.replace(/;.*/, "").trim();
+    if (!text) continue;
+    const head = text.match(/^\[\s*(\S+)\s*\]$/);
+    if (head) {
+      section = head[1];
+      continue;
+    }
+    const row = text.split(/\s+/).map(Number);
+    if (section === "atoms") up.set(row[0], row[0]);
+    else if (section === "bonds" || section === "constraints") join(row.slice(0, 2));
+    else if (section === "virtual_sites3") join(row.slice(0, 4));
+    else if (section === "virtual_sitesn") join([row[0], ...row.slice(2)]); // the second number is the function
+  }
+  return new Set([...up.keys()].map(root)).size;
+}

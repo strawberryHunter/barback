@@ -17,7 +17,7 @@
    "trainedOn": "345 published models and 1508 made-up molecules",
    "file": "src/data/mapnet.json",
    "kB": 365,
-   "tested": "The same mapping as published for 77.5 % of molecules in random folds, 55.8 % when similar molecules are left out, 67.4 % on the other data set.",
+   "tested": "The same mapping as published for 77.5 % of molecules in random folds, 57 % when similar molecules are left out, 69.2 % on the other data set.",
    "script": "scripts/train_mapnet.py"
   },
   {
@@ -27,7 +27,7 @@
    "trainedOn": "2189 beads of 387 published models, with the measured hydration free energies of 471 FreeSolv molecules as a second target",
    "file": "src/data/typenet.json",
    "kB": 497,
-   "tested": "Names 90.1 % of beads as published in random folds, 81.2 % when similar molecules are left out, 72.2 % on the other data set.",
+   "tested": "Names 90.4 % of beads as published in random folds, 79.6 % when similar molecules are left out, 72.4 % on the other data set.",
    "script": "scripts/train_types.py"
   },
   {
@@ -36,8 +36,8 @@
    "kind": "100 extremely randomized decision trees on 141 counts of atoms in and around the bead, 106 types",
    "trainedOn": "2189 beads of 387 published models",
    "file": "src/data/typetrees.json",
-   "kB": 195,
-   "tested": "Names 90 % of beads as published in random folds, 80.3 % when similar molecules are left out, 68 % on the other data set.",
+   "kB": 194,
+   "tested": "Names 90 % of beads as published in random folds, 81.7 % when similar molecules are left out, 68.9 % on the other data set.",
    "script": "scripts/train_trees.py"
   },
   {
@@ -234,36 +234,36 @@
     "model": "network and trees together",
     "ships": true,
     "random": 90.7,
-    "similar": 82.3,
-    "other": 70.9
-   },
-   {
-    "model": "graph neural network",
-    "ships": true,
-    "random": 90.1,
-    "similar": 81.2,
-    "other": 72.2
-   },
-   {
-    "model": "random forest",
-    "ships": false,
-    "random": 89.4,
-    "similar": 81,
-    "other": 65.1
+    "similar": 82.4,
+    "other": 71.8
    },
    {
     "model": "extremely randomized trees",
     "ships": false,
-    "random": 89.3,
-    "similar": 80.8,
-    "other": 65.4
+    "random": 89.4,
+    "similar": 81.7,
+    "other": 66.7
    },
    {
     "model": "randomized trees on counts of atoms",
     "ships": true,
     "random": 90,
-    "similar": 80.3,
-    "other": 68
+    "similar": 81.7,
+    "other": 68.9
+   },
+   {
+    "model": "random forest",
+    "ships": false,
+    "random": 89.3,
+    "similar": 81.4,
+    "other": 64.4
+   },
+   {
+    "model": "graph neural network",
+    "ships": true,
+    "random": 90.4,
+    "similar": 79.6,
+    "other": 72.4
    },
    {
     "model": "votes of similar published beads",
@@ -276,79 +276,79 @@
     "model": "linear support vectors",
     "ships": false,
     "random": 89,
-    "similar": 77.6,
+    "similar": 77.5,
     "other": 61.8
+   },
+   {
+    "model": "nearest published bead",
+    "ships": false,
+    "random": 87.3,
+    "similar": 76.4,
+    "other": 62.2
    },
    {
     "model": "logistic regression",
     "ships": false,
     "random": 87.7,
-    "similar": 76.6,
-    "other": 62.5
+    "similar": 76.3,
+    "other": 62.7
    },
    {
     "model": "multilayer perceptron",
     "ships": false,
     "random": 87.8,
-    "similar": 76.5,
-    "other": 60.7
-   },
-   {
-    "model": "nearest published bead",
-    "ships": false,
-    "random": 87.4,
-    "similar": 76.1,
-    "other": 62.2
+    "similar": 75.5,
+    "other": 60.1
    },
    {
     "model": "5 nearest beads",
     "ships": false,
-    "random": 85.7,
-    "similar": 73.2,
+    "random": 85.8,
+    "similar": 73.1,
     "other": 59.6
    }
   ],
   "unlike": {
    "random": {
-    "beads": 722,
-    "right": 78
+    "beads": 721,
+    "right": 77.9
    },
    "similar": {
-    "beads": 1502,
-    "right": 76.4
+    "beads": 1487,
+    "right": 76.3
    },
    "other": {
     "beads": 448,
-    "right": 68.8
+    "right": 69.9
    }
   }
  },
  "mapping": {
   "random": 77.5,
-  "similar": 55.8,
-  "other": 67.4
+  "similar": 57,
+  "other": 69.2
  },
  "split": {
   "random": {
    "molecules": 342,
-   "network": 76.6,
-   "weights": 67.8
+   "network": 75.7,
+   "weights": 68.7
   },
   "similar": {
    "molecules": 342,
-   "network": 53.2,
-   "weights": 40.6
+   "network": 54.7,
+   "weights": 40.9
   }
  },
  "made": {
   "molecules": 3000,
-  "beads": 16140,
-  "sure": 95.1,
+  "beads": 16106,
+  "sure": 94.9,
   "files": {
    "tried": 400,
-   "written": 390
+   "written": 400
   },
-  "trouble": 61,
+  "trouble": 12,
   "held": {
    "molecules": 1982,
    "beads": 4886
@@ -364,13 +364,13 @@
      "measure": "Molecules with the published mapping",
      "theirs": 26.3,
      "random": 76.6,
-     "similar": 62.6
+     "similar": 64.3
     },
     {
      "measure": "Beads with the published atoms and type",
      "theirs": 16.1,
-     "random": 73.5,
-     "similar": 59.3
+     "random": 74.2,
+     "similar": 59.6
     }
    ]
   },
@@ -381,13 +381,13 @@
      "measure": "Molecules with the published mapping",
      "theirs": 15.8,
      "random": 75.7,
-     "similar": 59.9
+     "similar": 61.3
     },
     {
      "measure": "Beads with the published atoms and type",
      "theirs": 8.5,
-     "random": 76.6,
-     "similar": 63
+     "random": 76.8,
+     "similar": 63.8
     }
    ]
   },
@@ -398,12 +398,12 @@
      {
       "measure": "Molecules with the published mapping",
       "theirs": 36.4,
-      "ours": 70.8
+      "ours": 72.7
      },
      {
       "measure": "Beads with the published atoms and type",
       "theirs": 17.2,
-      "ours": 51.2
+      "ours": 54.2
      }
     ]
    },
@@ -413,12 +413,12 @@
      {
       "measure": "Molecules with the published mapping",
       "theirs": 33.7,
-      "ours": 68.7
+      "ours": 70.5
      },
      {
       "measure": "Beads with the published atoms and type",
       "theirs": 15.4,
-      "ours": 49.9
+      "ours": 52.5
      }
     ]
    }

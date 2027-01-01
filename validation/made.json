@@ -1,14 +1,14 @@
 {
  "made": 3000,
- "beads": 16140,
- "beads the model is sure of, %": 95.1,
+ "beads": 16106,
+ "beads the model is sure of, %": 94.9,
  "heavy atoms in a bead": {
-  "1": 595,
-  "2": 6764,
-  "3": 5978,
-  "4": 2260,
-  "5": 518,
-  "6": 25
+  "1": 564,
+  "2": 6747,
+  "3": 5990,
+  "4": 2254,
+  "5": 524,
+  "6": 27
  },
  "kept from the published parents": {
   "molecules": 1982,
@@ -17,168 +17,56 @@
  "by the way it was made": {
   "substituted": {
    "molecules": 1931,
-   "beads": 10716,
-   "sure": 10192,
+   "beads": 10695,
+   "sure": 10166,
    "sure, %": 95.1
   },
   "joined": {
    "molecules": 735,
-   "beads": 3392,
-   "sure": 3242,
-   "sure, %": 95.6
+   "beads": 3391,
+   "sure": 3236,
+   "sure, %": 95.4
   },
   "aza": {
    "molecules": 334,
-   "beads": 2032,
-   "sure": 1914,
-   "sure, %": 94.2
+   "beads": 2020,
+   "sure": 1880,
+   "sure, %": 93.1
   }
  },
  "least likely mapping": {
   "id": "made0821",
-  "probability": 0.06101709738283293
+  "probability": 0.08596295027641176
  },
  "files": {
   "tried": 400,
-  "written": 390,
-  "beads": 1990
+  "written": 400,
+  "beads": 2074
  },
  "trouble": [
   {
-   "id": "made0153",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made0328",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made0342",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made0377",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
    "id": "made0399",
    "what": "the types change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made0402",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made0413",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made0576",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made0598",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made0699",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made0707",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made0712",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made0752",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made0793",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made0805",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made0943",
-   "what": "the beads change when the atoms are numbered backwards"
   },
   {
    "id": "made0963",
    "what": "the types change when the atoms are numbered backwards"
   },
   {
-   "id": "made0988",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made1071",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
    "id": "made1169",
    "what": "the types change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made1196",
-   "what": "the beads change when the atoms are numbered backwards"
   },
   {
    "id": "made1256",
    "what": "the types change when the atoms are numbered backwards"
   },
   {
-   "id": "made1402",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made1435",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made1441",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made1474",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made1568",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made1640",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made1644",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made1658",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
    "id": "made1677",
    "what": "the types change when the atoms are numbered backwards"
   },
   {
-   "id": "made1731",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
    "id": "made2006",
    "what": "the types change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made2031",
-   "what": "the beads change when the atoms are numbered backwards"
   },
   {
    "id": "made2071",
@@ -189,20 +77,8 @@
    "what": "the types change when the atoms are numbered backwards"
   },
   {
-   "id": "made2169",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made2247",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
    "id": "made2286",
    "what": "the types change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made2290",
-   "what": "the beads change when the atoms are numbered backwards"
   },
   {
    "id": "made2339",
@@ -213,80 +89,8 @@
    "what": "the types change when the atoms are numbered backwards"
   },
   {
-   "id": "made2410",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made2458",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made2473",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made2532",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made2556",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
    "id": "made2863",
    "what": "the types change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made2883",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made2922",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made2923",
-   "what": "the beads change when the atoms are numbered backwards"
-  },
-  {
-   "id": "made0095.sdf",
-   "what": "the files were not written: the coordinates do not hold every bead"
-  },
-  {
-   "id": "made0107.sdf",
-   "what": "the files were not written: the coordinates do not hold every bead"
-  },
-  {
-   "id": "made0126.sdf",
-   "what": "the files were not written: the coordinates do not hold every bead"
-  },
-  {
-   "id": "made0140.sdf",
-   "what": "the files were not written: the coordinates do not hold every bead"
-  },
-  {
-   "id": "made0163.sdf",
-   "what": "the files were not written: the coordinates do not hold every bead"
-  },
-  {
-   "id": "made0200.sdf",
-   "what": "the files were not written: the coordinates do not hold every bead"
-  },
-  {
-   "id": "made0327.sdf",
-   "what": "the files were not written: the coordinates do not hold every bead"
-  },
-  {
-   "id": "made0330.sdf",
-   "what": "the files were not written: the coordinates do not hold every bead"
-  },
-  {
-   "id": "made0349.sdf",
-   "what": "the files were not written: the coordinates do not hold every bead"
-  },
-  {
-   "id": "made0380.sdf",
-   "what": "the files were not written: the coordinates do not hold every bead"
   }
  ]
 }

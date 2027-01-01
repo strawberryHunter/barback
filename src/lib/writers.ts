@@ -352,10 +352,11 @@ export function writeItp(input: WriteInput, positions: readonly (readonly number
   /** beads that something holds in place: a bond, a constraint, or a line that builds them from other beads */
   const held = new Set<number>([...site.keys(), ...centres.map(([k]) => k)]);
   for (const [i, j] of beadBonds(beads, chem.bonds)) {
-    if (site.has(i) || site.has(j)) continue; // a virtual site has no bonded terms
+    const together = inSystem.get(i) !== undefined && inSystem.get(i) === inSystem.get(j);
+    // inside its ring system a virtual site is built from the frame; a bead outside is bonded to it like to any other
+    if (together && (site.has(i) || site.has(j))) continue;
     held.add(i);
     held.add(j);
-    const together = inSystem.get(i) !== undefined && inSystem.get(i) === inSystem.get(j);
     const line = `${`${i + 1}`.padStart(4)} ${`${j + 1}`.padStart(4)}   1   ${fixed(nm(i, j))}`;
     if (together) constraints.push(`${line} ${CONSTRAINT_K} ; mapped`);
     else bonds.push(`${line} ${BOND_K} ; mapped, refine against the atomistic distribution`);

@@ -2,7 +2,7 @@
  "beads": 2154,
  "molecules": 383,
  "types": 106,
- "numbers per bead": 1570,
+ "numbers per bead": 1567,
  "settings": {
   "nearest published bead": "KNeighborsClassifier(algorithm='brute', metric='cosine', n_neighbors=1)",
   "5 nearest beads": "KNeighborsClassifier(algorithm='brute', metric='cosine', weights='distance')",
@@ -15,90 +15,90 @@
  "folds": {
   "random": {
    "nearest published bead": {
-    "same type, %": 87.4,
+    "same type, %": 87.3,
     "same family and level, %": 90.8,
     "same size, %": 93.5,
-    "seconds": 0.9
+    "seconds": 0.3
    },
    "5 nearest beads": {
-    "same type, %": 85.7,
-    "same family and level, %": 89.3,
+    "same type, %": 85.8,
+    "same family and level, %": 89.4,
     "same size, %": 92.4,
-    "seconds": 1.0
+    "seconds": 0.4
    },
    "logistic regression": {
     "same type, %": 87.7,
     "same family and level, %": 90.8,
     "same size, %": 94.6,
-    "seconds": 22.4
+    "seconds": 7.6
    },
    "linear support vectors": {
     "same type, %": 89.0,
-    "same family and level, %": 92.1,
-    "same size, %": 95.3,
-    "seconds": 19.7
+    "same family and level, %": 92.0,
+    "same size, %": 95.2,
+    "seconds": 3.8
    },
    "random forest": {
-    "same type, %": 89.4,
-    "same family and level, %": 91.4,
-    "same size, %": 96.7,
-    "seconds": 31.5
+    "same type, %": 89.3,
+    "same family and level, %": 91.3,
+    "same size, %": 96.5,
+    "seconds": 9.1
    },
    "extremely randomized trees": {
-    "same type, %": 89.3,
-    "same family and level, %": 91.7,
+    "same type, %": 89.4,
+    "same family and level, %": 91.6,
     "same size, %": 96.2,
-    "seconds": 51.6
+    "seconds": 12.3
    },
    "multilayer perceptron": {
     "same type, %": 87.8,
-    "same family and level, %": 90.9,
-    "same size, %": 94.1,
-    "seconds": 119.2
+    "same family and level, %": 91.1,
+    "same size, %": 94.0,
+    "seconds": 57.1
    }
   },
   "similar": {
    "nearest published bead": {
-    "same type, %": 76.1,
-    "same family and level, %": 80.3,
-    "same size, %": 87.6,
-    "seconds": 1.0
+    "same type, %": 76.4,
+    "same family and level, %": 80.7,
+    "same size, %": 88.0,
+    "seconds": 0.3
    },
    "5 nearest beads": {
-    "same type, %": 73.2,
-    "same family and level, %": 77.8,
-    "same size, %": 86.2,
-    "seconds": 1.0
+    "same type, %": 73.1,
+    "same family and level, %": 77.7,
+    "same size, %": 86.5,
+    "seconds": 0.3
    },
    "logistic regression": {
-    "same type, %": 76.6,
+    "same type, %": 76.3,
     "same family and level, %": 81.0,
-    "same size, %": 89.4,
-    "seconds": 29.7
+    "same size, %": 89.1,
+    "seconds": 9.7
    },
    "linear support vectors": {
-    "same type, %": 77.6,
-    "same family and level, %": 82.6,
-    "same size, %": 89.8,
-    "seconds": 24.7
+    "same type, %": 77.5,
+    "same family and level, %": 82.4,
+    "same size, %": 90.3,
+    "seconds": 6.8
    },
    "random forest": {
-    "same type, %": 81.0,
-    "same family and level, %": 84.5,
-    "same size, %": 93.5,
-    "seconds": 31.2
+    "same type, %": 81.4,
+    "same family and level, %": 85.0,
+    "same size, %": 93.8,
+    "seconds": 13.1
    },
    "extremely randomized trees": {
-    "same type, %": 80.8,
-    "same family and level, %": 84.8,
+    "same type, %": 81.7,
+    "same family and level, %": 85.1,
     "same size, %": 93.4,
-    "seconds": 30.5
+    "seconds": 16.2
    },
    "multilayer perceptron": {
-    "same type, %": 76.5,
-    "same family and level, %": 80.1,
-    "same size, %": 87.7,
-    "seconds": 121.2
+    "same type, %": 75.5,
+    "same family and level, %": 80.2,
+    "same size, %": 86.7,
+    "seconds": 74.2
    }
   },
   "external": {
@@ -109,33 +109,33 @@
    },
    "5 nearest beads": {
     "same type, %": 59.6,
-    "same family and level, %": 71.1,
+    "same family and level, %": 70.9,
     "same size, %": 78.8
    },
    "logistic regression": {
-    "same type, %": 62.5,
+    "same type, %": 62.7,
     "same family and level, %": 71.7,
     "same size, %": 81.4
    },
    "linear support vectors": {
     "same type, %": 61.8,
-    "same family and level, %": 75.9,
-    "same size, %": 80.3
+    "same family and level, %": 76.6,
+    "same size, %": 79.7
    },
    "random forest": {
-    "same type, %": 65.1,
-    "same family and level, %": 73.7,
+    "same type, %": 64.4,
+    "same family and level, %": 72.4,
     "same size, %": 90.1
    },
    "extremely randomized trees": {
-    "same type, %": 65.4,
-    "same family and level, %": 75.0,
-    "same size, %": 88.7
+    "same type, %": 66.7,
+    "same family and level, %": 75.9,
+    "same size, %": 89.4
    },
    "multilayer perceptron": {
-    "same type, %": 60.7,
-    "same family and level, %": 74.6,
-    "same size, %": 81.0
+    "same type, %": 60.1,
+    "same family and level, %": 72.0,
+    "same size, %": 79.0
    }
   }
  },

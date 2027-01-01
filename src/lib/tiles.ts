@@ -48,18 +48,30 @@ export interface AtomLabels {
 
 /**
  * Labels that do not depend on the resonance form: both oxygens of a carboxylate are "m", all nitrogens of a
- * guanidinium "p", the free oxygens of a phosphate "m".
+ * guanidinium "p", the free oxygens of a phosphate "m", both oxygens of a nitro group "m", and both nitrogens of a
+ * protonated imidazole or amidine in an aromatic ring "p". Which atom of such a pair was drawn with the charge and
+ * which with the double bond depends on nothing but the order the atoms came in, so the labels must not see it.
  */
 export function atomLabels(c: Chem): AtomLabels {
   const charge = c.q.map((q) => (q > 0 ? "+".repeat(q) : q < 0 ? "-".repeat(-q) : ""));
   c.atoms.forEach((a, i) => {
     if (a.el === "O" && c.nbr[i].length === 1 && a.nH === 0) {
       const x = c.nbr[i][0];
-      if (c.nbr[x].some((o) => c.atoms[o].el === "O" && c.q[o] < 0) && c.q[x] <= 0) charge[i] = "m";
+      // a carboxylate or phosphate (the neighbour carries no positive charge), or a nitro group (the nitrogen does)
+      const free = c.nbr[x].some((o) => c.atoms[o].el === "O" && c.q[o] < 0);
+      const nitro = c.atoms[x].el === "N" && c.q[x] > 0 && c.nbr[x].filter((o) => c.atoms[o].el === "O" && c.nbr[o].length === 1 && c.atoms[o].nH === 0).length === 2;
+      // an amide or imide anion: O=C-N(-)-C=O, where the charge is over the oxygens and the nitrogen between them
+      const amide = c.nbr[x].some((n) => c.atoms[n].el === "N" && c.atoms[n].nH === 0 && (c.q[n] < 0 || c.nbr[n].some((y) => y !== x && c.nbr[y].some((o) => c.atoms[o].el === "O" && c.nbr[o].length === 1 && c.atoms[o].nH === 0 && c.q[o] < 0))));
+      if ((free || (amide && c.q[i] <= 0)) && (c.q[x] <= 0 || nitro)) charge[i] = "m";
     }
     if (a.el === "N" && !c.aromatic[i]) {
       const amidinium = c.nbr[i].some((x) => c.atoms[x].el === "C" && !c.aromatic[x] && c.pi[x] === 1 && c.nbr[x].some((n) => c.atoms[n].el === "N" && c.q[n] > 0 && c.pi[n] === 1));
       if (amidinium) charge[i] = "p";
+    }
+    if (a.el === "N" && c.aromatic[i]) {
+      // N-C=N+ in an aromatic ring: the two nitrogens hold the same hydrogens and share the charge between them
+      const shared = c.nbr[i].some((x) => c.atoms[x].el === "C" && c.aromatic[x] && c.nbr[x].some((n) => n !== i && c.atoms[n].el === "N" && c.aromatic[n] && c.atoms[n].nH === a.nH && (c.q[n] > 0 || c.q[i] > 0)));
+      if (shared) charge[i] = "p";
     }
   });
   const kind = (i: number) => (c.aromatic[i] ? "a" : charge[i] === "p" || charge[i] === "m" ? "" : "=".repeat(c.pi[i]));

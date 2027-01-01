@@ -178,6 +178,24 @@ describe("writers", () => {
     expect(write(4).sites[0].kind).toBe("out");
   });
 
+  it("bonds a bead outside the ring to the virtual site it hangs on, as the published models do", () => {
+    // naphthalene with a methyl group on an atom of the bead that is a site; without the bond the methyl bead is loose
+    const chem = perceive({
+      atoms: [...Array.from({ length: 10 }, (_, i) => ({ el: "C", nH: i === 4 || i === 9 || i === 8 ? 0 : 1 })), { el: "C", nH: 3 }],
+      bonds: [...Array.from({ length: 10 }, (_, i) => [Math.min(i, (i + 1) % 10), Math.max(i, (i + 1) % 10)] as [number, number]), [4, 9], [8, 10]],
+    });
+    const beads: Bead[] = [0, 1, 2, 3, 4].map((k) => ({ atoms: [2 * k, 2 * k + 1], shared: [], type: "TC5", charge: 0, site: k === 4 }));
+    beads.push({ atoms: [10], shared: [], type: "TC3", charge: 0 });
+    const positions: [number, number, number][] = [[0, 0, 0], [3, 0, 0], [3, 3, 0], [0, 3, 0], [1.2, 1.4, 0], [1.2, 1.4, 3]];
+    const { text, sites, notes } = writeItp({ name: "MNAPH", chem, beads, hydrogens: chem.atoms.map(() => []) }, positions);
+    expect(sites.map((s) => s.bead)).toEqual([4]);
+    const rows = (section: string) => text.split(`[ ${section} ]`)[1].split("[")[0].trim().split("\n").filter((l) => !l.startsWith(";")).map((l) => l.trim().split(/\s+/));
+    expect(rows("bonds").map((r) => r.slice(0, 4))).toEqual([["5", "6", "1", "0.300"]]);
+    // inside the ring the site is built from its frame: no bond and no constraint names it
+    expect(rows("constraints").some((r) => r[0] === "5" || r[1] === "5")).toBe(false);
+    expect(notes.some((n) => n.includes("nothing holds"))).toBe(false);
+  });
+
   it("writes one exclusion line per bead of a system, as GROMACS reads them", () => {
     // four beads in a ring system: the first bead of a line is excluded from the rest, so three lines are needed
     const chem = perceive({
