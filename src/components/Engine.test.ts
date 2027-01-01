@@ -83,6 +83,12 @@ describe("fell", () => {
   it("is told on the page for the shipped versions", () => {
     for (const sentence of fell(VERSIONS)) expect(html).toContain(sentence);
   });
+
+  it("lists what changed with the newest version first", () => {
+    const places = VERSIONS.map((v) => html.indexOf(v.changed.slice(0, 30)));
+    expect(places.every((p) => p >= 0)).toBe(true);
+    expect(places).toEqual([...places].sort((x, y) => y - x));
+  });
 });
 
 describe("scaleOf", () => {

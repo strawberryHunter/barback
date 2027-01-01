@@ -80,6 +80,26 @@
     "similar": 82.3,
     "other": 70.9
    }
+  },
+  {
+   "version": "0.12.0",
+   "commit": "e96ce99",
+   "date": "2027-01-02",
+   "changed": "Two atoms that share a charge, as in a nitro group, now look the same to the models whatever the order of the file, and all models were trained again. A bond that was missing from the topology, between a group and the virtual site it hangs on, is written.",
+   "over": {
+    "molecules": 383,
+    "beads": 2154
+   },
+   "mapping": {
+    "random": 77.5,
+    "similar": 57,
+    "other": 69.2
+   },
+   "type": {
+    "random": 90.7,
+    "similar": 82.4,
+    "other": 71.8
+   }
   }
  ]
 }

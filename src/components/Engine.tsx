@@ -222,8 +222,8 @@ function History() {
           <span className="font-semibold">Not everything went up in {last.version}.</span> {down.join(" ")}
         </p>
       )}
-      <ol className="mt-7 grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">
-        {VERSIONS.map((v) => (
+      <ol className="mt-7 grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
+        {[...VERSIONS].reverse().map((v) => (
           <li key={v.version} className="border-t border-line pt-3">
             <h3 className="text-[17px] font-semibold text-ink">
               {v.version} <span className="nums font-normal text-muted">{v.date}</span>
