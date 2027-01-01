@@ -461,9 +461,12 @@ export function Features() {
   );
 }
 
+/** A fold of this screen on a phone: a bordered row, whose figure loses its own frame when it opens. */
+const PHONE_PART = "max-sm:rounded-lg max-sm:border max-sm:border-line max-sm:bg-paper max-sm:[&>button]:px-4 max-sm:[&_figure]:border-0 max-sm:[&_figure]:px-4 max-sm:[&_figure]:pb-4 max-sm:[&_figure]:pt-0 max-sm:[&_h3]:sr-only";
+
 function Card({ title, note, children }: { title: string; note: ReactNode; children: ReactNode }) {
   return (
-    <figure className="flex flex-col rounded-lg border border-line bg-paper p-5">
+    <figure className="flex flex-col rounded-lg border border-line bg-paper p-4 sm:p-5">
       <figcaption>
         <h3 className="text-[18px] font-semibold text-ink">{title}</h3>
         <p className="mt-0.5 text-[16px] leading-snug text-muted">{note}</p>
@@ -626,15 +629,26 @@ function PickFigure() {
 
 /** Four figures: the way from atoms to a model, the data, the tests and the kinds of model that were tried. */
 export function Built() {
+  const { comparison, data } = ACCOUNT;
+  const learned = data.reduce((t, d) => t + (d.count?.molecules ?? 0), 0);
+  const similar = standing(comparison.rows, "similar");
+  const lead = `Picked from ${comparison.rows.length} kinds of model${similar && !similar.leads ? `; ${similar.lead.join(" and ")} leads one test` : ""}`;
   return (
     <section aria-label="How Barback was built">
       <h2 className="text-[18px] font-semibold tracking-[-0.015em] text-ink">How it was built</h2>
-      <div className="mt-3 space-y-4">
-        <FlowFigure />
-        <div className="grid gap-4 lg:grid-cols-3">
-          <DataFigure />
+      <div className="mt-3 flex flex-col gap-2.5 sm:gap-4">
+        <PhoneFold label="From your atoms to a model" className={PHONE_PART}>
+          <FlowFigure />
+        </PhoneFold>
+        {/* on a phone the three stand in one column, the tests first and open */}
+        <div className="grid gap-2.5 max-sm:order-first sm:gap-4 lg:grid-cols-3">
+          <PhoneFold label={`The data it learned from: ${learned.toLocaleString("en-US")} models`} className={cx(PHONE_PART, "sm:contents max-sm:order-2")} inner="sm:contents">
+            <DataFigure />
+          </PhoneFold>
           <TestsFigure />
-          <PickFigure />
+          <PhoneFold label={lead} className={cx(PHONE_PART, "sm:contents max-sm:order-3")} inner="sm:contents">
+            <PickFigure />
+          </PhoneFold>
         </div>
       </div>
     </section>
@@ -647,11 +661,11 @@ export function Checked() {
   return (
     <section aria-label="Checks against GROMACS and experiment">
       <h2 className="text-[18px] font-semibold tracking-[-0.015em] text-ink">Checked against GROMACS and experiment</h2>
-      <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="mt-3 grid gap-4 max-sm:gap-0 max-sm:divide-y max-sm:divide-line max-sm:rounded-lg max-sm:border max-sm:border-line max-sm:bg-paper sm:grid-cols-2 lg:grid-cols-4">
         {tiles(checks).map((t) => (
-          <li key={t.label} className="card rounded-xl border border-line bg-paper p-4">
-            <p className="nums font-mono text-[24px] font-semibold leading-none text-ink">{t.value}</p>
-            <p className="mt-2 text-[16px] font-medium leading-snug text-ink">{t.label}</p>
+          <li key={t.label} className="card px-4 py-3 max-sm:!shadow-none sm:rounded-xl sm:border sm:border-line sm:bg-paper sm:p-4">
+            <p className="nums font-mono text-[22px] font-semibold leading-none text-ink sm:text-[24px]">{t.value}</p>
+            <p className="mt-1.5 text-[16px] font-medium leading-snug text-ink sm:mt-2">{t.label}</p>
             <p className="mt-0.5 text-[16px] leading-snug text-muted">{t.note}</p>
           </li>
         ))}
@@ -663,7 +677,23 @@ export function Checked() {
         )}
       </ul>
 
-      <div className="mt-5 overflow-hidden rounded-none border-y border-t-2 border-b-line border-t-ink bg-paper">
+      <PhoneFold label={`GROMACS runs: ${gromacsRuns.runs.filter((r) => r.mdFinished).length} of ${gromacsRuns.runs.length} molecules ran to the end`} className={cx(PHONE_PART, "mt-2.5 sm:mt-5")}>
+        <p className="px-4 text-[16px] leading-snug text-muted sm:hidden">
+          GROMACS {gromacsRuns.gmxVersion.split("-")[0]}, energy minimisation, then {gromacsRuns.mdPs} ps MD at {gromacsRuns.dtFs} fs.
+        </p>
+        <ul className="mt-2 divide-y divide-line border-t border-line sm:hidden">
+          {gromacsRuns.runs.map((r) => (
+            <li key={r.molecule} className="px-4 py-2 text-[16px] leading-snug">
+              <span className="flex items-baseline justify-between gap-3 font-medium text-ink">
+                {r.molecule} <span className="text-accent">{r.mdFinished ? "ok" : "fail"}</span>
+              </span>
+              <span className="text-muted">
+                {r.beads} beads, charge {r.charge > 0 ? `+${r.charge}` : r.charge}, {r.water.toLocaleString("en-US")} water beads, {r.boxNm.toFixed(2)} nm box, Fmax {r.emFmax !== null ? `${r.emFmax.toFixed(1)} kJ/mol/nm` : "not read"}, {r.lincsWarnings} LINCS warnings
+              </span>
+            </li>
+          ))}
+        </ul>
+      <div className="overflow-hidden rounded-none border-y border-t-2 border-b-line border-t-ink bg-paper max-sm:hidden">
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line bg-side/40 px-5 py-3.5">
           <h3 className="text-[17px] font-semibold text-ink">GROMACS run stability</h3>
           <p className="font-mono text-[16px] text-muted">
@@ -701,6 +731,7 @@ export function Checked() {
           </table>
         </div>
       </div>
+      </PhoneFold>
     </section>
   );
 }
@@ -716,8 +747,9 @@ export function Sources() {
   ];
   return (
     <section aria-label="Sources">
-      <h2 className="text-[17px] font-semibold text-ink">Sources</h2>
-      <ul className="mt-2 flex flex-wrap gap-2">
+      <h2 className="text-[17px] font-semibold text-ink max-sm:hidden">Sources</h2>
+      <PhoneFold label="Sources" className={PHONE_PART}>
+      <ul className="flex flex-wrap gap-2 max-sm:px-4 max-sm:pb-4 sm:mt-2">
         {links.map((l) => (
           <li key={l.name}>
             <a href={l.url} target="_blank" rel="noreferrer" title={l.what} className={cx("card inline-flex h-8 items-center rounded-full border border-line bg-paper px-3 text-[16px] text-ink transition-colors hover:border-accent/50 hover:bg-raised", FOCUS)}>
@@ -726,6 +758,7 @@ export function Sources() {
           </li>
         ))}
       </ul>
+      </PhoneFold>
     </section>
   );
 }

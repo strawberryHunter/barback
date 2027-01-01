@@ -613,17 +613,17 @@ export default function App() {
             <Guide counts={catalogue.counts} dark={dark} beads={molecule ? molecule.beads.map((b, k) => ({ type: b.type, name: beadName(b, k, molecule.chem) })) : []} />
           </main>
         ) : view === "models" ? (
-          <main key="models" className={cx("mx-auto w-full min-w-0 max-w-[1240px] px-5 py-10", slide)}>
-            <h1 className="font-display text-[36px] leading-[1.06] text-ink sm:text-[44px]">Models &amp; validation</h1>
-            <p className="mb-7 mt-2 text-[18px] text-muted">Benchmarks, training sets, model comparisons, and GROMACS checks.</p>
-            <div className="space-y-8">
+          <main key="models" className={cx("mx-auto w-full min-w-0 max-w-[1240px] px-4 py-6 sm:px-5 sm:py-10", slide)}>
+            <h1 className="font-display text-[32px] leading-[1.06] text-ink sm:text-[44px]">Models &amp; validation</h1>
+            <p className="mb-5 mt-2 text-[17px] text-muted sm:mb-7 sm:text-[18px]">Benchmarks, training sets, model comparisons, and GROMACS checks.</p>
+            <div className="space-y-6 sm:space-y-8">
               <Benchmark />
               <BackBenchmark />
               <Built />
               <Checked />
               <Sources />
             </div>
-            <h2 className="mb-3 mt-10 font-display text-[26px] text-ink">In full</h2>
+            <h2 className="mb-3 mt-7 font-display text-[24px] text-ink sm:mt-10 sm:text-[26px]">In full</h2>
             <Models />
           </main>
         ) : view === "back" ? (

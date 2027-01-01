@@ -4,7 +4,7 @@
  */
 import account from "../data/provenance.json";
 import type { ComparisonRow, DataState, Provenance } from "../lib/provenance";
-import { Pill } from "./ui";
+import { cx, Pill, PhoneFold } from "./ui";
 
 const ACCOUNT = account as Provenance;
 
@@ -26,15 +26,38 @@ export function leaders(rows: ComparisonRow[], test: Test): string[] {
   return rows.filter((r) => r[test] === best).map((r) => r.model);
 }
 
+/** A part of the full account. On a phone its title is the button that opens it. */
 function Section({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
   return (
-    <section className="overflow-hidden rounded-xl border border-line">
-      <header className="flex flex-wrap items-baseline gap-x-3 border-b border-line bg-side px-3 py-2">
+    <section aria-label={title} className="overflow-hidden rounded-xl border border-line">
+      <header className="flex flex-wrap items-baseline gap-x-3 border-b border-line bg-side px-3 py-2 max-sm:hidden">
         <h2 className="text-[17px] font-semibold text-ink">{title}</h2>
         {note && <p className="text-[16px] text-muted">{note}</p>}
       </header>
-      {children}
+      <PhoneFold label={title} className="max-sm:[&>button]:px-3">
+        {note && <p className="border-t border-line px-3 pt-2.5 text-[16px] leading-snug text-muted sm:hidden">{note}</p>}
+        {children}
+      </PhoneFold>
     </section>
+  );
+}
+
+/** One measure of a comparison on a phone, where the columns of the table do not fit: what is counted, then each number with its name. */
+export function MeasureRows({ rows }: { rows: { title: string; values: { name: string; value: number | null; strong?: boolean }[] }[] }) {
+  return (
+    <ul className="divide-y divide-line sm:hidden">
+      {rows.map((r) => (
+        <li key={r.title} className="px-3 py-2 text-[16px] leading-snug">
+          <span className="block font-medium text-ink">{r.title}</span>
+          {r.values.map((v) => (
+            <span key={v.name} className={cx("mt-0.5 flex items-baseline justify-between gap-3", v.strong ? "font-semibold text-ink" : "text-muted")}>
+              <span>{v.name}</span>
+              <span className="whitespace-nowrap tabular-nums">{v.value === null ? "not asked" : `${v.value.toFixed(1)} %`}</span>
+            </span>
+          ))}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -61,10 +84,35 @@ function Against() {
       </th>
     </tr>
   );
+  const phone = "px-3 pt-2.5 text-[16px] font-semibold text-ink sm:hidden";
+  const part = "border-y border-line bg-side px-3 py-1.5 text-[16px] font-semibold leading-snug text-ink sm:hidden";
   return (
     <Section title={`Benchmark against ${against.tool}`} note="Share that comes out as in the published Martini 3 model.">
+      {unseen && <h3 className={cx(phone, "pb-2.5")}>On a library Barback never saw (M3-Bible)</h3>}
+      {never.map(({ title, set }) => (
+        <div key={title} className="sm:hidden">
+          <h4 className={part}>{title}</h4>
+          <MeasureRows rows={set.rows.map((r) => ({ title: r.measure, values: [{ name: "Barback", value: r.ours, strong: true }, { name: against.tool, value: r.theirs }] }))} />
+        </div>
+      ))}
+      <h3 className={cx(phone, "border-t border-line pb-2.5")}>On Barback's own library, each molecule left out first</h3>
+      {sets.map(({ title, set }) => (
+        <div key={title} className="sm:hidden">
+          <h4 className={part}>{title}</h4>
+          <MeasureRows
+            rows={set.rows.map((r) => ({
+              title: r.measure,
+              values: [
+                { name: "Barback, random folds", value: r.random, strong: true },
+                { name: "Barback, similar left out", value: r.similar },
+                { name: against.tool, value: r.theirs },
+              ],
+            }))}
+          />
+        </div>
+      ))}
       {unseen && (
-        <div className="overflow-x-auto border-b border-line">
+        <div className="overflow-x-auto border-b border-line max-sm:hidden">
           <table className="w-full min-w-[30rem] text-[16px]">
             <caption className="px-3 pt-2.5 text-left text-[17px] font-semibold text-ink">On a library Barback never saw (M3-Bible)</caption>
             <thead>
@@ -97,7 +145,7 @@ function Against() {
           </table>
         </div>
       )}
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto max-sm:hidden">
         <table className="w-full min-w-[34rem] text-[16px]">
           <caption className="px-3 pt-2.5 text-left text-[17px] font-semibold text-ink">On Barback's own library, each molecule left out first</caption>
           <thead>
@@ -133,7 +181,7 @@ function Against() {
           ))}
         </table>
       </div>
-      <div className="space-y-1.5 px-3 py-2.5 text-[16px] leading-relaxed text-muted">
+      <div className="space-y-1.5 px-3 py-2.5 text-[16px] leading-relaxed text-muted max-sm:border-t max-sm:border-line">
         {unseen && (
           <p>
             The library Barback never saw is M3-Bible: its molecules are in none of Barback's models, and nothing of it is in this page. {against.tool} gave no model for{" "}
@@ -159,21 +207,21 @@ export function Models() {
   const best = new Map(tests.map((t) => [t.key, leaders(comparison.rows, t.key)]));
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5 sm:space-y-4">
       <Against />
 
       <Section title="Trained models that run in this page" note="They are files of the page itself and run in your browser; no server takes part.">
-        <ul className="divide-y divide-line">
+        <ul className="divide-y divide-line max-sm:mt-2.5 max-sm:border-t max-sm:border-line">
           {models.map((m) => (
             <li key={m.file} className="px-3 py-3">
-              <div className="flex flex-wrap items-baseline gap-x-3">
+              <div className="items-baseline gap-x-3 sm:flex sm:flex-wrap">
                 <h3 className="text-[17px] font-semibold text-ink">{m.name}</h3>
                 <p className="min-w-0 flex-1 text-[16px] text-ink">{m.decides}</p>
                 <span className="whitespace-nowrap text-[16px] tabular-nums text-muted">
                   {m.file.replace("src/data/", "")}, {m.kB} kB
                 </span>
               </div>
-              <dl className="mt-1.5 grid grid-cols-[5.5rem_1fr] gap-x-3 gap-y-0.5 text-[16px]">
+              <dl className="mt-1.5 grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-[16px]">
                 <dt className="text-muted">What it is</dt>
                 <dd className="text-ink">{m.kind}</dd>
                 <dt className="text-muted">Trained on</dt>
@@ -189,7 +237,7 @@ export function Models() {
       </Section>
 
       <Section title="Data" note="Only what is marked as in the models has taught them anything.">
-        <ul className="divide-y divide-line">
+        <ul className="divide-y divide-line max-sm:mt-2.5 max-sm:border-t max-sm:border-line">
           {data.map((d) => (
             <li key={d.name} className="px-3 py-2.5">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -213,7 +261,10 @@ export function Models() {
       </Section>
 
       <Section title="Which kind of model names bead types best" note="Share of published beads that get their published type, when the atoms of the bead are given.">
-        <div className="overflow-x-auto">
+        <div className="mt-2.5 border-t border-line sm:hidden">
+          <MeasureRows rows={comparison.rows.map((r) => ({ title: `${r.model.charAt(0).toUpperCase() + r.model.slice(1)}${r.ships ? " (in this page)" : ""}`, values: tests.map((t) => ({ name: t.title, value: r[t.key], strong: best.get(t.key)?.includes(r.model) })) }))} />
+        </div>
+        <div className="overflow-x-auto max-sm:hidden">
           <table className="w-full min-w-[30rem] text-[16px]">
             <thead>
               <tr className="border-b border-line text-left text-[16px] text-muted">

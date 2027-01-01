@@ -59,7 +59,7 @@ export function Panel({ title, action, className, children }: { title?: string; 
 }
 
 /** Long words that a phone folds away behind a line to tap; from sm they simply stand there. */
-export function PhoneFold({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
+export function PhoneFold({ label, className, inner, children }: { label: string; className?: string; inner?: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <div className={className}>
@@ -67,7 +67,7 @@ export function PhoneFold({ label, className, children }: { label: string; class
         {label}
         <ChevronDown className={cx("size-4 shrink-0 transition-transform", open && "rotate-180")} aria-hidden="true" />
       </button>
-      <div className={cx(!open && "max-sm:hidden")}>{children}</div>
+      <div className={cx(!open && "max-sm:hidden", inner)}>{children}</div>
     </div>
   );
 }
