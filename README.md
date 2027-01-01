@@ -155,17 +155,17 @@ molecules, which the validation molecules took in 4 of the 5 parts of the second
 wrong together, so the second rows move by several points with the random start of the training.
 
 The type is the mean of two answers, a graph network and a hundred randomized decision trees. Alone they are
-right 89.5 % and 90 % of the time in the first row, 76.6 % and 80.4 % in the second, 71.5 % and 68 % in the third.
-On the random folds they agree on 93.1 % of beads; there the type is right 93.9 % of the time, against
-45.3 % where they do not, so the page marks the beads the two agree on. Many beads occur in several molecules
+right 90.1 % and 90 % of the time in the first row, 81.2 % and 80.3 % in the second, 72.2 % and 68 % in the third.
+On the random folds they agree on 93.9 % of beads; there the type is right 94 % of the time, against
+40.9 % where they do not, so the page marks the beads the two agree on. Many beads occur in several molecules
 with the same surroundings and are easy; the fifth column counts only those without an equal among the beads
 learned from.
 
-Against 0.8.4, on the same 342 molecules, types went from 88.3 % to 89.9 % in the first row and from 77.5 % to
-81.8 % in the second (molecules with the same skeleton are now always left out together, which makes that test
+When the trees joined in 0.9.0, types went, against 0.8.4 and on the same 342 molecules, from 88.3 % to 89.9 %
+in the first row and from 77.5 % to 81.8 % in the second (molecules with the same skeleton are now always left out together, which makes that test
 stricter). On the library never seen they went from 70.4 % to 71.8 %, which is within chance for 547 beads.
 The seven other kinds of model on the same beads and folds all do worse in each of the three tests; they are in
-[`validation/model-comparison.json`](validation/model-comparison.json) and on the page "Models & validation".
+[`validation/model-comparison.json`](validation/model-comparison.json) and on the page "Validation".
 
 Against the tool that exists, on molecules neither has an advantage on:
 [Auto-MartiniM3](https://github.com/Martini-Force-Field-Initiative/Automartini_M3) was run as a program on
@@ -176,8 +176,8 @@ as nothing found, 33.7 % and 15.4 % against 68.7 % and 49.9 %.
 
 On Barback's own library the same tool was run on the molecules of at most 25 heavy atoms and gave a
 model for 171 of 284. On those 171 it has the published mapping for 26.3 % of molecules and the published
-atoms and type for 16.1 % of beads; Barback, with each molecule left out of what it learned from, 75.7 % and
-76.6 % (62.6 % and 59.3 % when the similar molecules are left out too). Over all 284, with no model counted
+atoms and type for 16.1 % of beads; Barback, with each molecule left out of what it learned from, 76.6 % and
+73.5 % (62.6 % and 59.3 % when the similar molecules are left out too). Over all 284, with no model counted
 as nothing found, 15.8 % and 8.5 % against 75.7 % and 76.6 %. What is counted is agreement with the published
 models: Barback learned from published models and Auto-MartiniM3 works from rules, so this shows how well
 each reproduces them, not how well a model simulates. The first screen of the page shows the comparison on
