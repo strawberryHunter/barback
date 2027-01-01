@@ -92,7 +92,8 @@ export interface MapNetFile {
   hidden: number;
   layers: number;
   networks: Record<string, { shape: [number, number]; scale: number[]; bytes: string }>[];
-  trained: { molecules: number };
+  /** the published molecules it learned from, and the made-up molecules whose parent beads it was told to keep */
+  trained: { molecules: number; made?: number };
 }
 
 export interface MapNet {

@@ -3,7 +3,7 @@ import netFile from "../data/typenet.json";
 import reference from "./__fixtures__/typenet.json";
 import { library } from "./library";
 import { publishedTiles } from "./mapping";
-import { ATOM_FEATURES, beadGraph, netTypes, readTypeNet, type BeadGraph, type TypeNetFile } from "./typenet";
+import { NET_ATOM_FEATURES, netGraph, netTypes, readTypeNet, type BeadGraph, type TypeNetFile } from "./typenet";
 
 const file = netFile as unknown as TypeNetFile;
 const net = readTypeNet(file);
@@ -22,17 +22,17 @@ describe("the network that names bead types", () => {
     const phenol = library().find((m) => m.id === "PHEN")!;
     const tiles = publishedTiles(phenol);
     const oxygen = tiles.findIndex((t) => t.atoms.some((a) => phenol.chem.atoms[a].el === "O"));
-    const graph = beadGraph(phenol.chem, tiles[oxygen], 0);
+    const graph = netGraph(phenol.chem, tiles[oxygen], 0);
     expect(graph.atoms).toHaveLength(phenol.chem.atoms.length);
     expect(graph.weight.filter((w) => w > 0)).toHaveLength(tiles[oxygen].atoms.length);
     expect(graph.weight.filter((w) => w === 0.5)).toHaveLength(tiles[oxygen].shared.length);
-    const names = graph.atoms[tiles[oxygen].atoms.findIndex((a) => phenol.chem.atoms[a].el === "O")].map((i) => ATOM_FEATURES[i]);
-    expect(names).toEqual(expect.arrayContaining(["O", "1 hydrogens", "1 neighbours", "in the bead"]));
+    const names = graph.atoms[tiles[oxygen].atoms.findIndex((a) => phenol.chem.atoms[a].el === "O")].map((i) => NET_ATOM_FEATURES[i]);
+    expect(names).toEqual(expect.arrayContaining(["O", "1 hydrogens", "1 neighbours", "in the bead", "hbond donor", "hbond acceptor", "hydroxyl"]));
     expect(names).not.toContain("aromatic");
     // dodecane: a bead at one end does not see the other end
     const dodecane = library().find((m) => m.id === "DOD")!;
     const [first] = publishedTiles(dodecane);
-    const far = beadGraph(dodecane.chem, first, 0);
+    const far = netGraph(dodecane.chem, first, 0);
     expect(far.atoms.length).toBeLessThan(dodecane.chem.atoms.length);
     expect(Math.max(...far.bonds.flatMap(([i, j]) => [i, j]))).toBeLessThan(far.atoms.length);
   });
@@ -40,7 +40,7 @@ describe("the network that names bead types", () => {
   it("names only charged types for a charged bead and none for a neutral one", () => {
     const m = library().find((x) => x.id === "LTHR")!;
     const [tile] = publishedTiles(m);
-    const sum = (charge: number, charged: boolean) => netTypes(net, beadGraph(m.chem, tile, charge)).reduce((t, p, i) => (net.charged[i] === charged ? t + p : t), 0);
+    const sum = (charge: number, charged: boolean) => netTypes(net, netGraph(m.chem, tile, charge)).reduce((t, p, i) => (net.charged[i] === charged ? t + p : t), 0);
     expect(sum(-1, true)).toBeCloseTo(1, 9);
     expect(sum(0, false)).toBeCloseTo(1, 9);
   });
@@ -48,7 +48,7 @@ describe("the network that names bead types", () => {
   it("does not depend on the order of the atoms", () => {
     const m = library().find((x) => x.id === "CAFF")!;
     const [tile] = publishedTiles(m);
-    const graph = beadGraph(m.chem, tile, 0);
+    const graph = netGraph(m.chem, tile, 0);
     const n = graph.atoms.length;
     const back = (i: number) => n - 1 - i;
     const turned: BeadGraph = { atoms: [...graph.atoms].reverse(), weight: [...graph.weight].reverse(), bonds: graph.bonds.map(([i, j, kinds]) => [back(i), back(j), kinds]), extra: graph.extra };

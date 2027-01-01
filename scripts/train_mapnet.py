@@ -2,7 +2,7 @@
 """
 Trains the graph neural network that cuts a molecule into beads (src/lib/mapnet.ts) on the published mappings.
 
-  npx vite-node scripts/export_mappings.ts -- mappings.json
+  npx vite-node scripts/export_mappings.ts -- mappings.json [made.json]
   python scripts/train_mapnet.py mappings.json --out src/data/mapnet.json --checkpoint mapnet.pt   the network that ships
   python scripts/train_mapnet.py mappings.json --folds similar --out nets      one file per fold for scripts/benchmark.ts
   python scripts/train_mapnet.py mappings.json --choose similar --out choice   training, validation and test molecules
@@ -12,7 +12,10 @@ Needs torch and numpy. The network scores tiles, a mapping has the sum of the sc
 -log of the probability of the published mapping among all covers of the molecule (a conditional random field; the
 sums over covers run over the graph of partial covers of src/lib/lattice.ts). How often the published models use a
 fragment is an input, and it is counted without the molecule itself or without all molecules of its cluster, so that
-the network learns to do without. A molecule of a cluster of n similar ones counts n^-BALANCE. Several networks are
+the network learns to do without. A molecule of a cluster of n similar ones counts n^-BALANCE. Molecules that scripts/make_molecules.py made have no
+published mapping; of those, MADE counts the wish that the beads they keep from their parents come out again: the
+model is asked to make the covers that hold those beads likely, and is left free in the rest of the molecule. A made
+molecule is used only where every published molecule it comes from is used. Several networks are
 trained from different starts and their scores are averaged. The weights are written as whole numbers from -127 to 127
 with one factor per column, and everything reported here is measured with the written weights.
 
@@ -36,12 +39,15 @@ import torch.nn.functional as F
 HIDDEN, LAYERS, READ, NETWORKS = 48, 3, 64, 5
 EPOCHS, STEPS, RATE, DECAY, DROPOUT = 100, 6, 3e-3, 1e-2, 0.2
 WITHOUT_CLUSTER, BALANCE = 1.0, 0.0  # "all alike": what --choose picks most often (7 times out of 10)
+MADE, MADE_ATOMS, MADE_EDGES = 0.3, 20, 4000  # how much the made molecules count, and which of them are small enough to use
 PLAIN = False  # weights times the features of the tiles, without the network: the model of src/data/weights.json
 # what --choose compares on the validation molecules, as changes of the settings above
 SIMPLER = "weights alone"
-CHOICES = {SIMPLER: {"PLAIN": True, "RATE": 0.03, "EPOCHS": 40, "WITHOUT_CLUSTER": 0.0},
-           "all alike": {}, "by cluster": {"BALANCE": 0.5}, "by cluster, twice as long": {"BALANCE": 0.5, "EPOCHS": 200},
-           "by cluster, half with their cluster": {"BALANCE": 0.5, "WITHOUT_CLUSTER": 0.5}}
+CHOICES = {SIMPLER: {"PLAIN": True, "RATE": 0.03, "EPOCHS": 40, "WITHOUT_CLUSTER": 0.0, "MADE": 0.0},
+           "all alike": {"MADE": 0.0}, "by cluster": {"BALANCE": 0.5, "MADE": 0.0}, "by cluster, twice as long": {"BALANCE": 0.5, "EPOCHS": 200, "MADE": 0.0},
+           "by cluster, half with their cluster": {"BALANCE": 0.5, "WITHOUT_CLUSTER": 0.5, "MADE": 0.0},
+           "with made molecules": {}, "with made molecules, counting more": {"MADE": 1.0}}
+USUAL = dict(CHOICES)
 LOG_ODDS = 3  # as in src/lib/mapnet.ts
 NEVER = -1e6  # score of a tile that is not tried
 
@@ -51,6 +57,7 @@ class Molecule:
 
     def __init__(self, m, inputs, kinds, features):
         self.id, self.cluster, self.fold, self.trainable = m["id"], m["cluster"], {"random": m["random"], "similar": m["similar"]}, m["trainable"]
+        self.at, self.made = m["at"], m.get("made")
         n, tiles = len(m["atoms"]), m["tiles"]
         self.x = torch.zeros(n, inputs)
         for i, on in enumerate(m["atoms"]):
@@ -84,6 +91,11 @@ class Molecule:
         self.kind = [tuple(a) for a in m["atoms"]]
         self.cells = [(t["own"], t["shared"]) for t in tiles]
         self.names = {}
+        self.allow = None
+        if self.made:
+            hold = set(self.made["hold"])
+            atoms = {a for k in hold for a in tiles[k]["own"]}
+            self.allow = torch.tensor([k in hold or not (set(t["own"]) | set(t["shared"])) & atoms for k, t in enumerate(tiles)])
 
 
 def count(molecules, sizes):
@@ -139,6 +151,10 @@ class Batch:
         self.forward, self.backward = group(levels[edges[1]])[1:], group(levels[edges[0]])[::-1]
         self.used = torch.from_numpy(np.concatenate([m.used for m in molecules]))
 
+    def held(self):
+        """Which tiles a cover may hold when the beads taken over from the published parents are kept."""
+        return torch.cat([m.allow for m in self.molecules])
+
     def probabilities(self, score):
         """log of the sum over all covers of every molecule, and the probability of every tile."""
         a, b, tile, second = self.edges
@@ -178,6 +194,24 @@ class Surprise(torch.autograd.Function):
         return out * ctx.slope, None, None
 
 
+class Wish(torch.autograd.Function):
+    """-log of the share of the covers that keep the beads taken over from the published parents, weighted."""
+
+    @staticmethod
+    def forward(ctx, score, batch, weight, allow):
+        whole, p = batch.probabilities(score.detach())
+        kept, q = batch.probabilities(torch.where(allow, score.detach(), torch.tensor(NEVER, dtype=score.dtype)))
+        if not torch.isfinite(kept).all():
+            raise ValueError(f"no mapping keeps the beads of {[m.id for m, ok in zip(batch.molecules, torch.isfinite(kept).tolist()) if not ok]}")
+        of = torch.repeat_interleave(weight, torch.from_numpy(np.diff(batch.at)))
+        ctx.slope = (of * (p - q)).float()
+        return ((whole - kept) * weight).sum().float()
+
+    @staticmethod
+    def backward(ctx, out):
+        return out * ctx.slope, None, None, None
+
+
 class Network(torch.nn.Module):
     def __init__(self, inputs, kinds, features):
         super().__init__()
@@ -214,7 +248,13 @@ class Network(torch.nn.Module):
         return score[:, 0].masked_fill(~b.tried, NEVER)
 
 
-def train(molecules, data, seed, networks):
+def usable_made(made, molecules):
+    """The made molecules that are small enough and come only from published molecules that are being trained on."""
+    here = {m.at for m in molecules}
+    return [m for m in made if len(m.x) <= MADE_ATOMS and m.covers.shape[1] <= MADE_EDGES and all(p in here for p in m.made["parents"])]
+
+
+def train(molecules, data, seed, networks, made=()):
     """Networks trained on the molecules, and the counts that belong to them."""
     counts = count(molecules, data["keys"])
     family = defaultdict(list)
@@ -227,6 +267,14 @@ def train(molecules, data, seed, networks):
             continue  # a mapping with a shape that no other molecule has is not among the covers
         # the tiles to try stay the same: a shape can be known from the cluster alone
         known.append((m, alone, (with_counts(m, counts, family[m.cluster])[0], alone[1])))
+    wished = []
+    if MADE and made:
+        families = {m.at: m.cluster for m in molecules}
+        for m in usable_made(made, molecules):
+            clusters = {families[p] for p in m.made["parents"]}
+            alone = with_counts(m, counts, [x for c in clusters for x in family[c]])
+            m.cluster = min(clusters)
+            wished.append((m, alone, alone))
     out = []
     for k in range(networks):
         torch.manual_seed(1000 * seed + k)
@@ -236,12 +284,19 @@ def train(molecules, data, seed, networks):
         plan = torch.optim.lr_scheduler.OneCycleLR(optimizer, RATE, total_steps=EPOCHS * STEPS)
         net.train()
         for _ in range(EPOCHS):
-            for part in np.array_split(random.permutation(len(known)), STEPS):
+            # as many made molecules in an epoch as published ones
+            for part, share in zip(np.array_split(random.permutation(len(known)), STEPS), np.array_split(random.permutation(len(wished))[: len(known)], STEPS)):
                 chosen = [known[i] for i in part]
                 batch = Batch([m for m, _, _ in chosen], [far if random.random() < WITHOUT_CLUSTER else near for _, near, far in chosen])
                 weight = torch.tensor([len(family[m.cluster]) ** -BALANCE for m, _, _ in chosen], dtype=torch.float64)
                 optimizer.zero_grad()
-                Surprise.apply(net(batch), batch, weight / weight.sum()).backward()
+                loss = Surprise.apply(net(batch), batch, weight / weight.sum())
+                if len(share):
+                    extra = [wished[i] for i in share]
+                    other = Batch([m for m, _, _ in extra], [near for _, near, _ in extra])
+                    how_many = torch.full((len(extra),), 1 / len(extra), dtype=torch.float64)
+                    loss = loss + MADE * Wish.apply(net(other), other, how_many, other.held())
+                loss.backward()
                 torch.nn.utils.clip_grad_norm_(net.parameters(), 5.0)
                 optimizer.step()
                 plan.step()
@@ -264,9 +319,11 @@ def rounded(net):
     return out
 
 
-def write(path, nets, data, molecules):
+def write(path, nets, data, molecules, made=()):
+    """Writes the networks and what they were trained on: the published molecules, and the made-up ones that were used."""
+    trained = {"molecules": len(molecules), "made": len(usable_made(made, molecules)) if MADE and made else 0}
     file = {"atomInputs": data["atomInputs"], "bondInputs": data["bondInputs"], "tileInputs": data["tileInputs"], "hidden": HIDDEN, "layers": LAYERS,
-            "networks": [rounded(n) for n in nets], "trained": {"molecules": len(molecules)}}
+            "networks": [rounded(n) for n in nets], "trained": trained}
     Path(path).write_text(json.dumps(file, separators=(",", ":")) + "\n", encoding="utf8")
     return Path(path).stat().st_size / 1024
 
@@ -335,7 +392,7 @@ def tried(nets, counts, molecules):
     return {m.id: place(m, s) for m, s in zip(molecules, answers(nets, counts, molecules))}
 
 
-def choose(molecules, data, kind, k, folder):
+def choose(molecules, data, kind, k, folder, made=()):
     """One fifth is the test: choose the settings on the rest, train on the rest, and only then look at the test."""
     molecules = [m for m in molecules if m.trainable]
     of = Counter(m.cluster for m in molecules)
@@ -351,7 +408,7 @@ def choose(molecules, data, kind, k, folder):
         places = {}
         for q in range(4):
             learn, check = [m for m, p in zip(rest, quarter) if p != q], [m for m, p in zip(rest, quarter) if p == q]
-            nets, counts = train(learn, data, 100 + q, 2)
+            nets, counts = train(learn, data, 100 + q, 2, made)
             places.update(tried(nets, counts, check))
         globals().update({c: usual[c] for c in change})
         found[name] = {"validation, % by cluster": round(100 * share(places), 1), "validation, molecules": sum(p == 0 for p in places.values()), "of": len(places)}
@@ -360,7 +417,7 @@ def choose(molecules, data, kind, k, folder):
     places = {}
     for name in (SIMPLER, best):
         globals().update(CHOICES[name])
-        nets, counts = train(rest, data, 50 + k, NETWORKS)
+        nets, counts = train(rest, data, 50 + k, NETWORKS, made)
         for n in nets:
             rounded(n)
         places[name] = tried(nets, counts, test)
@@ -393,6 +450,7 @@ def main():
     ap.add_argument("--choose", choices=["random", "similar"], help="choose the settings on validation molecules and try them on test molecules instead")
     ap.add_argument("--sum-up", help="put the results of --choose in this folder together instead")
     ap.add_argument("--only", help="only these folds or parts, for example 0,1,2")
+    ap.add_argument("--settings", help="for --choose: compare only these of CHOICES, for example \"all alike,with made molecules\"")
     ap.add_argument("--check", help="also write the scores of a few molecules, for src/lib/mapnet.test.ts")
     ap.add_argument("--checkpoint", help="also keep the exact weights of the network that ships in this file (.pt)")
     ap.add_argument("--threads", type=int, default=1)
@@ -403,28 +461,39 @@ def main():
         Path(a.out).write_text(json.dumps(result, indent=1) + "\n", encoding="utf8")
         print({kind: {k: v for k, v in r.items() if k != "parts"} for kind, r in result.items()})
         return
+    if a.settings:
+        wanted = a.settings.split(",")
+        missing = [c for c in wanted if c not in CHOICES]
+        if missing:
+            raise SystemExit(f"no such settings: {missing}; there are {list(CHOICES)}")
+        CHOICES.clear()
+        CHOICES.update({SIMPLER: USUAL[SIMPLER], **{c: USUAL[c] for c in wanted}})
     data = json.loads(Path(a.mappings).read_text(encoding="utf8"))
-    molecules = [Molecule(m, len(data["atomInputs"]), len(data["bondInputs"]), len(data["tileInputs"])) for m in data["molecules"]]
+    all_of_them = [Molecule(m, len(data["atomInputs"]), len(data["bondInputs"]), len(data["tileInputs"])) for m in data["molecules"]]
+    molecules = [m for m in all_of_them if not m.made]
+    made = [m for m in all_of_them if m.made]
+    if made:
+        print(f"{len(made)} made molecules, {len(usable_made(made, molecules))} of them small enough to use", flush=True)
     started = time.time()
     if a.folds or a.choose:
         Path(a.out).mkdir(parents=True, exist_ok=True)
     wanted = [int(k) for k in a.only.split(",")] if a.only else range(5 if a.choose else 1 + max(m.fold["random"] for m in molecules))
     if a.choose:
         for k in wanted:
-            choose(molecules, data, a.choose, k, a.out)
+            choose(molecules, data, a.choose, k, a.out, made)
     elif a.folds:
         for k in wanted:
             learn = [m for m in molecules if m.fold[a.folds] != k]
-            nets, _ = train(learn, data, k, NETWORKS)
-            size = write(Path(a.out, f"{a.folds}-{k}-map.json"), nets, data, learn)
+            nets, _ = train(learn, data, k, NETWORKS, made)
+            size = write(Path(a.out, f"{a.folds}-{k}-map.json"), nets, data, learn, made)
             print(f"{a.folds} {k}: trained on {len(learn)} molecules, {size:.0f} kB, {time.time() - started:.0f} s", flush=True)
     else:
-        nets, counts = train(molecules, data, 1, NETWORKS)
+        nets, counts = train(molecules, data, 1, NETWORKS, made)
         if a.checkpoint:
             torch.save({"weights": [{n: t.detach().clone() for n, t in net.p.items()} for net in nets],
-                        "settings": {"hidden": HIDDEN, "layers": LAYERS, "read": READ, "epochs": EPOCHS, "steps": STEPS, "rate": RATE, "decay": DECAY, "dropout": DROPOUT, "without cluster": WITHOUT_CLUSTER, "balance": BALANCE},
+                        "settings": {"hidden": HIDDEN, "layers": LAYERS, "read": READ, "epochs": EPOCHS, "steps": STEPS, "rate": RATE, "decay": DECAY, "dropout": DROPOUT, "without cluster": WITHOUT_CLUSTER, "balance": BALANCE, "made": MADE},
                         "atomInputs": data["atomInputs"], "bondInputs": data["bondInputs"], "tileInputs": data["tileInputs"], "trained": {"molecules": len(molecules)}}, a.checkpoint)
-        size = write(a.out, nets, data, molecules)
+        size = write(a.out, nets, data, molecules, made)
         places = tried(nets, counts, [m for m in molecules if m.trainable])
         print(f"{a.out}: {size:.0f} kB, trained on {len(molecules)} molecules, gives {sum(p == 0 for p in places.values())} of {len(places)} their published mapping, {time.time() - started:.0f} s")
         if a.check:

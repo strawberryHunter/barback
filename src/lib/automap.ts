@@ -10,7 +10,7 @@ import { readMapNet, tileScores, type MapNet, type MapNetFile } from "./mapnet";
 import { FEATURES, mappingProblem, rankScored, sampleOf, teachesMapping, scores, solveScored, TileCounts, type Problem } from "./mapping";
 import type { Chem } from "./perceive";
 import { atomLabels, tileId, type Tile } from "./tiles";
-import { beadGraph, netTypes, readTypeNet, type TypeNet, type TypeNetFile } from "./typenet";
+import { beadGraph, netGraph, netTypes, readTypeNet, type TypeNet, type TypeNetFile } from "./typenet";
 import { readTypeTrees, treeTypes, type TypeTrees, type TypeTreesFile } from "./typetrees";
 import { beadProfile, splitType, typedBeads, voteTypes, type TypedBead, type Vote } from "./typing";
 
@@ -179,8 +179,9 @@ export function typeTile(chem: Chem, tile: Tile, charge: number, engine: Engine,
   const similar = list.map((v) => ({ ...v, part: v.part / total }));
   if (!engine.net || !engine.trees) return similar;
   const graph = beadGraph(chem, tile, charge);
+  const nGraph = netGraph(chem, tile, charge);
   const said = new Map<string, { byNetwork: number; byTrees: number }>();
-  netTypes(engine.net, graph).forEach((p, i) => said.set(engine.net!.types[i], { byNetwork: p, byTrees: 0 }));
+  netTypes(engine.net, nGraph).forEach((p, i) => said.set(engine.net!.types[i], { byNetwork: p, byTrees: 0 }));
   treeTypes(engine.trees, graph).forEach((p, i) => said.set(engine.trees!.types[i], { byNetwork: said.get(engine.trees!.types[i])?.byNetwork ?? 0, byTrees: p }));
   const seen = new Map(similar.map((v) => [v.type, v]));
   return [...new Set([...seen.keys(), ...said.keys()])]

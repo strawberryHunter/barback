@@ -160,6 +160,20 @@ export interface SplitResult {
   weights: number;
 }
 
+/** What the engine did on molecules that scripts/make_molecules.py made and nobody has modelled. */
+export interface MadeCheck {
+  molecules: number;
+  beads: number;
+  /** % of beads the model gives more than half the probability */
+  sure: number;
+  /** molecules whose files were written, of those tried */
+  files: { tried: number; written: number };
+  /** molecules where something was wrong: an atom in no bead, a bead too large, an unknown type, an answer that changes with the order of the atoms */
+  trouble: number;
+  /** the beads the made molecules keep from their published parents, which the mapping network is trained to hold */
+  held?: { molecules: number; beads: number };
+}
+
 export interface Provenance {
   models: TrainedModel[];
   data: DataSet[];
@@ -170,6 +184,8 @@ export interface Provenance {
   mapping: { random: number; similar: number; other: number | null };
   /** The mapping network with its settings chosen on validation molecules and tried on test molecules. */
   split: Record<"random" | "similar", SplitResult>;
+  /** What happened on made-up molecules, where there is no published answer; null when that check was not run. */
+  made: MadeCheck | null;
   against: Versus;
   checks: Checks;
 }
@@ -207,7 +223,7 @@ export interface Shipped {
   library: { sources: Record<string, Source>; molecules: { src: string; id?: string; name?: string; beads: [string, number[], unknown?][] }[] };
   typenet: { hidden: number; layers: number; networks: unknown[]; types: string[]; trained: { beads: number; molecules: number } };
   typetrees: { trees: unknown[]; columns: number[]; types: string[]; trained: { beads: number; molecules: number } };
-  mapnet: { hidden: number; layers: number; networks: unknown[]; trained: { molecules: number } };
+  mapnet: { hidden: number; layers: number; networks: unknown[]; trained: { molecules: number; made?: number } };
   /** validation/mapping-split.json: training, validation and test molecules for the mapping network. */
   split: Record<"random" | "similar", SplitResult>;
   logp: { trained: number; loo: { rmse: number; r2: number } };
@@ -231,6 +247,15 @@ export interface Shipped {
   bonded?: BondedRun[];
   /** validation/backward.json, where it exists: the other tool's atoms and Barback's own, a line per test molecule. */
   backward?: { tool: string; version: string; tries: number; forcefield: string; runs: { asked: number; came: number }; molecules: BackRow[]; barback: BackRow[] };
+  /** validation/made.json, where it exists: the engine on molecules nobody has modelled. */
+  made?: {
+    made: number;
+    beads: number;
+    "beads the model is sure of, %": number;
+    "kept from the published parents": { molecules: number; beads: number };
+    files: { tried: number; written: number };
+    trouble: unknown[];
+  };
   /** The size of each shipped file in kB. */
   kB: Record<"library" | "typenet" | "typetrees" | "mapnet" | "logp", number>;
 }
@@ -416,6 +441,19 @@ export function exampleOf(key: string, library: Shipped["library"], rows: Shippe
 
 const splitOf = ({ molecules, network, weights }: SplitResult): SplitResult => ({ molecules, network, weights });
 
+/** The check on made-up molecules, from validation/made.json. */
+export function madeOf(file: NonNullable<Shipped["made"]>): MadeCheck {
+  if (!file.made || !file.beads) throw new Error("the check on made-up molecules holds no molecule");
+  return {
+    molecules: file.made,
+    beads: file.beads,
+    sure: file["beads the model is sure of, %"],
+    files: { tried: file.files.tried, written: file.files.written },
+    trouble: file.trouble.length,
+    held: file["kept from the published parents"],
+  };
+}
+
 /** The whole account, from the parsed shipped files. Throws when a file lacks what the account needs. */
 export function gather(shipped: Shipped): Provenance {
   const { library, typenet, typetrees, mapnet, logp, benchmark, comparison, kB } = shipped;
@@ -458,7 +496,7 @@ export function gather(shipped: Shipped): Provenance {
       name: "Mapping network",
       decides: "Which atoms go together into one bead.",
       kind: `graph neural network that scores every way to cover the molecule, ${mapnet.networks.length} networks of ${mapnet.layers} layers of ${mapnet.hidden}`,
-      trainedOn: `${mapnet.trained.molecules} published models`,
+      trainedOn: mapnet.trained.made ? `${mapnet.trained.molecules} published models and ${mapnet.trained.made} made-up molecules` : `${mapnet.trained.molecules} published models`,
       file: "src/data/mapnet.json",
       kB: kB.mapnet,
       tested: `The same mapping as published for ${random["same mapping, % of molecules"]} % of molecules in random folds, ${similar["same mapping, % of molecules"]} % when similar molecules are left out, ${external["same mapping, % of molecules"]} % on the other data set.`,
@@ -539,6 +577,7 @@ export function gather(shipped: Shipped): Provenance {
       other: folds.external ? asked(external, "same mapping, % of molecules", "external") : null,
     },
     split: { random: splitOf(shipped.split.random), similar: splitOf(shipped.split.similar) },
+    made: shipped.made ? madeOf(shipped.made) : null,
     against: versus(shipped.automartini),
     checks: checksOf(shipped.sasa, shipped.backmap, shipped.measured, shipped.timing, shipped.bonded, shipped.backward),
   };

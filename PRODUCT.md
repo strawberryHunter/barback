@@ -28,7 +28,7 @@ Used alongside GROMACS, `martinize2`, and `insane` on local workstations and HPC
 - Reproducibility over spectacle: the browser, CLI, and MCP server share one engine and one summary formatter.
 
 ## Evidence on Hand
-- Forward vs Auto-MartiniM3 on 154 unseen molecules (`M3-Bible`): 62.3% vs 36.4% exact mapping; 46.5% vs 17.2% atoms + bead type.
+- Forward vs Auto-MartiniM3 on 154 unseen molecules (`M3-Bible`): 70.8% vs 36.4% exact mapping; 51.2% vs 17.2% atoms + bead type.
 - Backmapping vs Backward on 8 test molecules (80 shapes): 100.0% vs 51.0% chirality kept (610/610 vs 299/586); 100.0% vs 75.7% rigid torsions (300/300 vs 227/300); 0.087 nm vs 0.109 nm mean heavy-atom RMSD (Backward bond lengths closer: 0.006 vs 0.015 nm after OpenFF relaxation).
 - Surface area vs `gmx sasa` over 90 molecules: 0.24% median difference.
 - Direct GROMACS 2024.5 stability verification across 5 diverse molecules (ATP, Cholesterol, Caffeine, Ibuprofen, Aspirin): all converged EM and completed 20 ps MD at 20 fs with 0 LINCS warnings.

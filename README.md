@@ -116,9 +116,9 @@ number is measured, with a worked example, is on the page "How it was tested"
 
 | | mapping identical | published beads found | bonds right | type identical | type identical, no equal bead learned | within one level | atoms and type both right |
 |---|---|---|---|---|---|---|---|
-| random folds | 76.3 % | 89.4 % | 95.8 % | 90.5 % | 77.6 % | 96 % | 82.5 % |
-| the most similar molecules left out | 53.8 % | 75.2 % | 90.6 % | 81.9 % | 75.8 % | 91.6 % | 63.5 % |
-| 172 molecules from a library it has never seen (547 beads) | 68.6 % | 67.3 % | 84.9 % | 71.8 % | 69.9 % | 94.7 % | 48.1 % |
+| random folds | 77.5 % | 90 % | 95.9 % | 90.7 % | 78 % | 96.2 % | 83 % |
+| the most similar molecules left out | 55.8 % | 77.4 % | 91 % | 82.3 % | 76.4 % | 91.6 % | 65.7 % |
+| 172 molecules from a library it has never seen (547 beads) | 67.4 % | 68 % | 85.3 % | 70.9 % | 68.8 % | 94.5 % | 47.5 % |
 
 Types are asked for 2,154 beads of 383 molecules in the first two rows, mappings for 342 of these molecules: the 18
 steroids and 24 amino acids added in 0.9.0 teach bead types only, because the mapping model of that version, trained
@@ -126,20 +126,31 @@ on them too, found fewer of the other published mappings. Left out of the mappin
 or peptide should not be expected to get the published mapping.
 
 Since 0.10.0 a graph network scores the mappings; before, 90 log-linear weights did. On the same molecules the
-published mapping went from 68.7 % to 76.3 % in the first row, from 43.3 % to 53.8 % in the second and from 59.3 %
-to 68.6 % in the third, a library that was not looked at while the network was built. Because its settings were
-chosen among several, it was also put through a split into training, validation and test molecules (60, 20 and 20 %,
-five times, so that every molecule is tested once; [`validation/mapping-split.json`](validation/mapping-split.json)):
-the settings are chosen on the validation molecules and the test molecules are looked at once.
+published mapping went from 68.7 % to 77.5 % in the first row, from 43.3 % to 55.8 % in the second and from 59.3 %
+to 67.4 % in the third, a library that was not looked at while the network was built.
+
+Since 0.11.0 the network also learns from 3,000 molecules that nobody has modelled (`scripts/make_molecules.py`):
+published molecules are cut at a single bond and joined crosswise, given a common group in place of a hydrogen, or a
+CH of an aromatic ring becomes N. They have no published mapping, but a bead of the parent that the change does not
+touch (no atom of it changed or within two bonds of one that did) should still be a bead. The network is asked to
+make such mappings likely and is left free in the rest of the molecule. On the 342 published molecules that is worth
+1.2 points in the first row and 2.0 in the second; on the library never seen it cost 1.2 points (two molecules), while
+the beads it finds there went up by 0.7. What the engine does on those made molecules, where there is no answer to
+compare with, is in [`validation/made.json`](validation/made.json) (`scripts/check_made.ts`).
+
+Because the settings of the network were chosen among several, it was also put through a split into training,
+validation and test molecules (60, 20 and 20 %, five times, so that every molecule is tested once;
+[`validation/mapping-split.json`](validation/mapping-split.json)): the settings are chosen on the validation
+molecules and the test molecules are looked at once. In 0.11.0 the choice was whether to train with the made
+molecules, which the validation molecules took in 4 of the 5 parts of the second row and 2 of 5 in the first.
 
 | published mapping found, test molecules only | network | log-linear weights |
 |---|---|---|
-| split at random | 75.1 % | 67.8 % |
-| similar molecules never split | 54.1 % | 40.6 % |
+| split at random | 76.6 % | 67.8 % |
+| similar molecules never split | 53.2 % | 40.6 % |
 
 69 of the 342 molecules are nucleotides of one family. With the similar molecules left out they tend to be right or
-wrong together, so the second rows move by several points with the random start of the training. Without them the
-second row of the first table is 59 %, against 50.2 % for the weights.
+wrong together, so the second rows move by several points with the random start of the training.
 
 The type is the mean of two answers, a graph network and a hundred randomized decision trees. Alone they are
 right 89.5 % and 90 % of the time in the first row, 76.6 % and 80.4 % in the second, 71.5 % and 68 % in the third.
@@ -158,14 +169,14 @@ Against the tool that exists, on molecules neither has an advantage on:
 [Auto-MartiniM3](https://github.com/Martini-Force-Field-Initiative/Automartini_M3) was run as a program on
 the 166 molecules of at most 25 heavy atoms of a library Barback never saw (M3-Bible; in none of its models)
 and gave a model for 154. On those 154 it has the published mapping for 36.4 % of molecules and the
-published atoms and type for 17.2 % of beads; Barback 71.4 % and 51.7 %. Over all 166, with no model counted
-as nothing found, 33.7 % and 15.4 % against 69.9 % and 50.7 %.
+published atoms and type for 17.2 % of beads; Barback 70.8 % and 51.2 %. Over all 166, with no model counted
+as nothing found, 33.7 % and 15.4 % against 68.7 % and 49.9 %.
 
 On Barback's own library the same tool was run on the molecules of at most 25 heavy atoms and gave a
 model for 171 of 284. On those 171 it has the published mapping for 26.3 % of molecules and the published
-atoms and type for 16.1 % of beads; Barback, with each molecule left out of what it learned from, 74.9 % and
-72.9 % (61.4 % and 56.3 % when the similar molecules are left out too). Over all 284, with no model counted
-as nothing found, 15.8 % and 8.5 % against 74.3 % and 76 %. What is counted is agreement with the published
+atoms and type for 16.1 % of beads; Barback, with each molecule left out of what it learned from, 75.7 % and
+76.6 % (62.6 % and 59.3 % when the similar molecules are left out too). Over all 284, with no model counted
+as nothing found, 15.8 % and 8.5 % against 75.7 % and 76.6 %. What is counted is agreement with the published
 models: Barback learned from published models and Auto-MartiniM3 works from rules, so this shows how well
 each reproduces them, not how well a model simulates. The first screen of the page shows the comparison on
 the library Barback never saw; the page "Models and validation" shows both, the kinds of model that were
@@ -318,6 +329,10 @@ is compared with by `npx vite-node scripts/train_mapping.ts`, the free-energy fi
 `npx vite-node scripts/fit_logp.ts`, and the type network with `npx vite-node scripts/export_beads.ts` followed by
 `python scripts/train_types.py` (PyTorch; the weights ship as int8 and the browser runs them on its own) and
 `python scripts/train_trees.py` (scikit-learn; two bytes a node).
+The molecules nobody has modelled are made with
+`python scripts/make_molecules.py graphs.json --count 3000 --out made.json --sdf <folder>` (RDKit, after
+`npx vite-node scripts/export_graphs.ts -- graphs.json`) and checked with
+`npx vite-node scripts/check_made.ts -- made.json <folder>`.
 `npx vite-node scripts/benchmark.ts` writes the tables above, `npx vite-node scripts/check_guide.ts`
 checks every sentence of the bead-type guide against the official interaction table, and
 `npx vite-node scripts/check_sites.ts -- --sm <M3-Small-Molecules>` compares the virtual sites with the

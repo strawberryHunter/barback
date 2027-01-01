@@ -174,10 +174,17 @@ import train_mapnet as t
 # three atoms in a row; the covers are 0|1|2, 01|2, 0|12 and 012, and the last edge of 0|12 lays two tiles at once
 cells = [[0], [1], [2], [0, 1], [1, 2], [0, 1, 2]]
 edges = [(0, 1, 0, -1), (0, 2, 3, -1), (0, 3, 0, 4), (0, 3, 5, -1), (1, 2, 1, -1), (2, 3, 2, -1)]  # in the order of the states, as export_mappings.ts writes them
-m = t.Molecule({"id": "a", "cluster": 0, "random": 0, "similar": 0, "trainable": True, "atoms": [[0], [1], [0]], "bonds": [[0, 1, 0], [1, 2, 0]],
+made = {"id": "b", "cluster": -1, "random": -1, "similar": -1, "trainable": False, "at": -1, "made": {"how": "aza", "parents": [0], "hold": [3]}}
+m = t.Molecule({"id": "a", "cluster": 0, "random": 0, "similar": 0, "trainable": True, "at": 0, "atoms": [[0], [1], [0]], "bonds": [[0, 1, 0], [1, 2, 0]],
                 "tiles": [{"own": c, "shared": [], "around": []} for c in cells], "features": [[] for _ in cells], "small": [False] * 6, "keys": [[i] * 4 for i in range(6)],
                 "others": [[], [], [], []], "used": [0, 0, 1, 1, 0, 0], "published": [3, 2],
                 "covers": {"states": 4, **dict(zip(("from", "to", "tile", "second"), map(list, zip(*edges))))}}, 2, 1, 3)
+# the same molecule as one that was made, which keeps the bead 01 of its parent: only the cover 01|2 keeps it
+from_made = dict(json.loads(json.dumps({k: v for k, v in vars(m).items() if k in ()})), **made)
+second = t.Molecule({**{k: v for k, v in zip(("atoms", "bonds", "tiles", "features", "small", "keys", "others", "used", "published"),
+                                             ([[0], [1], [0]], [[0, 1, 0], [1, 2, 0]], [{"own": c, "shared": [], "around": []} for c in cells], [[] for _ in cells], [False] * 6,
+                                              [[i] * 4 for i in range(6)], [[], [], [], []], [0] * 6, []))},
+                     "covers": {"states": 4, **dict(zip(("from", "to", "tile", "second"), map(list, zip(*edges))))}, **from_made}, 2, 1, 3)
 score = [0.3, -1.2, 0.8, 1.1, -0.4, 0.9]
 covers = [(0, 1, 2), (3, 2), (0, 4), (5,)]
 weigh = [math.exp(sum(score[k] for k in c)) for c in covers]
@@ -189,10 +196,16 @@ for kind in ("random", "similar"):
     for k in range(5):
         places = {"weights alone": {f"m{k}": 1, f"n{k}": 0}, "chosen": {f"m{k}": 0, f"n{k}": None if k == 0 else 2}}
         open(f"{sys.argv[2]}/{kind}-{k}.json", "w").write(json.dumps({"training and validation": 8, "chosen": "all alike", "choices": {"all alike": {"validation, % by cluster": 60}}, "test": places}))
-print(json.dumps({"whole": whole.tolist(), "byHand": math.log(sum(weigh)), "p": p.tolist(), "pByHand": [sum(w for w, c in zip(weigh, covers) if k in c) / sum(weigh) for k in range(6)],
+kept = t.Batch([second], [(second.features, np.ones(6, dtype=bool))])
+surprise = float(t.Wish.apply(torch.tensor(score, dtype=torch.float32), kept, torch.ones(1, dtype=torch.float64), kept.held()))
+print(json.dumps({"allowed": second.allow.tolist(), "surprise": surprise, "surpriseByHand": math.log(sum(weigh)) - math.log(weigh[1]),
+                  "whole": whole.tolist(), "byHand": math.log(sum(weigh)), "p": p.tolist(), "pByHand": [sum(w for w, c in zip(weigh, covers) if k in c) / sum(weigh) for k in range(6)],
                   "place": t.place(m, np.array(score)), "together": all(len({q for g, q in zip(groups, part) if g == h}) == 1 for h in groups), "sizes": sorted(part.count(k) for k in range(3)), "sum": t.sum_up(sys.argv[2])["similar"]}))
 `;
-      const out = python(code, folder) as { whole: number[]; byHand: number; p: number[]; pByHand: number[]; place: number; together: boolean; sizes: number[]; sum: Record<string, unknown> };
+      const out = python(code, folder) as { allowed: boolean[]; surprise: number; surpriseByHand: number; whole: number[]; byHand: number; p: number[]; pByHand: number[]; place: number; together: boolean; sizes: number[]; sum: Record<string, unknown> };
+      // a made molecule keeps the bead 01 of its parent: the tiles 0, 1, 4 and 5 hold one of its atoms and are out
+      expect(out.allowed).toEqual([false, false, true, true, false, false]);
+      expect(out.surprise).toBeCloseTo(out.surpriseByHand, 5);
       for (const w of out.whole) expect(w).toBeCloseTo(out.byHand, 6);
       out.p.forEach((p, i) => expect(p).toBeCloseTo(out.pByHand[i % 6], 6));
       expect(out.place).toBe(0); // 01|2 has the highest score of the four

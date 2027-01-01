@@ -202,7 +202,7 @@ function Terms({ rows }: { rows: { name: string; text: ReactNode }[] }) {
 }
 
 export function Method({ dark }: { dark: boolean }) {
-  const { asked, comparison, mapping, split, against, checks } = ACCOUNT;
+  const { asked, comparison, mapping, split, made, against, checks } = ACCOUNT;
   const page = comparison.rows.find((r) => r.model === ANSWER);
   if (!page) throw new Error(`the comparison of models has no row "${ANSWER}"`);
   const tests = TESTS.flatMap((t) => {
@@ -255,7 +255,7 @@ export function Method({ dark }: { dark: boolean }) {
       <section aria-labelledby="method-split" className="overflow-hidden rounded-xl border border-line bg-paper">
         <h2 id="method-split" className="px-3 pt-3 text-[20px] font-semibold text-ink sm:px-5 sm:pt-5">Training, validation and test kept apart</h2>
         <p className="max-w-[80ch] px-3 pt-1 text-[16px] leading-relaxed text-muted sm:px-5">
-          Trying many settings and keeping the best one flatters the result. So the network that makes the mappings was also put through a stricter test on {split.similar.molecules} molecules, split in three. The simpler scoring of version 0.9 went through the same split.
+          Trying many settings and keeping the best one flatters the result. So the network that makes the mappings was also put through a stricter test on {split.similar.molecules} molecules, split in three: the validation molecules decide the settings, and the test molecules are looked at once. In this version the settings to decide were whether to learn from the made-up molecules below. The simpler scoring of version 0.9 went through the same split.
         </p>
         <div className="px-3 pt-4 sm:px-5">
           <SplitFigure />
@@ -273,6 +273,33 @@ export function Method({ dark }: { dark: boolean }) {
           ))}
         </div>
       </section>
+
+      {made && (
+        <Section title="Molecules nobody has modelled">
+          <p className="max-w-[80ch] px-3 pb-1 text-[16px] leading-relaxed text-muted sm:px-5">
+            {many(made.molecules)} molecules were built from the published ones by joining two of them, swapping a common group, or turning a ring carbon into nitrogen. None of them has a published mapping, so they cannot say what is right. What they can say is what must not change: where the change is at least two bonds away, the beads of the parent molecule should survive. The network is trained to keep those {made.held ? many(made.held.beads) : "held"} beads and is left free everywhere else. Each one was then run through the finished engine as a reader would.
+          </p>
+          <Terms
+            rows={[
+              { name: "Built and run", text: `${many(made.molecules)} molecules, ${many(made.beads)} beads, 4 to 36 heavy atoms. ${made.held ? `${many(made.held.molecules)} of them keep ${many(made.held.beads)} beads of a published parent.` : ""}` },
+              { name: "Beads the model is sure of", text: `${made.sure} % get more than half the probability. A low probability is not a mistake; it says the engine found a close second mapping.` },
+              { name: "Files written", text: `${made.files.written} of ${made.files.tried} molecules were taken all the way to a GROMACS folder, to see that the engine writes files for molecules it has never met.` },
+              {
+                name: "Molecules in trouble",
+                text: (
+                  <>
+                    {made.trouble} of {many(made.molecules)} failed a check: an atom in no bead, a bead too large, an unknown type, a file that could not be written, or an answer that changes when the atoms are given in the reverse order. Every one of them, and what went wrong, is named in{" "}
+                    <a className={cx("text-accent underline underline-offset-2", FOCUS)} href={`${REPO}validation/made.json`} target="_blank" rel="noreferrer">
+                      validation/made.json
+                    </a>
+                    .
+                  </>
+                ),
+              },
+            ]}
+          />
+        </Section>
+      )}
 
       <Section title="What counts as right">
         <Terms

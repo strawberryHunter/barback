@@ -1,25 +1,23 @@
 {
  "random": {
   "molecules": 342,
-  "network": 75.1,
+  "network": 76.6,
   "weights": 67.8,
-  "among the first three, network": 91.8,
-  "only the network": 39,
-  "only the weights": 14,
+  "among the first three, network": 91.2,
+  "only the network": 41,
+  "only the weights": 11,
   "parts": [
    {
     "training and validation": 273,
-    "chosen": "all alike",
+    "chosen": "with made molecules",
     "validation": {
      "weights alone": 58.0,
      "all alike": 64.0,
-     "by cluster": 61.6,
-     "by cluster, twice as long": 62.7,
-     "by cluster, half with their cluster": 62.3
+     "with made molecules": 67.5
     },
     "test": {
      "molecules": 69,
-     "network": 51,
+     "network": 53,
      "weights": 49
     }
    },
@@ -29,9 +27,7 @@
     "validation": {
      "weights alone": 67.2,
      "all alike": 69.8,
-     "by cluster": 67.5,
-     "by cluster, twice as long": 68.4,
-     "by cluster, half with their cluster": 66.3
+     "with made molecules": 65.5
     },
     "test": {
      "molecules": 69,
@@ -41,17 +37,15 @@
    },
    {
     "training and validation": 274,
-    "chosen": "all alike",
+    "chosen": "with made molecules",
     "validation": {
      "weights alone": 56.3,
      "all alike": 62.5,
-     "by cluster": 59.3,
-     "by cluster, twice as long": 59.6,
-     "by cluster, half with their cluster": 60.1
+     "with made molecules": 64.5
     },
     "test": {
      "molecules": 68,
-     "network": 54,
+     "network": 57,
      "weights": 49
     }
    },
@@ -61,9 +55,7 @@
     "validation": {
      "weights alone": 60.7,
      "all alike": 67.9,
-     "by cluster": 64.3,
-     "by cluster, twice as long": 65.4,
-     "by cluster, half with their cluster": 66.6
+     "with made molecules": 65.5
     },
     "test": {
      "molecules": 68,
@@ -77,9 +69,7 @@
     "validation": {
      "weights alone": 54.3,
      "all alike": 63.9,
-     "by cluster": 56.4,
-     "by cluster, twice as long": 59.6,
-     "by cluster, half with their cluster": 61.3
+     "with made molecules": 63.0
     },
     "test": {
      "molecules": 68,
@@ -91,21 +81,19 @@
  },
  "similar": {
   "molecules": 342,
-  "network": 54.1,
+  "network": 53.2,
   "weights": 40.6,
-  "among the first three, network": 71.1,
-  "only the network": 65,
-  "only the weights": 19,
+  "among the first three, network": 71.6,
+  "only the network": 63,
+  "only the weights": 20,
   "parts": [
    {
     "training and validation": 273,
-    "chosen": "by cluster, half with their cluster",
+    "chosen": "with made molecules",
     "validation": {
      "weights alone": 51.5,
      "all alike": 55.2,
-     "by cluster": 56.4,
-     "by cluster, twice as long": 55.6,
-     "by cluster, half with their cluster": 57.0
+     "with made molecules": 57.1
     },
     "test": {
      "molecules": 69,
@@ -119,9 +107,7 @@
     "validation": {
      "weights alone": 47.8,
      "all alike": 52.7,
-     "by cluster": 52.6,
-     "by cluster, twice as long": 52.6,
-     "by cluster, half with their cluster": 52.2
+     "with made molecules": 50.8
     },
     "test": {
      "molecules": 69,
@@ -131,49 +117,43 @@
    },
    {
     "training and validation": 274,
-    "chosen": "by cluster",
+    "chosen": "with made molecules",
     "validation": {
      "weights alone": 51.7,
      "all alike": 53.6,
-     "by cluster": 57.6,
-     "by cluster, twice as long": 57.4,
-     "by cluster, half with their cluster": 56.9
+     "with made molecules": 57.0
     },
     "test": {
      "molecules": 68,
-     "network": 42,
+     "network": 39,
      "weights": 33
     }
    },
    {
     "training and validation": 274,
-    "chosen": "all alike",
+    "chosen": "with made molecules",
     "validation": {
      "weights alone": 45.6,
      "all alike": 51.4,
-     "by cluster": 49.4,
-     "by cluster, twice as long": 51.3,
-     "by cluster, half with their cluster": 50.8
+     "with made molecules": 51.8
     },
     "test": {
      "molecules": 68,
-     "network": 37,
+     "network": 38,
      "weights": 28
     }
    },
    {
     "training and validation": 274,
-    "chosen": "by cluster, twice as long",
+    "chosen": "with made molecules",
     "validation": {
      "weights alone": 47.1,
      "all alike": 51.8,
-     "by cluster": 54.2,
-     "by cluster, twice as long": 56.5,
-     "by cluster, half with their cluster": 53.8
+     "with made molecules": 55.2
     },
     "test": {
      "molecules": 68,
-     "network": 39,
+     "network": 38,
      "weights": 40
     }
    }

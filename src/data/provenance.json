@@ -14,10 +14,10 @@
    "name": "Mapping network",
    "decides": "Which atoms go together into one bead.",
    "kind": "graph neural network that scores every way to cover the molecule, 5 networks of 3 layers of 48",
-   "trainedOn": "345 published models",
+   "trainedOn": "345 published models and 1508 made-up molecules",
    "file": "src/data/mapnet.json",
    "kB": 365,
-   "tested": "The same mapping as published for 76.3 % of molecules in random folds, 53.8 % when similar molecules are left out, 68.6 % on the other data set.",
+   "tested": "The same mapping as published for 77.5 % of molecules in random folds, 55.8 % when similar molecules are left out, 67.4 % on the other data set.",
    "script": "scripts/train_mapnet.py"
   },
   {
@@ -26,8 +26,8 @@
    "kind": "graph neural network, 3 networks of 4 layers of 48, 106 types",
    "trainedOn": "2189 beads of 387 published models",
    "file": "src/data/typenet.json",
-   "kB": 398,
-   "tested": "Names 89.5 % of beads as published in random folds, 76.6 % when similar molecules are left out, 71.5 % on the other data set.",
+   "kB": 497,
+   "tested": "Names 90.1 % of beads as published in random folds, 81.2 % when similar molecules are left out, 72.2 % on the other data set.",
    "script": "scripts/train_types.py"
   },
   {
@@ -37,7 +37,7 @@
    "trainedOn": "2189 beads of 387 published models",
    "file": "src/data/typetrees.json",
    "kB": 195,
-   "tested": "Names 90 % of beads as published in random folds, 80.4 % when similar molecules are left out, 68 % on the other data set.",
+   "tested": "Names 90 % of beads as published in random folds, 80.3 % when similar molecules are left out, 68 % on the other data set.",
    "script": "scripts/train_trees.py"
   },
   {
@@ -232,9 +232,16 @@
    {
     "model": "network and trees together",
     "ships": true,
-    "random": 90.5,
-    "similar": 81.9,
-    "other": 71.8
+    "random": 90.7,
+    "similar": 82.3,
+    "other": 70.9
+   },
+   {
+    "model": "graph neural network",
+    "ships": true,
+    "random": 90.1,
+    "similar": 81.2,
+    "other": 72.2
    },
    {
     "model": "random forest",
@@ -254,7 +261,7 @@
     "model": "randomized trees on counts of atoms",
     "ships": true,
     "random": 90,
-    "similar": 80.4,
+    "similar": 80.3,
     "other": 68
    },
    {
@@ -270,13 +277,6 @@
     "random": 89,
     "similar": 77.6,
     "other": 61.8
-   },
-   {
-    "model": "graph neural network",
-    "ships": true,
-    "random": 89.5,
-    "similar": 76.6,
-    "other": 71.5
    },
    {
     "model": "logistic regression",
@@ -310,33 +310,47 @@
   "unlike": {
    "random": {
     "beads": 722,
-    "right": 77.6
+    "right": 78
    },
    "similar": {
     "beads": 1502,
-    "right": 75.8
+    "right": 76.4
    },
    "other": {
     "beads": 448,
-    "right": 69.9
+    "right": 68.8
    }
   }
  },
  "mapping": {
-  "random": 76.3,
-  "similar": 53.8,
-  "other": 68.6
+  "random": 77.5,
+  "similar": 55.8,
+  "other": 67.4
  },
  "split": {
   "random": {
    "molecules": 342,
-   "network": 75.1,
+   "network": 76.6,
    "weights": 67.8
   },
   "similar": {
    "molecules": 342,
-   "network": 54.1,
+   "network": 53.2,
    "weights": 40.6
+  }
+ },
+ "made": {
+  "molecules": 3000,
+  "beads": 16140,
+  "sure": 95.1,
+  "files": {
+   "tried": 400,
+   "written": 390
+  },
+  "trouble": 61,
+  "held": {
+   "molecules": 1982,
+   "beads": 4886
   }
  },
  "against": {
@@ -348,14 +362,14 @@
     {
      "measure": "Molecules with the published mapping",
      "theirs": 26.3,
-     "random": 74.9,
-     "similar": 61.4
+     "random": 76.6,
+     "similar": 62.6
     },
     {
      "measure": "Beads with the published atoms and type",
      "theirs": 16.1,
-     "random": 72.9,
-     "similar": 56.3
+     "random": 73.5,
+     "similar": 59.3
     }
    ]
   },
@@ -365,14 +379,14 @@
     {
      "measure": "Molecules with the published mapping",
      "theirs": 15.8,
-     "random": 74.3,
-     "similar": 58.8
+     "random": 75.7,
+     "similar": 59.9
     },
     {
      "measure": "Beads with the published atoms and type",
      "theirs": 8.5,
-     "random": 76,
-     "similar": 60.7
+     "random": 76.6,
+     "similar": 63
     }
    ]
   },
@@ -383,12 +397,12 @@
      {
       "measure": "Molecules with the published mapping",
       "theirs": 36.4,
-      "ours": 71.4
+      "ours": 70.8
      },
      {
       "measure": "Beads with the published atoms and type",
       "theirs": 17.2,
-      "ours": 51.7
+      "ours": 51.2
      }
     ]
    },
@@ -398,12 +412,12 @@
      {
       "measure": "Molecules with the published mapping",
       "theirs": 33.7,
-      "ours": 69.9
+      "ours": 68.7
      },
      {
       "measure": "Beads with the published atoms and type",
       "theirs": 15.4,
-      "ours": 50.7
+      "ours": 49.9
      }
     ]
    }
