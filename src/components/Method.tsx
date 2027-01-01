@@ -22,11 +22,12 @@ const ACCOUNT = account as Provenance;
 const REPO = "https://github.com/strawberryHunter/barback/blob/main/";
 const many = (n: number) => n.toLocaleString("en-US");
 
-/** The two pages of the validation: what came out, and how it was measured. */
+/** The three pages of the validation: what came out, how it was measured, and how the engine works. */
 export function ValidationPages({ view, onView }: { view: View; onView: (view: View) => void }) {
   const pages: { view: View; label: string }[] = [
     { view: "models", label: "Results" },
     { view: "method", label: "How it was tested" },
+    { view: "engine", label: "How it works" },
   ];
   return (
     <nav aria-label="Validation pages" className="mb-5 flex gap-5 border-b border-line sm:mb-8">

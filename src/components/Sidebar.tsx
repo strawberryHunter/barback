@@ -43,7 +43,7 @@ export function Wordmark({ className }: { className?: string }) {
 }
 
 /** What the main part of the page shows: the two ways of working, and the pages to read; "method" says how the numbers of "models" were measured. */
-export type View = "molecule" | "back" | "guide" | "models" | "method";
+export type View = "molecule" | "back" | "guide" | "models" | "method" | "engine";
 
 const NAV = "flex w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[16px] font-medium transition-colors";
 const navTone = (on: boolean) => (on ? "border-accent/40 bg-paper text-ink card" : "border-transparent text-muted hover:bg-raised hover:text-ink");
@@ -144,7 +144,7 @@ export function Sidebar({
           <button type="button" onClick={() => onView("guide")} aria-current={view === "guide"} className={cx(NAV, FOCUS, navTone(view === "guide"))}>
             <BookOpen className="size-4 shrink-0" /> Bead types
           </button>
-          <button type="button" onClick={() => onView("models")} aria-current={view === "models" || view === "method"} className={cx(NAV, FOCUS, navTone(view === "models" || view === "method"))}>
+          <button type="button" onClick={() => onView("models")} aria-current={view === "models" || view === "method" || view === "engine"} className={cx(NAV, FOCUS, navTone(view === "models" || view === "method" || view === "engine"))}>
             <Layers className="size-4 shrink-0" /> Models and validation
           </button>
         </div>

@@ -112,7 +112,9 @@ has it, and their numbers add up to those of the whole system; in the three exam
 
 Measured by leaving molecules out of the library of 387 published models and asking for them again. How each
 number is measured, with a worked example, is on the page "How it was tested"
-([live](https://strawberryhunter.github.io/barback/?view=method)).
+([live](https://strawberryhunter.github.io/barback/?view=method)); what the engine does step by step, and how
+these numbers have moved from one version to the next, is on "How it works"
+([live](https://strawberryhunter.github.io/barback/?view=engine)).
 
 | | mapping identical | published beads found | bonds right | type identical | type identical, no equal bead learned | within one level | atoms and type both right |
 |---|---|---|---|---|---|---|---|
@@ -314,7 +316,7 @@ and checks the atoms and writes the folder only when it is given one (`out`).
 
 ```sh
 npm install
-npm test          # 683 tests; ten of them call Python (pypdf to read a PDF back, PyTorch and
+npm test          # 688 tests; ten of them call Python (pypdf to read a PDF back, PyTorch and
                   # scikit-learn for the models, RDKit for the library) and are skipped by name
                   # where it lacks them: BARBACK_PYTHON=/path/to/python npm test
 npm run build     # the page, into dist/
@@ -343,7 +345,10 @@ keeps the exact weights of the network (PyTorch), and
 `python scripts/compare_models.py beads.json --save <folder>` keeps the other kinds of model that
 `validation/model-comparison.json` compares (scikit-learn, joblib). The page "Models and validation" shows
 `src/data/provenance.json`; `npx vite-node scripts/provenance.ts -- write` writes it again from the shipped
-files, and a test fails when it is behind them.
+files, and a test fails when it is behind them. The history on "How it works" is
+[`validation/history.json`](validation/history.json): `npx vite-node scripts/history.ts -- write` reads the three
+tests of each released version out of the table in the README of that version's own commit, so the page cannot
+claim a number that was never published, and a test fails when its last row and the benchmark files disagree.
 
 ## What it is built on
 

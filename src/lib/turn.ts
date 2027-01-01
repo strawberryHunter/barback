@@ -4,11 +4,11 @@
  */
 
 /** The screens in the order of the top menu; an opened molecule sits just behind the first screen. */
-export const SCREENS = ["landing", "work", "back", "guide", "models", "method"] as const;
+export const SCREENS = ["landing", "work", "back", "guide", "models", "method", "engine"] as const;
 export type Screen = (typeof SCREENS)[number];
 
 /** The screen for a choice in the top menu: the first one shows the opened molecule when there is one. */
-export function screenOf(view: "molecule" | "back" | "guide" | "models" | "method", open: boolean): Screen {
+export function screenOf(view: "molecule" | "back" | "guide" | "models" | "method" | "engine", open: boolean): Screen {
   if (view === "molecule") return open ? "work" : "landing";
   return view;
 }
