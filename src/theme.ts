@@ -39,27 +39,27 @@ export interface ChartTheme {
 
 const LIGHT: ChartTheme = {
   dark: false,
-  surface: "#ffffff",
+  surface: "#fbfaf4",
   ink: "#11141c",
   muted: "#646c7c",
   grid: "#e7e9ee",
   axis: "#c2c6cf",
   line: "#e1e4eb",
   series: ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"],
-  rampLow: "#ffffff",
+  rampLow: "#fbfaf4",
   rampHigh: "#0f4a96",
 };
 
 const DARK: ChartTheme = {
   dark: true,
-  surface: "#12141a",
+  surface: "#0d2a30",
   ink: "#eceef3",
   muted: "#8e95a4",
   grid: "#272b36",
   axis: "#434856",
   line: "#3a3f4d",
   series: ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"],
-  rampLow: "#12141a",
+  rampLow: "#0d2a30",
   rampHigh: "#84b9f3",
 };
 

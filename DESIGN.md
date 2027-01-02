@@ -3,10 +3,19 @@
 Visual system for Barback, guided by `PRODUCT.md` and Impeccable's craft floor.
 
 ## Aesthetic Direction
-**The results part of a paper, with the tool on top.** Barback is a tool for people who run simulations. The first screen says in one sentence what the program is and has the input on the left, with a short table of facts (version, force field, library, output, licence), and a worked molecule as Figure 1 on the right. Under it, on one white page with hairlines and no bands: Validation (numbered figures and tables), Output, Other programs, Limits, Citation and references. No slogan, no large single numbers, no progress bars, no column that is highlighted because it is ours. The pages behind it (Beads to atoms, Bead types and the three of Validation) are set in the same way: `Page` and `Part` in `src/components/ui.tsx` are their frame, and no content stands in a card. The name and the glass in the wordmark are the only reference to a bar: no props, no themed wording.
+**The molecule is the page.** Painted molecules in the manner of Irving Geis and David Goodsell, on petrol green water: flat spheres with one darker crescent and an ink line. The home page opens with one molecule across its width, beads on the left of a line and atoms on the right; the line can be dragged, and it changes the water as well as the molecule. Below it a dark strip with the examples, a pale strip with the ways in and the two shares, then paper and water in turn: Validation on paper, Output on water, programs, limits and references on paper, the footer on water. A tool for people who run simulations: no slogan beyond what it does, no column that is highlighted because it is ours. The glass in the wordmark is the only reference to a bar.
+
+### One way of painting
+- `src/lib/plate.ts` is the only painter: every sphere is cast once into an owner and a depth per pixel; colours, crescents and ink follow from those two. The same input always gives the same picture. No WebGL, no image files, no generated pictures.
+- Spheres have real sizes: van der Waals radii for atoms, half of sigma for beads (0.34, 0.41 and 0.47 nm across).
+- `PAINT` holds the colours. Bead families keep the hue they have in the drawings (`src/lib/colours.ts`), in a softer tone.
+- Names stand on the spheres, in ink, only where they fit (`seen`): types on beads, elements on atoms.
+- The examples come from `src/data/plates.json`, written by `scripts/plates.ts` from the engine and checked by its test, so the first picture does not wait for the engine.
+- `src/components/Plate.tsx`: `Page` (band with a title, then paper), `OnWater` (a section on water), `Halves` (beads and atoms on the two sides of a line: the page of the way back and the reader's own molecule), `Portrait` (one molecule without a ground), `Ball` (one bead size).
+- On water the tokens of `.on-water` hold, by day and by night. Water under text is drawn large, so that it stays calm.
+- Plots and tables stay on paper.
 
 ### Figures and tables
-- Figure 1 has no frame. The bead types are labels on the molecule (`src/lib/rails.ts`): one row above, one below, a thin line to each bead, never on top of each other. A label is a button. The molecule stands still after its one movement, and fills the stage.
 - From 1280 px a section heading stands in the margin, its content beside it, under a rule in ink.
 - Tabs are words with a line under the open one; filled blocks are kept for the one button that starts the work.
 - Every figure has a number, axes with units, the number of molecules, what is better, and a link to its file in `validation/`. Captions stand under a figure and over a table.
@@ -22,32 +31,35 @@ All colours are CSS variables in `src/index.css`; components use the token names
 
 | Token | Light | Dark | Role |
 |---|---|---|---|
-| `--canvas` | `#f6f8fa` | `#0c1118` | Page ground |
-| `--paper` | `#ffffff` | `#131922` | Header, panels, figure and tables |
-| `--side` | `#eef2f6` | `#1a222d` | Secondary fills, table heads, footer |
-| `--raised` | `#e2e8ef` | `#26303e` | Hover, bar tracks |
-| `--line` | `#d0d8e1` | `#364354` | Hairlines |
-| `--ink` | `#111b28` | `#ecf1f6` | Text |
-| `--muted` | `#4c5a6b` | `#a3b1c1` | Secondary text |
-| `--accent` | `#14569e` | `#7eb8f4` | What can be pressed, and Barback's own bar in a chart |
-| `--on-accent` | `#ffffff` | `#0c1118` | Text on the accent |
-| `--warn` | `#aa3418` | `#ffa37a` | Cautions |
-| `--mark` | `#14569e` | `#4f93d8` | Barback in a plot |
-| `--other` | `#c2571a` | `#d9702f` | The other series in a plot |
+| `--canvas` | `#fbfaf4` | `#0d2a30` | Page ground |
+| `--paper` | `#fbfaf4` | `#0d2a30` | Pages, panels, figures and tables |
+| `--side` | `#f1efe4` | `#123840` | Secondary fills, table heads, footer |
+| `--raised` | `#e5e6da` | `#1a4750` | Hover, bar tracks |
+| `--line` | `#cfd4c9` | `#2c5a63` | Hairlines |
+| `--ink` | `#0c2226` | `#f1efe3` | Text |
+| `--muted` | `#42575a` | `#a5bfc0` | Secondary text |
+| `--accent` | `#0f5c68` | `#9fd6b8` | What can be pressed |
+| `--on-accent` | `#f4f1e6` | `#0c2226` | Text on the accent |
+| `--warn` | `#a6321a` | `#ffa88c` | Cautions |
+| `--mark` | `#00809f` | `#2f9c86` | Barback in a plot |
+| `--other` | `#d4553a` | `#d9603f` | The other series in a plot |
 
+- Water: `ground` `#17535c`, `deep` `#0f3f47`, `cream` `#f4f1e6` (`tailwind.config.js`), the same in both modes; header, bands and footer stand on it.
+- The two plot colours were checked for colour blindness and contrast on both papers.
 - Bead and element colours belong to the chemistry (`src/lib/colours.ts`) and do not follow the theme.
 
 ## Typography
-- **Headings and captions** (`.font-display`, and the captions in `Figures.tsx`): `STIX Two Text`, the face made for scientific journals, 600 for headings, 400 at 18 px for captions. Everything that is pressed, typed or read as a value stays in Plex Sans.
-- **Body and controls:** `IBM Plex Sans` (400 / 500 / 600 / 700).
+- **Headings** (`.font-display`): `Archivo`, drawn wide (`font-stretch` 116 %), 700.
+- **Everything else:** `Archivo` at its normal width (400 / 500 / 600 / 700).
 - **Code, file names, topology lines and aligned figures:** `IBM Plex Mono`.
-- **Scale:** first `h1` 32 / 36 px; section `h2` 26 / 28 px on every page; body 17 px, lede 18 px.
+- **Scale:** opening line 60 px (76 px from a 1900 px window, 24 to 34 px on a phone); page `h1` 36 / 48 px; section `h2` 26 / 28 px; body 17 px, lede 18 px, captions 17 px.
 - **Floor: 16 px** for every piece of HTML text, badges, legends and hints included.
 - Figures in tables use `.nums`; headings balance, prose wraps pretty.
 
 ## Shape, Space and Motion
-- Corners are square to the eye (2 to 3 px).
-- Input and figure stand side by side from 1024 px; below that the input comes first.
+- What is pressed is round like a bead (`rounded-full`); what holds something has a small corner (4 to 10 px).
+- One movement: the line comes in from the right edge once (1.3 s, fast at first). It does not happen for a reader who asks for less motion, and a hand on the line ends it.
+- The line is a slider: arrow keys, Page Up and Down, Home and End move it.
 - The page is 1320 px wide, 1600 px from a 1900 px window (`.page-width`); running text stops at 66 characters.
 - Every screen has its own address and title, and the menu is made of links, so Back, Forward and a new tab work.
 - A phone (under 640 px) gets a shorter first screen, about 6,400 px at 390: Figures 4 and 5, the table of programs and the references are each a line to tap (`PhoneFold`), and that table is a list that names the programs. Figure 3, which shows where another program is better, stays open.
@@ -56,7 +68,7 @@ All colours are CSS variables in `src/index.css`; components use the token names
 - Validation on a phone: the two comparisons with other programs stay open; every other section is its heading, as a line to tap (`Part` with `fold`). Inside, a table becomes a list with each number beside its name (`MeasureRows`), so nothing is cut off at the edge.
 - How it was tested (`?view=method`, second page of Validation): the rule with one real molecule, the three tests as dots with the hidden ones open, then what the tests do not show. These stay open on a phone; the definitions and checks fold.
 - How it works (`?view=engine`): aspirin goes through the six steps of the engine, each with a figure of its real data from `validation/walk.json` and its details behind a line to tap; then the way back; then what each version changed, as line charts with one scale.
-- A bead type that is pressed marks its bead in the picture while the others fade; the caption keeps its room, so the picture never changes size.
+- A bead that is pressed in the opening picture says what its type means in the strip below.
 - A control on a phone is at least 44 px high.
 - A molecule starts broadside (`src/lib/niche.ts`) and fills the stage between its two rows of labels.
 - One authored movement: a chosen molecule goes from its atoms to its beads and back, once. Screens slide in from the side of their name in the menu. With reduced motion nothing moves.

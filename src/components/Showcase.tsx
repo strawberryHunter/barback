@@ -4,7 +4,7 @@ import { useState } from "react";
 import account from "../data/provenance.json";
 import { MAX_OPEN } from "../lib/opening";
 import { publishedModels, type Provenance } from "../lib/provenance";
-import { BeadThumb, CutThumb } from "./Structure";
+import { plateOf, Portrait } from "./Plate";
 import { cx, FOCUS, useCopy } from "./ui";
 import { WALK } from "./Walk";
 
@@ -31,16 +31,18 @@ const MCP_TOOLS = [
 
 type Part = "cg" | "back" | "cli";
 
-/** From the atoms to the beads to the files: the same molecule three times, and the topology for whoever wants to read it. */
-function ModelPane({ dark, copied, onCopy }: { dark: boolean; copied: "idle" | "copied" | "failed"; onCopy: () => void }) {
-  const art = "mx-auto w-full max-w-[16rem]";
+const PLATE = plateOf(WALK.input);
+
+/** From the atoms to the beads to the files: the same molecule painted twice, and the topology for whoever wants to read it. */
+function ModelPane({ copied, onCopy }: { copied: "idle" | "copied" | "failed"; onCopy: () => void }) {
+  const art = "h-[210px] w-full sm:h-[290px]";
   return (
     <div>
       <div className="grid items-center gap-x-4 gap-y-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1.15fr)] sm:py-5">
-        <BeadThumb chem={WALK.chem} flat={WALK.flat} atoms={[]} dark={dark} width={150} height={124} bond={24} className={cx(art, "max-sm:hidden")} />
-        <ArrowRight className="size-5 text-muted max-sm:hidden" aria-hidden="true" />
-        <CutThumb chem={WALK.chem} flat={WALK.flat} beads={WALK.cuts[0].beads} dark={dark} width={150} height={124} bond={24} className={art} title={`${WALK.name} in ${WALK.beads.length} beads`} />
-        <ArrowRight className="size-5 text-muted max-sm:hidden" aria-hidden="true" />
+        <Portrait plate={PLATE} as="atoms" className={cx(art, "max-sm:hidden")} title={`${WALK.name}, ${WALK.chem.atoms.length} heavy atoms`} />
+        <ArrowRight className="size-7 text-ink max-sm:hidden" strokeWidth={2.5} aria-hidden="true" />
+        <Portrait plate={PLATE} as="beads" names className={art} title={`${WALK.name} in ${WALK.beads.length} beads`} />
+        <ArrowRight className="size-7 text-ink max-sm:hidden" strokeWidth={2.5} aria-hidden="true" />
         <ul className="divide-y divide-line border-y border-line text-[16px]">
           {WALK.files.map((f) => (
             <li key={f.name} className="py-1.5 font-mono text-ink">{f.name}</li>
@@ -68,7 +70,7 @@ function ModelPane({ dark, copied, onCopy }: { dark: boolean; copied: "idle" | "
 
 function CopyButton({ state, onCopy }: { state: "idle" | "copied" | "failed"; onCopy: () => void }) {
   return (
-    <button type="button" onClick={onCopy} className={cx("inline-flex h-11 items-center gap-1.5 border border-line bg-paper px-3 text-[16px] font-medium text-ink transition-colors hover:bg-raised sm:h-9", FOCUS)}>
+    <button type="button" onClick={onCopy} className={cx("inline-flex h-11 items-center gap-1.5 rounded-full border border-line bg-paper px-4 text-[16px] font-medium text-ink transition-colors hover:bg-raised sm:h-9", FOCUS)}>
       {state === "copied" ? <Check className="size-4 text-accent" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
       {{ idle: "Copy", copied: "Copied", failed: "Copying was refused" }[state]}
     </button>
@@ -123,7 +125,7 @@ function CommandPane({ copied, onCopy }: { copied: "idle" | "copied" | "failed";
   );
 }
 
-export function Showcase({ dark, onExample, onBack }: { dark: boolean; onExample: (file: string) => void; onBack: () => void }) {
+export function Showcase({ onExample, onBack }: { onExample: (file: string) => void; onBack: () => void }) {
   const [open, setOpen] = useState<Part>("cg");
   const [copied, copy] = useCopy();
   const parts: { key: Part; title: string; body: string; action: { label: string; go: () => void } | null }[] = [
@@ -175,7 +177,7 @@ export function Showcase({ dark, onExample, onBack }: { dark: boolean; onExample
         )}
       </p>
       <div id="what-you-get" aria-live="polite" className="mt-4 min-w-0">
-        {open === "cg" ? <ModelPane dark={dark} copied={copied} onCopy={() => void copy(WALK.itp)} /> : open === "back" ? <BackPane /> : <CommandPane copied={copied} onCopy={() => void copy(CLI_SNIPPET)} />}
+        {open === "cg" ? <ModelPane copied={copied} onCopy={() => void copy(WALK.itp)} /> : open === "back" ? <BackPane /> : <CommandPane copied={copied} onCopy={() => void copy(CLI_SNIPPET)} />}
       </div>
     </div>
   );

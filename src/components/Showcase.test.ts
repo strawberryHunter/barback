@@ -10,7 +10,7 @@ import { WALK } from "./Walk";
 const none = () => undefined;
 
 describe("Showcase", () => {
-  const html = renderToStaticMarkup(createElement(Showcase, { dark: false, onExample: none, onBack: none }));
+  const html = renderToStaticMarkup(createElement(Showcase, { onExample: none, onBack: none }));
 
   it("shows the files and the topology that the engine wrote", () => {
     for (const f of WALK.files) expect(html).toContain(f.name);
@@ -19,11 +19,12 @@ describe("Showcase", () => {
 });
 
 describe("the first screen", () => {
-  const html = renderToStaticMarkup(createElement(Landing, { onOpenFiles: none, onExample: none, onLookup: none, seed: null, onBack: none, onModels: none, onBrowse: none, modelCount: 387, busy: false, isHeld: false, error: "a.pdb was not opened: no atoms.", dark: false }));
+  const html = renderToStaticMarkup(createElement(Landing, { onOpenFiles: none, onExample: none, onLookup: none, seed: null, onBack: none, onModels: none, onBrowse: none, modelCount: 387, busy: false, isHeld: false, error: "a.pdb was not opened: no atoms."}));
 
-  it("says what went wrong before the name box, and where a name is sent", () => {
-    expect(html.indexOf("a.pdb was not opened")).toBeGreaterThan(html.indexOf("Choose a file"));
-    expect(html.indexOf("a.pdb was not opened")).toBeLessThan(html.indexOf("Name or SMILES"));
+  it("says what went wrong before the two ways in, and where a name is sent", () => {
+    expect(html.indexOf("a.pdb was not opened")).toBeGreaterThan(0);
+    expect(html.indexOf("a.pdb was not opened")).toBeLessThan(html.indexOf("Choose a structure"));
+    expect(html.indexOf("Choose a structure")).toBeLessThan(html.indexOf("Name or SMILES"));
     expect(html).toContain("sent to PubChem");
   });
 

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { manyWays, Page, PageLink, Part, PhoneFold, staysHere } from "./ui";
+import { Page } from "./Plate";
+import { manyWays, PageLink, Part, PhoneFold, staysHere } from "./ui";
 
 describe("manyWays", () => {
   it("writes a small count as it is and a big one as a power of ten", () => {
@@ -51,9 +52,10 @@ describe("Part and Page", () => {
     expect(part(true)).toContain('max-sm:hidden">the words</div>');
   });
 
-  it("has one title, with the other pages above it", () => {
-    const html = renderToStaticMarkup(createElement(Page, { title: "Validation", lede: "What came out.", nav: "the tabs", children: "the parts" }));
+  it("has one title, with the other pages between it and the page", () => {
+    const html = renderToStaticMarkup(createElement(Page, { file: "ENAPH.pdb", title: "Validation", lede: "What came out.", nav: "the tabs", children: "the parts" }));
     expect(html.match(/<h1/g)).toHaveLength(1);
-    expect(html.indexOf("the tabs")).toBeLessThan(html.indexOf("Validation"));
+    expect(html.indexOf("the tabs")).toBeGreaterThan(html.indexOf("Validation"));
+    expect(html.indexOf("the tabs")).toBeLessThan(html.indexOf("the parts"));
   });
 });

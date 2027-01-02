@@ -16,7 +16,7 @@ import { DotRows, Numbered } from "./Figures";
 import type { View } from "./Sidebar";
 import { TESTS } from "./Standing";
 import { BeadThumb } from "./Structure";
-import { cx, FOCUS, LINK, PageLink, Part, TERMS } from "./ui";
+import { cx, FOCUS, FOCUS_GROUND, LINK, PageLink, Part, TERMS } from "./ui";
 
 const ACCOUNT = account as Provenance;
 const REPO = "https://github.com/strawberryHunter/barback/blob/main/";
@@ -30,9 +30,9 @@ export function ValidationPages({ view, onView }: { view: View; onView: (view: V
     { view: "engine", label: "How it works" },
   ];
   return (
-    <nav aria-label="Validation pages" className="flex gap-5 border-b border-line pt-2">
+    <nav aria-label="Validation pages" className="-mx-4 flex overflow-x-auto px-2 no-scrollbar sm:gap-1 sm:mx-0 sm:px-0">
       {pages.map((p) => (
-        <PageLink key={p.view} href={`?view=${p.view}`} aria-current={view === p.view ? "page" : undefined} onGo={() => onView(p.view)} className={cx("-mb-px flex min-h-11 items-center border-b-2 text-[17px] transition-colors", FOCUS, view === p.view ? "border-accent font-semibold text-ink" : "border-transparent text-accent hover:border-line")}>
+        <PageLink key={p.view} href={`?view=${p.view}`} aria-current={view === p.view ? "page" : undefined} onGo={() => onView(p.view)} className={cx("flex min-h-12 shrink-0 items-center rounded-t-lg px-2.5 text-[16px] sm:px-4 sm:text-[17px] font-semibold transition-colors", FOCUS_GROUND, view === p.view ? "bg-paper text-ink" : "text-cream hover:bg-cream/15")}>
           {p.label}
         </PageLink>
       ))}

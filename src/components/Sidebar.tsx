@@ -21,10 +21,10 @@ const ORDER: SourceKey[] = ["sm", "met", "sol", "lip", "ste", "aa"];
 export function Logo({ className, label = "Barback" }: { className?: string; label?: string | null }) {
   return (
     <svg viewBox="0 0 20 28" className={className} {...(label === null ? { "aria-hidden": true } : { role: "img", "aria-label": label })}>
-      <path d="M4.2 5.4H15.8L10 13.2Z" className="fill-accent/15" />
-      <circle cx="7.6" cy="6" r="2.2" fill="#3b82f6" />
-      <circle cx="12.2" cy="6.4" r="1.8" fill="#10b981" />
-      <circle cx="10" cy="10" r="1.3" fill="#f59e0b" />
+      <path d="M4.2 5.4H15.8L10 13.2Z" fill="currentColor" fillOpacity="0.16" />
+      <circle cx="7.6" cy="6" r="2.2" fill="#6fa8dc" />
+      <circle cx="12.2" cy="6.4" r="1.8" fill="#9fd6b8" />
+      <circle cx="10" cy="10" r="1.3" fill="#f2c14e" />
       <path d="M2.5 3H17.5L10 13.5Z" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinejoin="round" />
       <path d="M10 13.5V25M5.2 25.3H14.8" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" />
     </svg>
@@ -34,7 +34,7 @@ export function Logo({ className, label = "Barback" }: { className?: string; lab
 /** The name as it is drawn: Bar, the glass, Back. Read out as one word. */
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <span role="img" aria-label="Barback" className={cx("inline-flex items-center font-semibold tracking-[-0.02em] text-ink", className)}>
+    <span role="img" aria-label="Barback" className={cx("inline-flex items-center font-display leading-none", className)}>
       <span aria-hidden="true">Bar</span>
       <Logo label={null} className="mx-[0.04em] h-[1.18em] w-auto shrink-0" />
       <span aria-hidden="true">Back</span>

@@ -5,13 +5,17 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ['"STIX Two Text"', '"Times New Roman"', "serif"],
-        sans: ['"IBM Plex Sans"', "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+        display: ['"Archivo Variable"', "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+        sans: ['"Archivo Variable"', "-apple-system", "BlinkMacSystemFont", "sans-serif"],
         mono: ['"IBM Plex Mono"', "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
-      // printed things have corners: one small radius for everything that is not a circle
-      borderRadius: { DEFAULT: "2px", md: "2px", lg: "3px", xl: "3px", "2xl": "3px" },
+      // what is pressed is round like a bead (rounded-full); what holds something has a small corner
+      borderRadius: { DEFAULT: "4px", md: "6px", lg: "8px", xl: "10px", "2xl": "10px" },
       colors: {
+        // painted water and what is written on it: the same by day and by night (PAINT in lib/plate.ts)
+        ground: "#17535c",
+        deep: "#0f3f47",
+        cream: "#f4f1e6",
         paper: "rgb(var(--paper) / <alpha-value>)",
         canvas: "rgb(var(--canvas) / <alpha-value>)",
         side: "rgb(var(--side) / <alpha-value>)",

@@ -10,6 +10,7 @@ import { Method, ValidationPages } from "./components/Method";
 import { Models } from "./components/Models";
 import { Bonded } from "./components/Bonded";
 import { Landing } from "./components/Landing";
+import { Halves, Page, plateFor, Portrait, Water } from "./components/Plate";
 import { BIBTEX } from "./lib/citation";
 import { EXAMPLES } from "./lib/menu";
 import { ModelPicker } from "./components/ModelPicker";
@@ -18,10 +19,11 @@ import { Wordmark, type View } from "./components/Sidebar";
 import { MAX_OPEN, refusedOf, refusedOne, type Refused } from "./lib/opening";
 import { comesFrom, screenOf, searchOf, titleOf, viewIn, type Screen } from "./lib/turn";
 import { MoleculeThumb, Structure } from "./components/Structure";
-import { Button, cx, FOCUS, Formula, IconButton, manyWays, Page, PageLink, Panel, Pill, useCopy } from "./components/ui";
+import { Button, cx, FOCUS, Formula, FOCUS_GROUND, IconButton, manyWays, PageLink, Panel, Pill, useCopy } from "./components/ui";
 import { useBack } from "./components/useBack";
 import type { Analysis, Choice } from "./lib/analyze";
 import { BACK_ACCEPT, meantForBack } from "./lib/backpage";
+import type { MoleculeResult } from "./lib/analyze";
 import { explainType } from "./lib/guide";
 import { buildKit, FORCEFIELD_URL, type Kit } from "./lib/kit";
 import type { CatalogueEntry } from "./lib/library";
@@ -83,9 +85,15 @@ const TABS: { tab: Tab; name: string }[] = [
 
 /** The two ways of working, as the switch on top names them. */
 export const WAYS: { view: View; name: string; short: string }[] = [
-  { view: "molecule", name: "Atoms \u2192 Martini 3", short: "Atoms \u2192 beads" },
-  { view: "back", name: "Beads \u2192 atoms", short: "Beads \u2192 atoms" },
+  { view: "molecule", name: "Atoms to beads", short: "Atoms to beads" },
+  { view: "back", name: "Beads to atoms", short: "Beads to atoms" },
 ];
+
+/** The molecule of a file tab: painted, or as a drawing where the file holds no places for its beads. */
+function TabFigure({ molecule, dark }: { molecule: MoleculeResult; dark: boolean }) {
+  const plate = useMemo(() => plateFor(molecule), [molecule]);
+  return plate ? <Portrait plate={plate} as="beads" line={1.2} className="h-7 w-11" /> : <MoleculeThumb molecule={molecule} dark={dark} width={44} height={28} className="h-7 w-11" />;
+}
 
 const NEXT_THEME: Record<ThemeMode, ThemeMode> = { system: "light", light: "dark", dark: "system" };
 
@@ -474,6 +482,7 @@ export default function App() {
   // a way of cutting the molecule that is all but impossible is not worth a thumbnail
   const worth = (molecule?.mappings ?? []).map((option, i) => ({ option, i })).filter(({ option, i }) => i === molecule?.mapping || option.probability === null || option.probability >= 0.005);
   const notes = current ? [...current.analysis.file.notes, ...(molecule?.notes ?? [])] : [];
+  const painted = useMemo(() => (molecule ? plateFor(molecule) : null), [molecule]);
   const scene3d = useMemo(() => (molecule ? moleculeToScene(molecule) : null), [molecule]);
   useEffect(() => {
     setStructView("2d");
@@ -482,9 +491,9 @@ export default function App() {
   const ThemeIcon = mode === "system" ? Monitor : mode === "light" ? Sun : Moon;
 
   const navItems: { view: View; label: string; short: string; onClick: () => void; active: boolean }[] = [
-    { view: "molecule", label: "Atoms \u2192 Martini 3", short: "AA\u2192CG", onClick: () => setView("molecule"), active: view === "molecule" },
-    { view: "back", label: "Beads \u2192 Atoms", short: "CG\u2192AA", onClick: () => setView("back"), active: view === "back" },
-    { view: "guide", label: "Bead Types", short: "Types", onClick: () => setView("guide"), active: view === "guide" },
+    { view: "molecule", label: "Atoms to beads", short: "To beads", onClick: () => setView("molecule"), active: view === "molecule" },
+    { view: "back", label: "Beads to atoms", short: "To atoms", onClick: () => setView("back"), active: view === "back" },
+    { view: "guide", label: "Bead types", short: "Types", onClick: () => setView("guide"), active: view === "guide" },
     { view: "models", label: "Validation", short: "Validation", onClick: () => setView("models"), active: view === "models" || view === "method" || view === "engine" },
   ];
 
@@ -504,8 +513,8 @@ export default function App() {
 
       <ModelPicker open={pickerOpen} models={catalogue.models} onClose={() => setPickerOpen(false)} onPick={(key) => void openModel(key)} />
 
-      <header className="sticky top-0 z-30 shrink-0 border-b border-line bg-paper">
-        <div className="mx-auto flex h-[64px] page-width items-center justify-between gap-3 px-5">
+      <header className="sticky top-0 z-30 shrink-0 bg-ground text-cream">
+        <div className="mx-auto flex h-[64px] page-width items-center justify-between gap-3 px-4 sm:h-[72px] sm:px-5">
           <div className="flex min-w-0 items-center gap-2.5">
             <button
               type="button"
@@ -513,13 +522,12 @@ export default function App() {
                 setView("molecule");
                 setActive(null);
               }}
-              className={cx("flex items-center gap-2 rounded-md py-1", FOCUS)}
+              className={cx("flex items-center gap-2 rounded-md py-1", FOCUS_GROUND)}
               aria-label="Barback home"
             >
-              <Wordmark className="text-[23px]" />
+              <Wordmark className="text-[26px]" />
             </button>
-            <span className="hidden h-4 w-px bg-line sm:inline" aria-hidden="true" />
-            <span className="hidden font-mono text-[16px] text-muted sm:inline">v{__APP_VERSION__}</span>
+            <span className="nums hidden self-end pb-[7px] text-[16px] text-cream/80 sm:inline">{__APP_VERSION__}</span>
           </div>
 
           <nav aria-label="Primary navigation" className="hidden items-stretch gap-7 self-stretch md:flex">
@@ -530,9 +538,9 @@ export default function App() {
                 aria-current={item.active ? "page" : undefined}
                 onGo={item.onClick}
                 className={cx(
-                  "-mb-px flex items-center whitespace-nowrap border-b-[3px] border-t-[3px] border-t-transparent text-[17px] transition-colors",
-                  FOCUS,
-                  item.active ? "border-b-accent font-semibold text-ink" : "border-b-transparent text-muted hover:text-ink",
+                  "flex items-center whitespace-nowrap border-b-4 border-t-4 border-t-transparent text-[18px] font-medium transition-colors",
+                  FOCUS_GROUND,
+                  item.active ? "border-b-cream" : "border-b-transparent hover:border-b-cream/40",
                 )}
               >
                 <span className="lg:hidden">{item.short}</span>
@@ -546,23 +554,23 @@ export default function App() {
               type="button"
               onClick={() => setPickerOpen(true)}
               aria-label="Search published models"
-              className={cx("inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-md border border-line bg-paper px-2.5 text-[16px] text-muted transition-colors sm:h-9 hover:bg-raised hover:text-ink", FOCUS)}
+              className={cx("inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-full border-2 border-cream/50 px-3.5 text-[16px] font-medium transition-colors hover:border-cream hover:bg-cream/10 sm:h-10", FOCUS_GROUND)}
             >
               <Search className="size-3.5" />
               <span className="hidden lg:inline">Models</span>
-              {catalogue.models.length > 0 && <span className="nums hidden font-mono text-[16px] text-ink/80 lg:inline">{catalogue.models.length}</span>}
-              <kbd className="hidden rounded border border-line bg-side px-1.5 py-0.5 font-mono text-[16px] leading-none text-muted sm:inline">⌘K</kbd>
+              {catalogue.models.length > 0 && <span className="nums hidden lg:inline">{catalogue.models.length}</span>}
+              <kbd className="hidden font-sans text-[16px] leading-none text-cream/80 sm:inline">⌘K</kbd>
             </button>
-            <IconButton label={`Theme: ${mode}`} onClick={() => setMode(NEXT_THEME[mode])} className="size-11 rounded-md border border-transparent hover:border-line sm:size-9">
+            <IconButton label={`Theme: ${mode}`} onClick={() => setMode(NEXT_THEME[mode])} className={cx("size-11 !text-cream hover:bg-cream/15 sm:size-10", FOCUS_GROUND)}>
               <ThemeIcon className="size-4" />
             </IconButton>
-            <a href="https://github.com/strawberryHunter/barback" target="_blank" rel="noreferrer" aria-label="Barback on GitHub" title="Barback on GitHub" className={cx("inline-grid size-11 place-items-center rounded-md border border-transparent sm:size-9 text-muted transition-colors hover:border-line hover:bg-raised hover:text-ink", FOCUS)}>
+            <a href="https://github.com/strawberryHunter/barback" target="_blank" rel="noreferrer" aria-label="Barback on GitHub" title="Barback on GitHub" className={cx("inline-grid size-11 place-items-center rounded-full text-cream transition-colors hover:bg-cream/15 sm:size-10", FOCUS_GROUND)}>
               <Github className="size-4" />
             </a>
           </div>
         </div>
         {/* on a phone the four screens get a row of their own, so that the wordmark stays whole */}
-        <nav aria-label="Primary navigation" className="flex border-t border-line/70 px-2 md:hidden">
+        <nav aria-label="Primary navigation" className="flex px-2 md:hidden">
           {navItems.map((item) => (
             <PageLink
               key={item.view}
@@ -570,9 +578,9 @@ export default function App() {
               aria-current={item.active ? "page" : undefined}
               onGo={item.onClick}
               className={cx(
-                "flex-1 whitespace-nowrap border-b-2 px-1 py-2.5 text-center text-[16px] transition-colors",
-                FOCUS,
-                item.active ? "border-accent font-medium text-ink" : "border-transparent text-muted hover:text-ink",
+                "flex-1 whitespace-nowrap border-b-[3px] px-1 py-2.5 text-center text-[16px] font-medium transition-colors",
+                FOCUS_GROUND,
+                item.active ? "border-cream" : "border-transparent",
               )}
             >
               {item.short}
@@ -604,7 +612,7 @@ export default function App() {
                         }}
                         className={cx("flex items-center gap-1.5 rounded py-0.5 pr-1 text-left", FOCUS)}
                       >
-                        <MoleculeThumb molecule={m} dark={dark} width={28} height={20} className="h-5 w-7 rounded" />
+                        <TabFigure molecule={m} dark={dark} />
                         <span className="max-w-[140px] truncate text-[16px] font-medium text-ink">{m.name}</span>
                         <span className="nums font-mono text-[16px] text-muted">{m.beads.length}b</span>
                       </button>
@@ -639,25 +647,25 @@ export default function App() {
 
         {view === "guide" ? (
           <main key="guide" className={cx("min-w-0", slide)}>
-            <Page title="Bead types" lede="How to read the name of a Martini 3 bead type, how large the beads are, and which chemical groups each polarity level stands for.">
+            <Page file="caffeine.pdb" title="Bead types" lede="How to read the name of a Martini 3 bead type, how large the beads are, and which chemical groups each polarity level stands for.">
               <Guide counts={catalogue.counts} dark={dark} beads={molecule ? molecule.beads.map((b, k) => ({ type: b.type, name: beadName(b, k, molecule.chem) })) : []} />
             </Page>
           </main>
         ) : view === "models" ? (
           <main key="models" className={cx("min-w-0", slide)}>
-            <Page title="Validation" lede="Results against published models, other programs, GROMACS and experiment, with the data and the models behind them." nav={<ValidationPages view={view} onView={setView} />}>
+            <Page file="ENAPH.pdb" title="Validation" lede="Results against published models, other programs, GROMACS and experiment, with the data and the models behind them." nav={<ValidationPages view={view} onView={setView} />}>
               <Models />
             </Page>
           </main>
         ) : view === "method" ? (
           <main key="method" className={cx("min-w-0", slide)}>
-            <Page title="How it was tested" lede="What was hidden from Barback, what it was asked, and what its answers were compared with." nav={<ValidationPages view={view} onView={setView} />}>
+            <Page file="ibuprofen.pdb" title="How it was tested" lede="What was hidden from Barback, what it was asked, and what its answers were compared with." nav={<ValidationPages view={view} onView={setView} />}>
               <Method dark={dark} />
             </Page>
           </main>
         ) : view === "engine" ? (
           <main key="engine" className={cx("min-w-0", slide)}>
-            <Page title="How it works" lede="One molecule through the engine, step by step, and what each version changed." nav={<ValidationPages view={view} onView={setView} />}>
+            <Page file="aspirin.sdf" title="How it works" lede="One molecule through the engine, step by step, and what each version changed." nav={<ValidationPages view={view} onView={setView} />}>
               <Engine dark={dark} onOpen={(file) => void example(file)} />
             </Page>
           </main>
@@ -679,13 +687,21 @@ export default function App() {
               busy={busy}
               isHeld={isHeld}
               error={error}
-              dark={dark}
             />
           </main>
         ) : (
-          <main key="work" className={cx("mx-auto w-full min-w-0 page-width px-5 py-7", slide)}>
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
-              <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-ink">{molecule.name}</h1>
+          <main key="work" className={cx("w-full min-w-0", slide)}>
+            <div className="on-water relative overflow-hidden text-ink">
+            <Water as={painted ? "beads" : "atoms"} />
+            <div className="relative mx-auto page-width px-4 py-6 sm:px-5 sm:py-7">
+            {painted && (
+              <div className="absolute -inset-y-[6%] right-5 hidden w-[30%] lg:block">
+                <Halves plate={painted} />
+              </div>
+            )}
+            <div className="relative lg:max-w-[66%]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <h1 className="font-display min-w-0 break-words text-[30px] leading-tight sm:text-[36px]">{molecule.name}</h1>
               <Formula text={molecule.formula} />
               {molecule.origin === "published" ? <Pill tone="accent">published model{molecule.match ? ` · ${molecule.match.id}` : ""}</Pill> : <Pill>worked out here</Pill>}
               {current.analysis.molecules.length > 1 && (
@@ -708,8 +724,20 @@ export default function App() {
                   </select>
                 </label>
               )}
-              <span className="flex-1" />
-              <div className="ml-auto flex flex-wrap items-center gap-1.5">
+            </div>
+
+            <p className="mt-1 text-[16px] text-muted">
+              {molecule.origin === "published"
+                ? `The mapping and the bead types are those of the published topology. ${molecule.match?.cite ?? ""}`
+                : `The most likely of ${manyWays(molecule.covers)} ways to cut this molecule into beads.`}{" "}
+              {molecule.match?.topology && (
+                <a href={molecule.match.topology} target="_blank" rel="noreferrer" className={cx("inline-flex items-center gap-1 text-accent underline underline-offset-2", FOCUS)}>
+                  published topology <ExternalLink className="size-3" />
+                </a>
+              )}
+            </p>
+
+              <div className="mt-4 flex flex-wrap items-center gap-2">
                 <span title={molecule.files ? "The molecule in a box of Martini 3 water, with the topology, the run settings and a script: unzip it and run." : "The run folder needs atom positions. Open a structure file of this molecule to get one."}>
                   <Button size="sm" variant="primary" icon={<Play className="size-3.5" />} onClick={() => void runFolder()} disabled={!molecule.files || kit.busy}>
                     {kit.busy ? "Getting force field\u2026" : "GROMACS run folder"}
@@ -780,18 +808,10 @@ export default function App() {
                 )}
               </div>
             </div>
+            </div>
+            </div>
 
-            <p className="mt-1 text-[16px] text-muted">
-              {molecule.origin === "published"
-                ? `The mapping and the bead types are those of the published topology. ${molecule.match?.cite ?? ""}`
-                : `The most likely of ${manyWays(molecule.covers)} ways to cut this molecule into beads.`}{" "}
-              {molecule.match?.topology && (
-                <a href={molecule.match.topology} target="_blank" rel="noreferrer" className={cx("inline-flex items-center gap-1 text-accent underline underline-offset-2", FOCUS)}>
-                  published topology <ExternalLink className="size-3" />
-                </a>
-              )}
-            </p>
-
+            <div className="mx-auto page-width px-4 py-6 sm:px-5">
             {kit.done && (
               <p role="status" className="mt-3 flex items-start gap-2 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-[16px] leading-relaxed text-ink">
                 <Check className="mt-0.5 size-4 shrink-0 text-accent" />
@@ -933,29 +953,31 @@ export default function App() {
                 </Panel>
               </div>
             </div>
+            </div>
           </main>
         )}
       </div>
 
-      <footer className="border-t border-line bg-side">
-        <div className="mx-auto flex page-width flex-wrap items-center justify-between gap-3 px-5 py-7 text-[16px] text-muted">
+      <footer className="relative bg-ground text-cream">
+        <Water as="atoms" scale={44} />
+        <div className="relative mx-auto flex page-width flex-wrap items-center justify-between gap-3 px-4 py-14 text-[16px] sm:px-5">
           <span>Runs locally in your browser. Only PubChem lookups leave this machine.</span>
           <div className="flex flex-wrap items-center gap-4">
             <button
               type="button"
               onClick={() => void copyBibtex(BIBTEX)}
-              className={cx("inline-flex min-h-11 items-center gap-1 transition-colors hover:text-ink sm:min-h-0", FOCUS)}
+              className={cx("inline-flex min-h-11 items-center gap-1 underline-offset-4 hover:underline sm:min-h-0", FOCUS_GROUND)}
             >
-              {copiedBibtex === "copied" ? <Check className="size-3.5 text-accent" /> : <Copy className="size-3.5" />}
+              {copiedBibtex === "copied" ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
               <span>{{ idle: "Copy BibTeX", copied: "BibTeX copied", failed: "Copying was refused" }[copiedBibtex]}</span>
             </button>
-            <PageLink href="?view=models" onGo={() => setView("models")} className={cx("inline-flex min-h-11 items-center transition-colors hover:text-ink sm:min-h-0", FOCUS)}>
+            <PageLink href="?view=models" onGo={() => setView("models")} className={cx("inline-flex min-h-11 items-center underline-offset-4 hover:underline sm:min-h-0", FOCUS_GROUND)}>
               Validation
             </PageLink>
-            <a href="https://github.com/strawberryHunter/barback" target="_blank" rel="noreferrer" className={cx("inline-flex min-h-11 items-center transition-colors hover:text-ink sm:min-h-0", FOCUS)}>
+            <a href="https://github.com/strawberryHunter/barback" target="_blank" rel="noreferrer" className={cx("inline-flex min-h-11 items-center underline-offset-4 hover:underline sm:min-h-0", FOCUS_GROUND)}>
               Source code
             </a>
-            <span className="font-mono text-[16px]">MIT</span>
+            <span>MIT licence</span>
           </div>
         </div>
       </footer>

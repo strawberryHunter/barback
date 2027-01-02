@@ -9,7 +9,7 @@ parameter file for the run folder.
 
 → **[Open Barback](https://strawberryhunter.github.io/barback/)** · [ATP demo](https://strawberryhunter.github.io/barback/?example=ATP) · [Cholesterol demo](https://strawberryhunter.github.io/barback/?example=cholesterol) · [Bead Types guide](https://strawberryhunter.github.io/barback/?view=guide)
 
-![The first screen of Barback: the place to drop a structure, and ATP with its beads, its atoms in 3D and its bead types](docs/screenshot.png)
+![The first screen of Barback: ATP as Martini 3 beads on the left of a line and as atoms on the right, and below it the button to choose a structure](docs/screenshot.png)
 
 ## What it does
 

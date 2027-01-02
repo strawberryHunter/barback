@@ -6,6 +6,7 @@ import { ChevronDown } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import account from "../data/provenance.json";
 import { familyColour } from "../lib/colours";
+import { PAINT } from "../lib/plate";
 import { publishedModels, type Provenance } from "../lib/provenance";
 import type { Example } from "../lib/examples";
 import {
@@ -28,6 +29,7 @@ import {
 } from "../lib/guide";
 import { askExamples, askSketches } from "../worker/client";
 import type { Sketch } from "../worker/protocol";
+import { Ball } from "./Plate";
 import { Numbered } from "./Figures";
 import { BeadThumb, Structure } from "./Structure";
 import { cx, FOCUS, LIST, Part, PhoneFold, TABLE } from "./ui";
@@ -171,11 +173,12 @@ function PolaritySpectrum({ dark }: { dark: boolean }) {
 function SizeCircle({ letter, sigma }: { letter: "R" | "S" | "T"; sigma: number }) {
   const px = Math.round(sigma * NM);
   return (
-    <svg width={96} height={118} className="block" aria-hidden="true">
-      <circle cx={px / 2 + 1} cy={95 - px / 2} r={px / 2 - 0.75} className="fill-side stroke-ink" strokeWidth={1.5} />
-      <text x={px / 2 + 1} y={101 - px / 2} textAnchor="middle" className="fill-ink font-mono text-[18px] font-semibold">{letter}</text>
-      <path d={`M1 103v8M${px + 1} 103v8M1 107H${px + 1}`} className="fill-none stroke-ink" />
-    </svg>
+    <div className="flex h-[118px] flex-col justify-end pb-1.5" aria-hidden="true">
+      <Ball letter={letter} across={px} fill={PAINT.element.C} />
+      <svg width={px + 4} height={12} className="mt-1 block">
+        <path d={`M2 1v8M${px + 2} 1v8M2 5H${px + 2}`} className="fill-none stroke-ink" />
+      </svg>
+    </div>
   );
 }
 

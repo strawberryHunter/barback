@@ -80,7 +80,7 @@ function buildFrameData(
   const m = turned(view.yaw, view.pitch);
   const [mx, my, mz] = picked.middle;
   const proj = projectParams(width, height, picked.reach, view.zoom);
-  const bg = hexToRgb(dark ? "#0c1118" : "#ffffff");
+  const bg = hexToRgb(dark ? "#0a2227" : "#fbfaf4");
 
   const nb = picked.beads.length;
   const na = atoms && e > 0.02 ? picked.atoms.length : 0;
@@ -135,7 +135,7 @@ function buildFrameData(
     return c;
   };
   // with one bead marked, the others and their atoms step back towards the ground
-  const ground = dark ? "#131922" : "#ffffff";
+  const ground = dark ? "#0d2a30" : "#fbfaf4";
   const aside = (bead: number, hex: string) => (marked === null || bead === marked ? hex : blend(hex, ground, 0.72));
   const atomHex = (a: number) => aside(atoms!.bead[a], ownHex(a));
   const ownHex = (a: number) => {
@@ -811,8 +811,8 @@ export function SceneView({
             : {
                 ...(compact ? undefined : { height: size.height }),
                 background: dark
-                  ? "radial-gradient(circle at 50% 44%, #1b2736 0%, #0c1118 100%)"
-                  : "radial-gradient(circle at 50% 44%, #ffffff 0%, #f6f8fa 100%)",
+                  ? "radial-gradient(circle at 50% 44%, #1a4750 0%, #0a2227 100%)"
+                  : "radial-gradient(circle at 50% 44%, #fffefa 0%, #f1efe4 100%)",
               }
         }
       >
@@ -944,7 +944,7 @@ export function SceneView({
         {!compact &&
           (alone === null ? (
             molecules.length > 1 && (
-              <button type="button" onClick={() => setAlone(molecules[0])} className={cx("h-8 rounded-md border border-line px-2.5 text-[16px] text-ink hover:bg-raised", FOCUS)}>
+              <button type="button" onClick={() => setAlone(molecules[0])} className={cx("h-9 rounded-full border border-line px-3.5 text-[16px] text-ink hover:bg-raised", FOCUS)}>
                 One molecule
               </button>
             )
@@ -965,7 +965,7 @@ export function SceneView({
                   </IconButton>
                 </>
               )}
-              <button type="button" onClick={() => setAlone(null)} className={cx("ml-1 h-8 rounded-md border border-line px-2.5 hover:bg-raised", FOCUS)}>
+              <button type="button" onClick={() => setAlone(null)} className={cx("ml-1 h-9 rounded-full border border-line px-3.5 hover:bg-raised", FOCUS)}>
                 All of them
               </button>
             </div>

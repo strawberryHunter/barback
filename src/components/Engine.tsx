@@ -241,7 +241,7 @@ export function Engine({ dark, onOpen }: { dark: boolean; onOpen: (file: string)
     <FilesFigure
       dark={dark}
       action={
-        <button type="button" onClick={() => onOpen(WALK.input)} className={cx("mt-4 inline-flex h-11 items-center bg-accent px-4 text-[17px] font-semibold text-on-accent hover:opacity-90", FOCUS)}>
+        <button type="button" onClick={() => onOpen(WALK.input)} className={cx("mt-4 inline-flex h-12 items-center rounded-full bg-accent px-6 text-[17px] font-semibold text-on-accent hover:opacity-90", FOCUS)}>
           Open {WALK.name} yourself
         </button>
       }

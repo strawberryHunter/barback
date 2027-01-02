@@ -71,10 +71,10 @@ export function FileViewer({ files, stem, onDownload }: { files: Written; stem: 
       <p className="px-4 pt-2 text-[16px] text-muted">{current.what}</p>
       <pre className="mx-3 mt-2 max-h-72 overflow-auto rounded-lg border border-line/70 bg-canvas p-3 font-mono text-[16px] leading-[1.5] text-ink">{text}</pre>
       <div className="flex items-center gap-2 px-3 py-2.5">
-        <button type="button" onClick={() => void copy()} className={cx("inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-2.5 text-[16px] text-ink hover:bg-raised", FOCUS)}>
+        <button type="button" onClick={() => void copy()} className={cx("inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3.5 text-[16px] text-ink hover:bg-raised", FOCUS)}>
           {copied ? <Check className="size-3.5 text-accent" /> : <Copy className="size-3.5" />} {copied ? "Copied" : "Copy"}
         </button>
-        <button type="button" onClick={() => onDownload(fileName, text)} className={cx("inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-2.5 text-[16px] text-ink hover:bg-raised", FOCUS)}>
+        <button type="button" onClick={() => onDownload(fileName, text)} className={cx("inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3.5 text-[16px] text-ink hover:bg-raised", FOCUS)}>
           <Download className="size-3.5" /> Download this file
         </button>
       </div>

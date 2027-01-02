@@ -7,6 +7,9 @@ export function cx(...classes: (string | false | null | undefined)[]): string {
 
 export const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-paper";
 
+/** The same on the painted water, where the ring has to be light. */
+export const FOCUS_GROUND = "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-cream focus-visible:ring-offset-2 focus-visible:ring-offset-[#0c2226]";
+
 /** A list of definitions: hairlines between the entries, and none around them, because the section has its own rule. */
 export const TERMS = "divide-y divide-line text-[16px] leading-[1.5] text-ink [&>*:first-child]:pt-0 [&>*:last-child]:pb-0";
 
@@ -29,9 +32,9 @@ export function Button({ variant = "plain", size = "md", icon, className, childr
     <button
       type="button"
       className={cx(
-        "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-40",
+        "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full font-semibold transition-colors disabled:pointer-events-none disabled:opacity-40",
         FOCUS,
-        size === "sm" ? "h-8 px-3 text-[16px]" : "h-9 px-3.5 text-[16px]",
+        size === "sm" ? "h-9 px-3.5 text-[16px]" : "h-10 px-4 text-[16px]",
         variant === "primary" && "bg-accent text-on-accent hover:opacity-90",
         variant === "accent" && "bg-accent text-on-accent hover:opacity-90",
         variant === "plain" && "border border-line bg-paper text-ink hover:bg-raised",
@@ -48,7 +51,7 @@ export function Button({ variant = "plain", size = "md", icon, className, childr
 
 export function IconButton({ label, className, children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
   return (
-    <button type="button" aria-label={label} title={label} className={cx("inline-grid size-8 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-raised hover:text-ink", FOCUS, className)} {...rest}>
+    <button type="button" aria-label={label} title={label} className={cx("inline-grid size-8 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-raised hover:text-ink", FOCUS, className)} {...rest}>
       {children}
     </button>
   );
@@ -105,22 +108,6 @@ export function Part({ id, title, aside, fold = false, children }: { id: string;
       </div>
       <div className={cx("min-w-0", !open && "max-sm:hidden")}>{children}</div>
     </section>
-  );
-}
-
-/** The frame of a page to read: white, with its title and one sentence on what is in it. */
-export function Page({ title, lede, nav, children }: { title: string; lede: ReactNode; nav?: ReactNode; children: ReactNode }) {
-  return (
-    <div className="w-full bg-paper">
-      <div className="mx-auto page-width px-4 sm:px-5">
-        {nav}
-        <header className="pb-6 pt-6 sm:pb-8 sm:pt-8">
-          <h1 className="font-display text-[32px] leading-[1.15] text-ink sm:text-[36px]">{title}</h1>
-          <p className="mt-2.5 max-w-[72ch] text-[18px] leading-[1.5] text-ink">{lede}</p>
-        </header>
-        {children}
-      </div>
-    </div>
   );
 }
 

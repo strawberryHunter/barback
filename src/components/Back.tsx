@@ -9,6 +9,7 @@ import { zip } from "../lib/zip";
 import { Numbered } from "./Figures";
 import { BackTotals } from "./Models";
 import { SceneView } from "./SceneView";
+import { Page } from "./Plate";
 import { Button, cx, FOCUS, Panel, Part, Pill, TERMS } from "./ui";
 import type { BackJob, Placed } from "./useBack";
 
@@ -104,7 +105,7 @@ function Slots({ job, isHeld, onChoose, size, put, onPut }: { job: BackJob; isHe
                   onPut(slot);
                   onChoose();
                 }}
-                className={cx("inline-flex h-11 items-center gap-2 rounded-md px-3.5 text-[16px] font-medium transition-colors sm:h-9", FOCUS, here.length ? "border border-line bg-paper text-ink hover:bg-raised" : "bg-accent text-on-accent hover:opacity-90")}
+                className={cx("inline-flex h-11 items-center gap-2 rounded-full px-5 text-[16px] font-semibold transition-colors", FOCUS, here.length ? "border border-line bg-paper text-ink hover:bg-raised" : "bg-accent text-on-accent hover:opacity-90")}
               >
                 <Upload className="size-4" /> {here.length ? (slot === "cg" ? "Choose another" : "Add more") : SLOTS[slot].choose}
               </button>
@@ -332,7 +333,7 @@ function ByMolecule({ list, onShow }: { list: Breakdown; onShow: (molecule: numb
                   type="button"
                   onClick={() => onShow(one.molecule)}
                   aria-label={`Show ${calledAs(one)} in the picture`}
-                  className={cx("inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-line px-2.5 text-[16px] text-ink hover:bg-raised", FOCUS)}
+                  className={cx("inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-line px-3.5 text-[16px] text-ink hover:bg-raised", FOCUS)}
                 >
                   <Eye className="size-3.5" aria-hidden />
                   Show
@@ -416,7 +417,7 @@ function RunIt({ placed }: { placed: Placed }) {
       )}
       <p className="mt-3 text-muted">Then, in the folder you downloaded, minimize and run 20 ps at {placed.temperature} K. relax.sh holds the same four lines.</p>
       <pre className="mt-2 overflow-x-auto rounded-lg bg-side p-2.5 text-[16px] leading-[1.5] text-ink">{commands}</pre>
-      <button type="button" onClick={() => void copy()} className={cx("mt-2 inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-2.5 text-[16px] text-ink hover:bg-raised", FOCUS)}>
+      <button type="button" onClick={() => void copy()} className={cx("mt-2 inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3.5 text-[16px] text-ink hover:bg-raised", FOCUS)}>
         {copied ? <Check className="size-3.5 text-accent" /> : <Copy className="size-3.5" />} {copied ? "Copied" : "Copy the commands"}
       </button>
     </div>
@@ -481,15 +482,10 @@ export function Back({
 
   if (!job.files.length)
     return (
-      <div className="w-full bg-paper">
-        <div className="mx-auto page-width px-4 sm:px-5">
+      <Page file="cholesterol.sdf" halves title="Martini systems back to atoms" lede="Barback puts the atoms back on every bead of a coarse-grained system, checks stereocentres, rings and overlaps, and writes a GROMACS folder. Files are not uploaded.">
           <section className="grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-8 py-6 sm:py-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5.5fr)]">
             <div>
-              <h1 className="font-display text-[32px] leading-[1.15] text-ink sm:text-[36px]">Martini systems back to atoms</h1>
-              <p className="mt-3.5 max-w-[66ch] text-[18px] leading-[1.5] text-ink">
-                Barback puts the atoms back on every bead of a coarse-grained system, checks stereocentres, rings and overlaps, and writes a GROMACS folder. Files are not uploaded.
-              </p>
-              <div className="mt-6">
+              <div>
                 <Slots job={job} isHeld={isHeld} onChoose={onChoose} size="large" put={put} onPut={onPut} />
               </div>
               <p className="mt-2.5 text-[16px] leading-snug text-muted">You can also drop all files at once anywhere on the page.</p>
@@ -512,7 +508,7 @@ export function Back({
               </ul>
             </div>
             <Numbered label="Figure 1" caption="A polystyrene melt after Barback placed the atoms: 40 chains, 1,160 beads (translucent) and 5,440 atoms, one colour a chain. It is the first example.">
-              <img src={`${import.meta.env.BASE_URL}figures/melt-${dark ? "dark" : "light"}.webp`} width={810} height={772} alt="A box of polystyrene chains, each with its atoms inside translucent beads" className="h-auto w-full max-w-[640px]" />
+              <img src={`${import.meta.env.BASE_URL}figures/melt-${dark ? "dark" : "light"}.webp`} width={810} height={772} alt="A box of polystyrene chains, each with its atoms inside translucent beads" className="h-auto w-full max-w-[640px] mix-blend-multiply dark:mix-blend-normal" />
             </Numbered>
           </section>
 
@@ -539,8 +535,7 @@ export function Back({
               <li>A bead that no file explains is left without atoms, and the page names it.</li>
             </ul>
           </Part>
-        </div>
-      </div>
+      </Page>
     );
 
   return (

@@ -40,7 +40,7 @@ export function percentOff(pairs: readonly (readonly [number, number])[]): { med
 export function Numbered({ label, data, children, caption, className }: { label: string; data?: string; children: ReactNode; caption: ReactNode; className?: string }) {
   const table = label.startsWith("Table");
   const words = (
-    <figcaption className={cx("max-w-[72ch] font-['STIX_Two_Text'] text-[18px] leading-[1.42] text-ink", table ? "mb-3" : "mt-3")}>
+    <figcaption className={cx("max-w-[72ch] text-[17px] leading-[1.48] text-ink", table ? "mb-3" : "mt-3")}>
       <b className="font-semibold text-ink">{label}.</b> {caption}
       {data && (
         <>

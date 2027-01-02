@@ -98,7 +98,7 @@ export function NameBox({ size, busy, onLookup, seed, embedded = false }: { size
           "flex items-center gap-1.5 bg-paper transition-colors",
           embedded
             ? "rounded-none border-0 px-3 py-2 focus-within:bg-side/40"
-            : "rounded-lg border border-line p-1 focus-within:border-ink/50 focus-within:ring-2 focus-within:ring-ink/[0.08]",
+            : "rounded-full border-2 border-ink p-1 pl-2 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/25",
         )}
       >
         <Search className="ml-2 size-4 shrink-0 text-muted" aria-hidden="true" />
@@ -112,13 +112,13 @@ export function NameBox({ size, busy, onLookup, seed, embedded = false }: { size
           autoCapitalize="off"
           autoCorrect="off"
           autoComplete="off"
-          className="h-10 min-w-0 flex-1 bg-transparent px-1 font-mono text-[16px] text-ink placeholder:font-sans placeholder:text-muted focus:outline-none"
+          className="h-10 min-w-0 flex-1 bg-transparent px-1 text-[17px] text-ink placeholder:text-muted focus:outline-none"
         />
         <button
           type="submit"
           disabled={busy || !typed.trim()}
           className={cx(
-            "inline-flex h-11 shrink-0 items-center gap-1 rounded-md bg-accent sm:h-10 px-3 text-[16px] font-medium text-on-accent transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:bg-side disabled:text-muted disabled:opacity-100",
+            "inline-flex h-11 shrink-0 items-center gap-1 rounded-full bg-accent px-5 text-[17px] font-semibold text-on-accent transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:bg-side disabled:text-muted disabled:opacity-100",
             FOCUS,
           )}
         >
@@ -129,7 +129,6 @@ export function NameBox({ size, busy, onLookup, seed, embedded = false }: { size
           )}
         </button>
       </div>
-      {size === "large" && <p className="mt-1.5 text-[16px] leading-snug text-muted">The name or SMILES is sent to PubChem for a 3D structure. Files stay in your browser.</p>}
     </form>
   );
 }

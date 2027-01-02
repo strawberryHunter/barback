@@ -173,7 +173,7 @@ function Against() {
           {groups.map((g) => (
             <tbody key={g.title}>
               <tr>
-                <th scope="colgroup" colSpan={4} className="pb-1 pt-3 font-['STIX_Two_Text'] text-[18px] font-normal italic">{g.title}</th>
+                <th scope="colgroup" colSpan={4} className="pb-1 pt-3 text-[17px] font-semibold">{g.title}</th>
               </tr>
               {g.rows.map((r) => (
                 <tr key={r.measure}>

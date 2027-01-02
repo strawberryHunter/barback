@@ -189,7 +189,7 @@ export function Beads({
                       ))}
                     </select>
                     {molecule.proposed[k] !== undefined && onReset && (
-                      <button type="button" onClick={() => onReset(k)} className={cx("inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-2 text-[16px] text-muted hover:bg-raised", FOCUS)}>
+                      <button type="button" onClick={() => onReset(k)} className={cx("inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3.5 text-[16px] text-muted hover:bg-raised", FOCUS)}>
                         <RotateCcw className="size-3" /> Back to {molecule.proposed[k]}
                       </button>
                     )}

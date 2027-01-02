@@ -2,37 +2,52 @@
 @tailwind components;
 @tailwind utilities;
 
-/* A lab bench by day: white paper, cool greys and one blue. The colours of the beads and atoms are the only others. */
+/* The pages between the painted bands: pale paper, ink with a little of the water in it, and petrol for what can be pressed. */
 :root {
-  --paper: 255 255 255;
-  --canvas: 246 248 250;
-  --side: 238 242 246;
-  --raised: 226 232 239;
-  --line: 208 216 225;
-  --ink: 17 27 40;
-  --muted: 76 90 107;
-  --accent: 20 86 158;
-  --on-accent: 255 255 255;
-  --warn: 170 52 24;
+  --paper: 251 250 244;
+  --canvas: 251 250 244;
+  --side: 241 239 228;
+  --raised: 229 230 218;
+  --line: 207 212 201;
+  --ink: 12 34 38;
+  --muted: 66 87 90;
+  --accent: 15 92 104;
+  --on-accent: 244 241 230;
+  --warn: 166 50 26;
   /* the two series of a plot: Barback and the program beside it; checked for colour blindness on paper */
-  --mark: 20 86 158;
-  --other: 194 87 26;
+  --mark: 0 128 159;
+  --other: 212 85 58;
   color-scheme: light;
 }
 
 .dark {
-  --paper: 19 25 34;
-  --canvas: 12 17 24;
-  --side: 26 34 45;
-  --raised: 38 48 62;
-  --line: 54 67 84;
-  --ink: 236 241 246;
-  --muted: 163 177 193;
-  --accent: 126 184 244;
-  --on-accent: 12 17 24;
-  --warn: 255 163 122;
-  --mark: 79 147 216;
-  --other: 217 112 47;
+  --paper: 13 42 48;
+  --canvas: 13 42 48;
+  --side: 18 56 64;
+  --raised: 26 71 80;
+  --line: 44 90 99;
+  --ink: 241 239 227;
+  --muted: 165 191 192;
+  --accent: 159 214 184;
+  --on-accent: 12 34 38;
+  --warn: 255 168 140;
+  --mark: 47 156 134;
+  --other: 217 96 63;
+  color-scheme: dark;
+}
+
+/* On painted water every colour is that of the water, by day and by night: cream for ink, a deeper petrol for what holds something. */
+.on-water {
+  --paper: 23 83 92;
+  --canvas: 23 83 92;
+  --side: 15 63 71;
+  --raised: 32 103 113;
+  --line: 92 142 147;
+  --ink: 244 241 230;
+  --muted: 214 224 216;
+  --accent: 244 241 230;
+  --on-accent: 12 34 38;
+  --warn: 255 190 166;
   color-scheme: dark;
 }
 
@@ -46,10 +61,11 @@
   }
 }
 
-/* Headings and the words under a figure: STIX Two, the face that was made for scientific journals. */
+/* Headings: Archivo drawn wide, as the lettering of a poster. */
 .font-display {
-  font-weight: 600 !important;
-  letter-spacing: 0 !important;
+  font-weight: 700 !important;
+  font-stretch: 116%;
+  letter-spacing: -0.012em !important;
 }
 
 html,
@@ -61,7 +77,7 @@ body,
 body {
   background: rgb(var(--canvas));
   color: rgb(var(--ink));
-  font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: "Archivo Variable", -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: 17px;
   line-height: 1.55;
   letter-spacing: 0;
