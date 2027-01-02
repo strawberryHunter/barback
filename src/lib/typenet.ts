@@ -3,7 +3,7 @@
  *
  * It is trained on the same published beads as the trees (scripts/train_types.py) with enriched chemical-physics
  * features (NET_ATOM_FEATURES, NET_BOND_KINDS, NET_EXTRA) and a multi-shell readout (bead sum, bead max, 1-bond shell,
- * 2-to-5-bond outer shell), plus an optional training-only hydration free energy head fitted on leak-free FreeSolv
+ * 2-to-5-bond outer shell), plus an optional training-only hydration free energy head fitted on FreeSolv
  * molecules. `ATOM_FEATURES`, `BOND_KINDS`, `EXTRA`, and `beadGraph` remain unchanged for `typetrees.ts`.
  */
 import type { Chem } from "./perceive";

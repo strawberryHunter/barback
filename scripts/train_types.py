@@ -10,7 +10,7 @@ Trains the graph neural network that names bead types (src/lib/typenet.ts) on th
 Needs torch and numpy. Three networks are trained side by side from different starts and their answers are averaged.
 Uses a multi-shell readout (bead sum, bead max, 1-bond shell, 2-to-5-bond outer shell), hierarchical multi-task
 auxiliary loss (size, family+level, labels) + polarity-ladder ordinal distance penalty, and optional physics-informed
-hydration free energy auxiliary supervision from leak-free FreeSolv experimental ΔG_hyd values (the auxiliary head is
+hydration free energy auxiliary supervision from FreeSolv experimental ΔG_hyd values (the auxiliary head is
 dropped when writing typenet.json so it adds zero inference bytes).
 """
 import argparse
@@ -320,7 +320,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("beads", help="written by scripts/export_beads.ts -- --net")
     ap.add_argument("--out", required=True, help="the file of the network, or the folder for the networks of the folds")
-    ap.add_argument("--freesolv", help="optional leak-free FreeSolv bead graphs JSON for ΔG_hyd physics auxiliary training")
+    ap.add_argument("--freesolv", help="optional FreeSolv bead graphs JSON for ΔG_hyd physics auxiliary training")
     ap.add_argument("--folds", choices=["random", "similar"], help="train without each fold in turn instead")
     ap.add_argument("--only", help="only these folds, for example 0,1,2")
     ap.add_argument("--workers", type=int, default=1, help="parallel workers for --folds")

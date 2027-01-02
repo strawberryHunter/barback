@@ -5,7 +5,7 @@ type: software
 authors:
   - name: "strawberryHunter"
 license: MIT
-version: "0.12.0"
+version: "0.12.1"
 date-released: "2027-01-02"
 repository-code: "https://github.com/strawberryHunter/barback"
 url: "https://strawberryhunter.github.io/barback/"

@@ -1,9 +1,7 @@
 /** How Barback is cited, and the papers that the page names. Every DOI was looked up at doi.org on 2027-01-02. */
-import history from "../../validation/history.json";
 
-const VERSIONS = history.versions;
-/** The version that stands last in validation/history.json, and the day it came out (YYYY-MM-DD). */
-export const RELEASE = VERSIONS[VERSIONS.length - 1];
+/** The version and its day are those of package.json and CITATION.cff; a test fails when they are not. */
+export const RELEASE = { version: "0.12.1", date: "2027-01-02" };
 export const YEAR = RELEASE.date.slice(0, 4);
 
 export const CITE = `strawberryHunter. Barback: atomistic structures to Martini 3 models and back, version ${RELEASE.version}; ${YEAR}. https://github.com/strawberryHunter/barback`;

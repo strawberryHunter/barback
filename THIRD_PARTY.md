@@ -26,7 +26,9 @@ types: the measured hydration free energies (kcal/mol) of 471 molecules of
 [FreeSolv](https://github.com/MobleyLab/FreeSolv) (D. L. Mobley and J. P. Guthrie, *J. Comput.-Aided Mol. Des.*
 **2014**, 28, 711 · [doi](https://doi.org/10.1007/s10822-014-9747-x)), licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The molecules were divided into beads for this purpose.
-None of its molecules or values is redistributed here; only the trained weights are.
+`validation/freesolv-beads.json` holds them in that form, so that the network can be trained again: the identifier,
+the name and the measured value of each molecule are those of FreeSolv, the beads and their features were added. That
+file is under CC BY 4.0 like its source.
 
 ## Example files
 

@@ -3,8 +3,9 @@
 **Atoms to Martini 3 beads, and beads back to atoms, in one place.** Drop an atomistic structure and get a
 Martini 3 model: which atoms become which bead, what type each bead is and why, the files to run it, a report
 and a short film. Drop a coarse-grained system and get its atoms back, checked and ready for GROMACS. In the
-browser, on the command line and behind an MCP server, with nothing uploaded. The one request it ever makes
-is a PubChem lookup of the measured log P, when you press that button.
+browser, on the command line and behind an MCP server, with nothing uploaded. It sends a request only when
+you ask for one: a structure by name or SMILES, or a measured log P, from PubChem, and the public Martini 3
+parameter file for the run folder.
 
 → **[Open Barback](https://strawberryhunter.github.io/barback/)** · [ATP demo](https://strawberryhunter.github.io/barback/?example=ATP) · [Cholesterol demo](https://strawberryhunter.github.io/barback/?example=cholesterol) · [Bead Types guide](https://strawberryhunter.github.io/barback/?view=guide)
 
@@ -222,7 +223,8 @@ for each residue and cg2all is for proteins; what each does is in the table on t
 
 The written files were checked against the sources they came from: 88 of 90 index files hold exactly the
 groups of atoms the published ones do, 89 of 89 comparable topologies make exactly the virtual sites the
-published ones do, and 130 topologies pass `gmx grompp` with no warning. The surfaces agree with `gmx sasa`
+published ones do, and 180 topologies (90 small molecules, 90 metabolites with a
+bead at the centre of a ring) pass `gmx grompp` with no warning. The surfaces agree with `gmx sasa`
 to 0.24 % (atoms) and 0.17 % (beads) in the median over 154 structures with the 960 points per sphere the page
 uses, and to 0.12 % and 0.08 % with 4,800. Numbers and how they were measured: [`validation/`](validation).
 
@@ -335,7 +337,7 @@ and checks the atoms and writes the folder only when it is given one (`out`).
 
 ```sh
 npm install
-npm test          # 688 tests; ten of them call Python (pypdf to read a PDF back, PyTorch and
+npm test          # 743 tests; ten of them call Python (pypdf to read a PDF back, PyTorch and
                   # scikit-learn for the models, RDKit for the library) and are skipped by name
                   # where it lacks them: BARBACK_PYTHON=/path/to/python npm test
 npm run build     # the page, into dist/
@@ -348,7 +350,7 @@ the mapping network with `npx vite-node scripts/export_mappings.ts -- mappings.j
 `python scripts/train_mapnet.py mappings.json --out src/data/mapnet.json` (PyTorch), the log-linear weights it
 is compared with by `npx vite-node scripts/train_mapping.ts`, the free-energy fit with
 `npx vite-node scripts/fit_logp.ts`, and the type network with `npx vite-node scripts/export_beads.ts` followed by
-`python scripts/train_types.py` (PyTorch; the weights ship as int8 and the browser runs them on its own) and
+`python scripts/train_types.py beads-net.json --freesolv validation/freesolv-beads.json` (PyTorch; the weights ship as int8 and the browser runs them on its own) and
 `python scripts/train_trees.py` (scikit-learn; two bytes a node).
 The molecules nobody has modelled are made with
 `python scripts/make_molecules.py graphs.json --count 3000 --out made.json --sdf <folder>` (RDKit, after
