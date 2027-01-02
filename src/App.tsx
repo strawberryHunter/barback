@@ -14,12 +14,11 @@ import { BIBTEX } from "./lib/citation";
 import { EXAMPLES } from "./lib/menu";
 import { ModelPicker } from "./components/ModelPicker";
 import { SceneView } from "./components/SceneView";
-import { BackBenchmark, Benchmark, Built, Checked, Sources } from "./components/Standing";
 import { Wordmark, type View } from "./components/Sidebar";
 import { MAX_OPEN, refusedOf, refusedOne, type Refused } from "./lib/opening";
 import { comesFrom, screenOf, searchOf, titleOf, viewIn, type Screen } from "./lib/turn";
 import { MoleculeThumb, Structure } from "./components/Structure";
-import { Button, cx, FOCUS, Formula, IconButton, manyWays, PageLink, Panel, Pill, useCopy } from "./components/ui";
+import { Button, cx, FOCUS, Formula, IconButton, manyWays, Page, PageLink, Panel, Pill, useCopy } from "./components/ui";
 import { useBack } from "./components/useBack";
 import type { Analysis, Choice } from "./lib/analyze";
 import { BACK_ACCEPT, meantForBack } from "./lib/backpage";
@@ -639,39 +638,28 @@ export default function App() {
         )}
 
         {view === "guide" ? (
-          <main key="guide" className={cx("mx-auto w-full page-width px-4 py-6 sm:px-5 sm:py-10", slide)}>
-            <h1 className="font-display text-[36px] leading-[1.06] text-ink sm:text-[44px]">Bead types</h1>
-            <p className="mb-5 mt-2 text-[17px] text-muted sm:mb-7 sm:text-[18px]">Interactive Martini 3 type decoder, bead sizes, polarity spectrum, and chemical group reference.</p>
-            <Guide counts={catalogue.counts} dark={dark} beads={molecule ? molecule.beads.map((b, k) => ({ type: b.type, name: beadName(b, k, molecule.chem) })) : []} />
+          <main key="guide" className={cx("min-w-0", slide)}>
+            <Page title="Bead types" lede="How to read the name of a Martini 3 bead type, how large the beads are, and which chemical groups each polarity level stands for.">
+              <Guide counts={catalogue.counts} dark={dark} beads={molecule ? molecule.beads.map((b, k) => ({ type: b.type, name: beadName(b, k, molecule.chem) })) : []} />
+            </Page>
           </main>
         ) : view === "models" ? (
-          <main key="models" className={cx("mx-auto w-full min-w-0 page-width px-4 py-6 sm:px-5 sm:py-10", slide)}>
-            <h1 className="font-display text-[32px] leading-[1.06] text-ink sm:text-[44px]">Validation</h1>
-            <p className="mb-5 mt-2 text-[17px] text-muted sm:mb-7 sm:text-[18px]">Benchmarks, training sets, model comparisons, and GROMACS checks.</p>
-            <ValidationPages view={view} onView={setView} />
-            <div className="space-y-6 sm:space-y-8">
-              <Benchmark />
-              <BackBenchmark />
-              <Built />
-              <Checked />
-              <Sources />
-            </div>
-            <h2 className="mb-3 mt-7 font-display text-[24px] text-ink sm:mt-10 sm:text-[26px]">In full</h2>
-            <Models />
+          <main key="models" className={cx("min-w-0", slide)}>
+            <Page title="Validation" lede="Results against published models, other programs, GROMACS and experiment, with the data and the models behind them." nav={<ValidationPages view={view} onView={setView} />}>
+              <Models />
+            </Page>
           </main>
         ) : view === "method" ? (
-          <main key="method" className={cx("mx-auto w-full min-w-0 page-width px-4 py-6 sm:px-5 sm:py-10", slide)}>
-            <h1 className="font-display text-[32px] leading-[1.06] text-ink sm:text-[44px]">How it was tested</h1>
-            <p className="mb-5 mt-2 text-[17px] text-muted sm:mb-7 sm:text-[18px]">What was hidden from Barback, what it was asked, and what its answers were compared with.</p>
-            <ValidationPages view={view} onView={setView} />
-            <Method dark={dark} />
+          <main key="method" className={cx("min-w-0", slide)}>
+            <Page title="How it was tested" lede="What was hidden from Barback, what it was asked, and what its answers were compared with." nav={<ValidationPages view={view} onView={setView} />}>
+              <Method dark={dark} />
+            </Page>
           </main>
         ) : view === "engine" ? (
-          <main key="engine" className={cx("mx-auto w-full min-w-0 page-width px-4 py-6 sm:px-5 sm:py-10", slide)}>
-            <h1 className="font-display text-[32px] leading-[1.06] text-ink sm:text-[44px]">How it works</h1>
-            <p className="mb-5 mt-2 text-[17px] text-muted sm:mb-7 sm:text-[18px]">One molecule through the engine, step by step, and what each version changed.</p>
-            <ValidationPages view={view} onView={setView} />
-            <Engine dark={dark} onOpen={(file) => void example(file)} />
+          <main key="engine" className={cx("min-w-0", slide)}>
+            <Page title="How it works" lede="One molecule through the engine, step by step, and what each version changed." nav={<ValidationPages view={view} onView={setView} />}>
+              <Engine dark={dark} onOpen={(file) => void example(file)} />
+            </Page>
           </main>
         ) : view === "back" ? (
           <main key="back" className={cx("min-w-0", slide)}>

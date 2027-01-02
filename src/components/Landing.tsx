@@ -5,29 +5,11 @@ import mapped from "../data/provenance.json";
 import { BIBTEX, CITE, REFERENCES, RELEASE } from "../lib/citation";
 import { EXAMPLES } from "../lib/menu";
 import { DropZone, NameBox } from "./DropZone";
-import { AgreementPlot, AreaPlot, BackPlot, DATA, LogpPlot, Numbered, percentOff, rmse } from "./Figures";
+import { AgreementPlot, AreaPlot, BackPlot, CAPTIONS, LogpPlot, Numbered } from "./Figures";
 import { Preview } from "./Preview";
 import { Showcase } from "./Showcase";
 import { Features } from "./Standing";
-import { cx, FOCUS, PageLink, PhoneFold, useCopy } from "./ui";
-
-const LINK = cx("text-accent underline decoration-1 underline-offset-2 hover:text-ink", FOCUS);
-const HEADING = "font-display text-[26px] leading-tight text-ink sm:text-[28px]";
-
-/** A section of the page: its heading stands in the margin of a wide page, its content beside it. */
-export function Part({ id, title, aside, children }: { id: string; title: string; aside?: ReactNode; children: ReactNode }) {
-  return (
-    <section aria-labelledby={id} className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-4 border-t border-ink py-6 sm:py-8 xl:grid-cols-[11.5rem_minmax(0,1fr)]">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 xl:block">
-        <h2 id={id} className={HEADING}>
-          {title}
-        </h2>
-        {aside}
-      </div>
-      <div className="min-w-0">{children}</div>
-    </section>
-  );
-}
+import { cx, LINK, PageLink, Part, PhoneFold, TABLE, useCopy } from "./ui";
 
 export function Landing({
   onOpenFiles,
@@ -61,11 +43,6 @@ export function Landing({
   const gmxVersion = gromacsRuns.gmxVersion.split("-")[0];
 
   const [copied, copy] = useCopy();
-  const { agreement, back, area, logp } = DATA;
-  const atoms = percentOff(area.atomistic);
-  const beads = percentOff(area.beads);
-  const estimated = rmse(logp.map((m) => [m.measured, m.estimate]));
-  const simulated = rmse(logp.map((m) => [m.measured, m.simulated]));
   const facts: [string, ReactNode][] = [
     ["Version", <span className="nums">{RELEASE.version} ({RELEASE.date})</span>],
     ["Force field", "Martini 3.0.0"],
@@ -133,7 +110,7 @@ export function Landing({
             <Numbered
               label="Figure 2"
               data="validation/automartini.json"
-              caption={`Agreement with published Martini 3 models that Barback never learned from. Both programs got the same ${agreement.molecules} molecules, those of ${agreement.asked} for which ${agreement.tool} gave a model. Further right is better. This is agreement with a published choice, not accuracy of a simulation.`}
+              caption={CAPTIONS.agreement}
             >
               <AgreementPlot />
             </Numbered>
@@ -142,7 +119,7 @@ export function Landing({
               data="validation/gromacs-runs.json"
               caption={`Models run as written in GROMACS ${gmxVersion}: energy minimisation, then ${gromacsRuns.mdPs} ps of dynamics in water with a ${gromacsRuns.dtFs} fs time step. A LINCS warning means that a constraint could not be kept.`}
             >
-              <table className="w-full border-collapse border-b border-t-2 border-b-ink border-t-ink text-left text-[16px]">
+              <table className={TABLE}>
                 <thead>
                   <tr className="border-b border-ink align-bottom">
                     {["Molecule", "Beads", "Water beads", "LINCS warnings"].map((name, k) => (
@@ -168,7 +145,7 @@ export function Landing({
               className="lg:col-span-2"
               label="Figure 3"
               data="validation/backward.json"
-              caption={`Atoms rebuilt from beads, compared with the atoms the beads were made from: ${back.rows.length} molecules, up to ${back.shapes} conformations each. Further left is better. Half of the stereocentres inverted is what chance gives. ${back.tool} ran without hand-written stereochemistry lines, and has the smaller bond errors because it ends with a force-field relaxation; Barback does not.`}
+              caption={CAPTIONS.back}
             >
               <BackPlot />
             </Numbered>
@@ -176,14 +153,14 @@ export function Landing({
             <Numbered
               label="Figure 4"
               data="validation/sasa.json"
-              caption={`Solvent-accessible surface area of the same coordinates in Barback and in GROMACS. Median difference ${atoms.median.toFixed(2)}\u00a0% for atoms and ${beads.median.toFixed(2)}\u00a0% for beads, largest ${Math.max(atoms.most, beads.most).toFixed(2)}\u00a0%. On the dashed line both are equal.`}
+              caption={CAPTIONS.area}
             >
               <AreaPlot />
             </Numbered>
             <Numbered
               label="Figure 5"
               data="validation/logp.json"
-              caption={`Octanol–water log P against experiment, ${logp.length} molecules. Root mean square error ${estimated.toFixed(1)} log units for the estimate and ${simulated.toFixed(1)} for the published simulations it was fitted on. Use the estimate for orientation only.`}
+              caption={CAPTIONS.logp}
             >
               <LogpPlot />
             </Numbered>

@@ -11,7 +11,7 @@ import type { Chem } from "../lib/perceive";
 import type { Bead } from "../lib/writers";
 import type { Walk, WalkBead } from "../../scripts/walk";
 import { BeadThumb, CutThumb, Structure } from "./Structure";
-import { cx } from "./ui";
+import { cx, TABLE } from "./ui";
 
 export const WALK = walkFile as unknown as Walk;
 
@@ -77,7 +77,7 @@ export function GroupsFigure({ dark }: { dark: boolean }) {
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {WALK.someGroups.map((atoms, k) => (
           // a phone shows one bead fewer, and one rival fewer
-          <li key={atoms.join()} className={cx("bg-canvas px-2 py-1.5", (k === 2 || k === 4) && "max-sm:hidden")}>
+          <li key={atoms.join()} className={cx((k === 2 || k === 4) && "max-sm:hidden")}>
             <BeadThumb chem={WALK.chem} flat={WALK.flat} atoms={atoms} dark={dark} width={150} height={112} bond={22} className="mx-auto w-full max-w-[13rem]" />
           </li>
         ))}
@@ -95,13 +95,8 @@ export function CutsFigure({ dark }: { dark: boolean }) {
     <ol className="grid grid-cols-2 gap-x-4 gap-y-5 xl:grid-cols-4">
       {WALK.cuts.map((cut, k) => (
         <li key={k}>
-          <div className={cx("border bg-canvas px-2 py-1.5", k === 0 ? "border-accent" : "border-transparent")}>
             <CutThumb chem={WALK.chem} flat={WALK.flat} beads={cut.beads} dark={dark} width={150} height={118} bond={23} className="mx-auto w-full max-w-[13rem]" title={`A way with ${cut.beads.length} beads, ${pct(cut.probability)}`} />
-          </div>
-          <div className="mt-2 h-2 bg-raised" aria-hidden="true">
-            <div className={cx("h-full", k === 0 ? "bg-accent" : "bg-muted/60")} style={{ width: `${Math.max(0.6, 100 * cut.probability)}%` }} />
-          </div>
-          <p className={cx("mt-1 flex flex-wrap justify-between gap-x-2 text-[16px]", k === 0 ? "font-semibold text-ink" : "text-muted")}>
+          <p className={cx("mt-1.5 flex flex-wrap justify-center gap-x-3 border-t pt-1.5 text-[16px]", k === 0 ? "border-ink font-semibold text-ink" : "border-line text-muted")}>
             <span className="nums">{pct(cut.probability)}</span>
             <span>{k === 0 ? "Chosen" : `${cut.beads.length} beads`}</span>
           </p>
@@ -125,25 +120,22 @@ export function TypesFigure({ dark }: { dark: boolean }) {
     <div>
       <div className="grid items-center gap-x-8 gap-y-4 sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]">
         <BeadThumb chem={WALK.chem} flat={WALK.flat} atoms={bead.atoms} type={bead.type} dark={dark} width={170} height={140} bond={26} className="w-full max-w-[13rem]" />
-        <table className="w-full max-w-[36rem] table-fixed border-collapse text-[16px]">
+        <table className={cx(TABLE, "max-w-[36rem] table-fixed")}>
           <thead>
-            <tr className="text-left align-bottom">
-              <th scope="col" className="w-[4.5rem] pb-1.5 font-semibold text-ink">Type</th>
+            <tr className="border-b border-ink align-bottom">
+              <th scope="col" className="w-[4.5rem] py-2 font-semibold">Type</th>
               {voices.map((v) => (
-                <th key={v.key} scope="col" className={cx("pb-1.5 pr-3 leading-tight", v.key === "mean" ? "font-semibold text-ink" : "font-normal text-muted")}>{v.name}</th>
+                <th key={v.key} scope="col" className={"py-2 pl-3 text-right font-semibold"}>{v.name}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {bead.votes.map((vote, k) => (
-              <tr key={vote.type} className="border-t border-line">
-                <th scope="row" className="py-2 text-left font-mono font-semibold" style={{ color: ink(vote.type) }}>{vote.type}</th>
+              <tr key={vote.type}>
+                <th scope="row" className="py-1.5 font-mono font-semibold" style={{ color: ink(vote.type) }}>{vote.type}</th>
                 {voices.map((v) => (
-                  <td key={v.key} className="py-2 pr-3">
-                    <span className={cx("nums block", v.key === "mean" && k === 0 ? "font-semibold text-ink" : "text-muted")}>{pct(vote[v.key])}</span>
-                    <span className="mt-1 block h-1.5 bg-raised" aria-hidden="true">
-                      <span className={cx("block h-full", v.key === "mean" ? "bg-accent" : "bg-muted/60")} style={{ width: `${100 * vote[v.key]}%` }} />
-                    </span>
+                  <td key={v.key} className="py-1.5 pl-3 text-right">
+                    <span className={cx("nums", v.key === "mean" && k === 0 && "font-semibold")}>{pct(vote[v.key])}</span>
                   </td>
                 ))}
               </tr>
@@ -207,11 +199,11 @@ export function BackFigure({ dark, checks }: { dark: boolean; checks: { name: st
   return (
     <ol className="grid gap-x-6 gap-y-5 sm:grid-cols-3">
       <li>
-        <div className="bg-canvas px-2 py-1.5"><BeadsOnly dark={dark} /></div>
+        <div><BeadsOnly dark={dark} /></div>
         <p className="mt-2 text-[16px] text-muted"><span className="font-semibold text-ink">The beads</span> of your run, and one structure of the molecule with its atoms.</p>
       </li>
       <li>
-        <div className="bg-canvas px-2 py-1.5"><CutThumb chem={WALK.chem} flat={WALK.flat} beads={WALK.cuts[0].beads} dark={dark} width={150} height={118} bond={23} className="mx-auto w-full max-w-[13rem]" /></div>
+        <div><CutThumb chem={WALK.chem} flat={WALK.flat} beads={WALK.cuts[0].beads} dark={dark} width={150} height={118} bond={23} className="mx-auto w-full max-w-[13rem]" /></div>
         <p className="mt-2 text-[16px] text-muted"><span className="font-semibold text-ink">The atoms</span> go inside their bead and are pulled into shape.</p>
       </li>
       <li>

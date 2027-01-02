@@ -12,11 +12,11 @@ import { familyColour } from "../lib/colours";
 import { ANSWER, type Checks, type Example, type Provenance } from "../lib/provenance";
 import { askSketches } from "../worker/client";
 import type { Sketch } from "../worker/protocol";
-import { Section } from "./Models";
+import { DotRows, Numbered } from "./Figures";
 import type { View } from "./Sidebar";
-import { TestBar, TESTS } from "./Standing";
+import { TESTS } from "./Standing";
 import { BeadThumb } from "./Structure";
-import { cx, FOCUS, PageLink } from "./ui";
+import { cx, FOCUS, LINK, PageLink, Part, TERMS } from "./ui";
 
 const ACCOUNT = account as Provenance;
 const REPO = "https://github.com/strawberryHunter/barback/blob/main/";
@@ -30,7 +30,7 @@ export function ValidationPages({ view, onView }: { view: View; onView: (view: V
     { view: "engine", label: "How it works" },
   ];
   return (
-    <nav aria-label="Validation pages" className="mb-5 flex gap-5 border-b border-line sm:mb-8">
+    <nav aria-label="Validation pages" className="flex gap-5 border-b border-line pt-2">
       {pages.map((p) => (
         <PageLink key={p.view} href={`?view=${p.view}`} aria-current={view === p.view ? "page" : undefined} onGo={() => onView(p.view)} className={cx("-mb-px flex min-h-11 items-center border-b-2 text-[17px] transition-colors", FOCUS, view === p.view ? "border-accent font-semibold text-ink" : "border-transparent text-accent hover:border-line")}>
           {p.label}
@@ -62,11 +62,8 @@ function ExampleFigure({ dark }: { dark: boolean }) {
     };
   }, [example.key]);
   return (
-    <figure className="border-t border-line p-3 sm:p-5">
-      <figcaption className="text-[17px] font-semibold text-ink">
-        A real case: {example.name}, with it and every molecule like it taken away
-      </figcaption>
-      <ul className="mt-3 grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-4 sm:gap-x-5">
+    <Numbered label="Figure 1" caption={`One case of the test: ${example.name}, with it and every molecule like it taken away. ${exampleWords(example)}`}>
+      <ul className="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-4 sm:gap-x-5">
         {example.beads.map((b, k) => {
           const right = b.given === b.published;
           const ink = (type: string) => (dark ? familyColour(type).textDark : familyColour(type).text);
@@ -87,8 +84,7 @@ function ExampleFigure({ dark }: { dark: boolean }) {
           );
         })}
       </ul>
-      <p className="mt-3 max-w-[66ch] text-[16px] leading-relaxed text-muted">{exampleWords(example)}</p>
-    </figure>
+    </Numbered>
   );
 }
 
@@ -126,8 +122,8 @@ const PARTS = [
 /** The molecules as one bar in three parts, each with what it is for; the parts change places until all were tested. */
 function SplitFigure() {
   return (
-    <figure>
-      <div className="flex h-7 gap-1" aria-hidden="true">
+    <Numbered label="Figure 4" caption="How the molecules are split. The parts change places until every molecule was a test molecule once.">
+      <div className="flex h-4 gap-0.5" aria-hidden="true">
         {PARTS.map((p) => (
           <div key={p.name} className={p.fill} style={{ width: `${p.share}%` }} />
         ))}
@@ -143,8 +139,7 @@ function SplitFigure() {
           </div>
         ))}
       </dl>
-      <figcaption className="mt-2 max-w-[66ch] text-[16px] leading-relaxed text-muted">The parts change places until every molecule was a test molecule once.</figcaption>
-    </figure>
+    </Numbered>
   );
 }
 
@@ -191,11 +186,11 @@ const FILES: { what: string; path: string }[] = [
 
 function Terms({ rows }: { rows: { name: string; text: ReactNode }[] }) {
   return (
-    <dl className="divide-y divide-line max-sm:mt-2.5 max-sm:border-t max-sm:border-line">
+    <dl className={TERMS}>
       {rows.map((r) => (
-        <div key={r.name} className="px-3 py-2.5 text-[16px] leading-relaxed sm:grid sm:grid-cols-[14rem_1fr] sm:gap-x-5">
+        <div key={r.name} className="py-2.5 leading-[1.5] sm:grid sm:grid-cols-[14rem_1fr] sm:gap-x-8">
           <dt className="font-semibold text-ink">{r.name}</dt>
-          <dd className="max-w-[66ch] text-muted">{r.text}</dd>
+          <dd className="max-w-[72ch] text-muted">{r.text}</dd>
         </div>
       ))}
     </dl>
@@ -211,73 +206,85 @@ export function Method({ dark }: { dark: boolean }) {
     return of && unlike && types !== null && cut !== null ? [{ ...t, of, unlike, types, cut }] : [];
   });
   const notMapped = asked.similar.molecules - asked.similar.mappings;
+  const words = "max-w-[78ch] text-[17px] leading-[1.5] text-ink";
+  const axis = "Share as published (%)";
   return (
-    <div className="space-y-2.5 sm:space-y-6">
-      <section aria-labelledby="method-rule" className="overflow-hidden rounded-xl border border-line bg-paper">
-        <h2 id="method-rule" className="px-3 pt-3 text-[20px] font-semibold text-ink sm:px-5 sm:pt-5">Hide the answer, then ask for it</h2>
-        <ol className="grid gap-4 px-3 py-3 sm:grid-cols-3 sm:gap-6 sm:px-5 sm:pb-5">
-          {STEPS.map((s, k) => (
-            <li key={s.title} className="text-[16px] leading-relaxed">
-              <h3 className="text-[17px] font-semibold text-ink">
-                <span className="mr-1.5 font-mono text-accent">{k + 1}</span>
-                {s.title}
-              </h3>
-              <p className="mt-1 text-muted">{s.text}</p>
+    <>
+      <Part id="method-rule" title="Hide the answer, then ask for it">
+        <ol className="grid max-w-[78ch] list-decimal gap-2 pl-6 text-[17px] leading-[1.5] text-ink marker:text-muted">
+          {STEPS.map((s) => (
+            <li key={s.title} className="pl-1">
+              <b className="font-semibold">{s.title}.</b> {s.text}
             </li>
           ))}
         </ol>
-        <ExampleFigure dark={dark} />
-      </section>
+        <div className="mt-7">
+          <ExampleFigure dark={dark} />
+        </div>
+      </Part>
 
-      <section aria-labelledby="method-tests" className="overflow-hidden rounded-xl border border-line bg-paper">
-        <h2 id="method-tests" className="px-3 pt-3 text-[20px] font-semibold text-ink sm:px-5 sm:pt-5">Three ways to hide it</h2>
-        <p className="px-3 pt-1 text-[16px] text-muted sm:px-5">Each dot is a published model, like ones side by side. The open ones are hidden.</p>
-        <ul className="grid gap-5 p-3 sm:gap-6 sm:p-5 lg:grid-cols-3">
-          {tests.map((t) => (
-            <li key={t.key} className="flex flex-col text-[16px] leading-relaxed">
-              <h3 className="text-[17px] font-semibold text-ink">{t.name}</h3>
-              <div className="my-2.5">
-                <HiddenFigure kind={t.key} />
-              </div>
-              <p className="text-ink">{HIDES[t.key].hides}</p>
-              <p className="mt-1 text-muted">{HIDES[t.key].tells}</p>
-              <p className="mt-1 text-muted">
-                {many(t.of.beads)} beads of {many(t.of.molecules)} molecules.
-              </p>
-              <div className="mt-auto space-y-1.5 pt-3">
-                <TestBar name="Bead types" value={t.types} />
-                <TestBar name="Mappings" value={t.cut} />
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <Part id="method-tests" title="Three tests">
+        <Numbered label="Figure 2" caption="What is hidden in each test. A dot is a published model, with like ones side by side; the open ones are hidden.">
+          <ul className="grid gap-x-10 gap-y-7 lg:grid-cols-3">
+            {tests.map((t, k) => (
+              <li key={t.key} className="text-[16px] leading-[1.5]">
+                <h3 className="font-semibold text-ink">
+                  ({"abc"[k]}) {t.name}
+                </h3>
+                <div className="my-2.5">
+                  <HiddenFigure kind={t.key} />
+                </div>
+                <p className="text-ink">{HIDES[t.key].hides}</p>
+                <p className="mt-1 text-muted">
+                  {HIDES[t.key].tells} {many(t.of.beads)} beads of {many(t.of.molecules)} molecules.
+                </p>
+              </li>
+            ))}
+          </ul>
+        </Numbered>
+        <Numbered className="mt-10 max-w-[56rem]" label="Figure 3" data="validation/" caption="What came out of the three tests.">
+          <DotRows rows={tests.map((t) => ({ name: t.name, ours: t.types, theirs: t.cut }))} names={["Bead types", "Mappings of whole molecules"]} axis={axis} />
+        </Numbered>
+      </Part>
 
-      <section aria-labelledby="method-split" className="overflow-hidden rounded-xl border border-line bg-paper">
-        <h2 id="method-split" className="px-3 pt-3 text-[20px] font-semibold text-ink sm:px-5 sm:pt-5">Training, validation and test kept apart</h2>
-        <p className="max-w-[66ch] px-3 pt-1 text-[16px] leading-relaxed text-muted sm:px-5">
+      <Part id="method-split" title="Training, validation and test" fold>
+        <p className={words}>
           Trying many settings and keeping the best one flatters the result. So the network that makes the mappings was also put through a stricter test on {split.similar.molecules} molecules, split in three: the validation molecules decide the settings, and the test molecules are looked at once. In this version the settings to decide were whether to learn from the made-up molecules below. The simpler scoring of version 0.9 went through the same split.
         </p>
-        <div className="px-3 pt-4 sm:px-5">
+        <div className="mt-7 max-w-[60rem]">
           <SplitFigure />
         </div>
-        <div className="grid gap-5 p-3 sm:grid-cols-2 sm:gap-8 sm:p-5">
-          {(["random", "similar"] as const).map((kind) => (
-            <div key={kind}>
-              <h3 className="text-[16px] font-semibold text-ink">{kind === "random" ? "Molecules split at random" : "Similar molecules never split"}</h3>
-              <p className="text-[16px] text-muted">Test molecules with the published mapping</p>
-              <div className="mt-1.5 space-y-1.5">
-                <TestBar name="Network" value={split[kind].network} />
-                <TestBar name="v0.9" value={split[kind].weights} />
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
+        <Numbered className="mt-10 max-w-[56rem]" label="Figure 5" caption={`Test molecules that got the published mapping, of ${split.similar.molecules}, from the network in use and from the scoring of version 0.9.`}>
+          <DotRows rows={(["random", "similar"] as const).map((kind) => ({ name: kind === "random" ? "Molecules split at random" : "Similar molecules never split", ours: split[kind].network, theirs: split[kind].weights }))} names={["Network", "Version 0.9"]} axis={axis} />
+        </Numbered>
+      </Part>
+
+      <Part id="method-right" title="What counts as right" fold>
+        <Terms
+          rows={[
+            { name: "Mapping", text: "Right only when every bead of the molecule holds the same atoms as in the published model. Beads that the symmetry of the molecule exchanges are equal. One atom in another bead, and the whole molecule counts as wrong." },
+            { name: "Bead type", text: "Right only when it is the published type to the letter: size, family, level and labels. The published atoms of the bead are given, so a wrong mapping does not count twice." },
+            { name: "Atoms and type", text: "The strictest count: Barback made the bead itself, with the published atoms and the published type. Each published bead is paired with one bead at most." },
+          ]}
+        />
+      </Part>
+
+      <Part id="method-hard" title="Easy and hard beads" fold>
+        <p className={words}>
+          The same piece of ribose occurs in dozens of metabolites, and naming it once more is no feat. So the beads that have no equal among those learned from, the same atoms in the same surroundings, are also counted alone.
+        </p>
+        <Numbered
+          className="mt-7 max-w-[56rem]"
+          label="Figure 6"
+          caption={`Bead types as published, for all beads and for those without an equal: ${tests.map((t) => `${many(t.unlike.beads)} of ${many(t.of.beads)}`).join(", ").replace(/, ([^,]*)$/, " and $1")} beads in the three tests.`}
+        >
+          <DotRows rows={tests.map((t) => ({ name: t.name, ours: t.types, theirs: t.unlike.right }))} names={["All beads", "Beads without an equal"]} axis={axis} />
+        </Numbered>
+      </Part>
 
       {made && (
-        <Section title="Molecules nobody has modelled">
-          <p className="max-w-[66ch] px-3 pb-1 text-[16px] leading-relaxed text-muted sm:px-5">
+        <Part id="method-made" title="Molecules nobody has modelled" fold>
+          <p className={cx(words, "mb-5")}>
             {many(made.molecules)} molecules were built from the published ones by joining two of them, swapping a common group, or turning a ring carbon into nitrogen. None of them has a published mapping, so they cannot say what is right. What they can say is what must not change: where the change is at least two bonds away, the beads of the parent molecule should survive. The network is trained to keep those {made.held ? many(made.held.beads) : "held"} beads and is left free everywhere else. Each one was then run through the finished engine as a reader would.
           </p>
           <Terms
@@ -299,40 +306,10 @@ export function Method({ dark }: { dark: boolean }) {
               },
             ]}
           />
-        </Section>
+        </Part>
       )}
 
-      <Section title="What counts as right">
-        <Terms
-          rows={[
-            { name: "Mapping", text: "Right only when every bead of the molecule holds the same atoms as in the published model. Beads that the symmetry of the molecule exchanges are equal. One atom in another bead, and the whole molecule counts as wrong." },
-            { name: "Bead type", text: "Right only when it is the published type to the letter: size, family, level and labels. The published atoms of the bead are given, so a wrong mapping does not count twice." },
-            { name: "Atoms and type", text: "The strictest count: Barback made the bead itself, with the published atoms and the published type. Each published bead is paired with one bead at most." },
-          ]}
-        />
-      </Section>
-
-      <Section title="Easy beads and hard beads">
-        <p className="max-w-[66ch] px-3 pt-2.5 text-[16px] leading-relaxed text-muted">
-          The same piece of ribose occurs in dozens of metabolites, and naming it once more is no feat. So the beads that have no equal among those learned from, the same atoms in the same surroundings, are also counted alone.
-        </p>
-        <ul className="grid gap-4 p-3 sm:grid-cols-3 sm:gap-6">
-          {tests.map((t) => (
-            <li key={t.key}>
-              <h3 className="text-[16px] font-semibold text-ink">{t.name}</h3>
-              <div className="mt-1.5 space-y-1.5">
-                <TestBar name="All beads" value={t.types} />
-                <TestBar name="No equal" value={t.unlike.right} />
-              </div>
-              <p className="mt-1 text-[16px] text-muted">
-                {many(t.unlike.beads)} of {many(t.of.beads)} beads have no equal.
-              </p>
-            </li>
-          ))}
-        </ul>
-      </Section>
-
-      <Section title={`The same test for ${against.tool}`}>
+      <Part id="method-against" title={`The same test for ${against.tool}`} fold>
         <Terms
           rows={[
             { name: "Same molecules", text: `Both were asked for the same molecules of at most 25 heavy atoms, the size ${against.tool} is made for.` },
@@ -341,46 +318,45 @@ export function Method({ dark }: { dark: boolean }) {
             { name: "Not the same start", text: `Barback learned from published models and ${against.tool} works from rules. The count shows who reproduces published models more often, not whose model simulates better.` },
           ]}
         />
-      </Section>
+      </Part>
 
-      <Section title="Checks that need no published model">
-        <ul className="divide-y divide-line max-sm:mt-2.5 max-sm:border-t max-sm:border-line">
+      <Part id="method-outside" title="Checks without a published model" fold>
+        <ul className={TERMS}>
           {outside(checks, gromacsRuns).map((c) => (
-            <li key={c.what} className="px-3 py-2.5 text-[16px] leading-relaxed sm:grid sm:grid-cols-[14rem_1fr_1fr] sm:gap-x-5">
-              <h3 className="font-semibold text-ink">
+            <li key={c.what} className="py-2.5 leading-[1.5] sm:grid sm:grid-cols-[14rem_1fr_1fr] sm:gap-x-8">
+              <h3 className="font-semibold">
                 {c.what}
                 <span className="block font-normal text-muted">against {c.against}</span>
               </h3>
               <p className="text-muted">{c.how}</p>
-              <p className="text-ink">{c.result}.</p>
+              <p>{c.result}.</p>
             </li>
           ))}
         </ul>
-      </Section>
+      </Part>
 
-      <section aria-labelledby="method-limits" className="overflow-hidden rounded-xl border border-line bg-paper px-3 py-3 sm:px-5 sm:py-5">
-        <h2 id="method-limits" className="text-[20px] font-semibold text-ink">What these tests do not show</h2>
-        <ul className="mt-2 max-w-[66ch] list-disc space-y-1.5 pl-5 text-[16px] leading-relaxed text-ink">
+      <Part id="method-limits" title="What these tests do not show">
+        <ul className="max-w-[78ch] list-disc space-y-1.5 pl-5 text-[17px] leading-[1.5] text-ink marker:text-muted">
           <li>That a model is physically right. Agreement with a published model is agreement with the people who made it; for your molecule, compare with an atomistic run or an experiment.</li>
           <li>That a mapping is good for steroids and peptides. The {notMapped} models of those are learned for their bead types only, and are not in the mapping numbers.</li>
           <li>Small differences. On the library never seen, one molecule is {(100 / (asked.other ?? asked.similar).mappings).toFixed(1)} % of the mappings, and a few points either way are chance.</li>
           <li>A wholly untouched last test. M3-Bible was not looked at while the mapping network was built, but earlier versions were compared on it, and once a mapping trained on more data was dropped because it did worse there.</li>
           {checks.bonded && <li>Bond lengths and angles in general: {checks.bonded.molecules.length === 1 ? "one molecule was" : `${checks.bonded.molecules.length} molecules were`} checked against an atomistic run.</li>}
         </ul>
-      </section>
+      </Part>
 
-      <Section title="Look for yourself">
-        <ul className="divide-y divide-line max-sm:mt-2.5 max-sm:border-t max-sm:border-line">
+      <Part id="method-files" title="Files" fold>
+        <ul className={TERMS}>
           {FILES.map((f) => (
-            <li key={f.path} className="px-3 py-2 text-[16px] leading-relaxed sm:grid sm:grid-cols-[24rem_1fr] sm:gap-x-5">
-              <span className="text-ink">{f.what}</span>{" "}
-              <a href={`${REPO}${f.path}`} target="_blank" rel="noreferrer" className={cx("break-words font-mono text-accent underline underline-offset-2", FOCUS)}>
+            <li key={f.path} className="py-2 leading-[1.5] sm:grid sm:grid-cols-[24rem_1fr] sm:gap-x-8">
+              <span>{f.what}</span>{" "}
+              <a href={`${REPO}${f.path}`} target="_blank" rel="noreferrer" className={cx(LINK, "break-words font-mono")}>
                 {f.path.replace(/#.*/, "")}
               </a>
             </li>
           ))}
         </ul>
-      </Section>
-    </div>
+      </Part>
+    </>
   );
 }

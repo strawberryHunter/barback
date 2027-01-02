@@ -10,7 +10,8 @@ import account from "../data/provenance.json";
 import { MAX_ATOMS } from "../lib/tiles";
 import type { Provenance } from "../lib/provenance";
 import { BackFigure, ChemistryFigure, CutsFigure, FilesFigure, GroupsFigure, LookupFigure, TypesFigure, WALK } from "./Walk";
-import { cx, FOCUS, manyWays, PhoneFold } from "./ui";
+import { Numbered } from "./Figures";
+import { cx, FOCUS, manyWays, Part, PhoneFold, TERMS } from "./ui";
 
 const ACCOUNT = account as Provenance;
 const REPO = "https://github.com/strawberryHunter/barback/blob/main/";
@@ -83,7 +84,7 @@ export function steps(): Step[] {
     },
     {
       what: "Weigh every way to cover the molecule",
-      brief: `There are ${manyWays(WALK.ways)} ways to cover ${WALK.name} with such groups. A graph network scores the groups, and the way with the highest sum wins. The bar is its share among all ways.`,
+      brief: `There are ${manyWays(WALK.ways)} ways to cover ${WALK.name} with such groups. A graph network scores the groups, and the way with the highest sum wins. The percentage is its share among all ways.`,
       more: `The network is a ${mapnet.kind}. It learned from ${mapnet.trainedOn}, whole mappings at a time, so the beads it likes have to fit together. The ways are not listed one by one: they are paths through a small graph, and one pass gives the best of them and the sum over all.`,
       sources: ["src/lib/mapnet.ts", "src/lib/lattice.ts"],
     },
@@ -187,58 +188,44 @@ function More({ text, sources }: { text: string; sources: readonly string[] }) {
   );
 }
 
-function Heading({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <>
-      <h2 className="font-display text-[26px] leading-tight text-ink sm:text-[32px]">{title}</h2>
-      <p className="mt-2 max-w-[62ch] text-[17px] leading-relaxed text-muted">{children}</p>
-    </>
-  );
-}
-
 /** What the three tests said at each version, and what each version changed. */
 function History() {
   const last = VERSIONS[VERSIONS.length - 1];
   const other = VERSIONS.filter((v) => v.over && last.over && v.over.molecules !== last.over.molecules);
   const down = fell(VERSIONS);
   return (
-    <section aria-label="What each version changed">
-      <Heading title="What each version changed">
-        Share of answers that are exactly the published ones, for molecules that were hidden first. A few points up or down can be chance.
-      </Heading>
-      <ul className="mt-3 max-w-[62ch] text-[16px] leading-relaxed text-muted">
-        {LINES.map((l) => (
-          <li key={l.key}>
-            <span className={cx("font-semibold", l.text)}>{l.name}</span>: {l.hidden}.
-          </li>
-        ))}
-      </ul>
-      <div className="mt-6 grid gap-x-12 gap-y-8 lg:grid-cols-2">
-        <Trend title="Mappings found, % of molecules" kind="mapping" />
-        <Trend title="Bead types found, % of beads" kind="type" />
-      </div>
+    <Part id="engine-history" title="What each version changed">
+      <Numbered
+        label="Figure 1"
+        data="validation/history.json"
+        caption={`Share of answers that are exactly the published ones, for molecules that were hidden first. ${LINES.map((l) => `${l.name}: ${l.hidden}`).join("; ")}. A few points up or down can be chance. ${other.map((v) => v.over && last.over && `Open points: ${v.version} was measured over ${many(v.over.molecules)} molecules and ${many(v.over.beads)} beads, the last version over ${many(last.over.molecules)} and ${many(last.over.beads)}.`).join(" ")}`}
+      >
+        <div className="grid gap-x-12 gap-y-8 lg:grid-cols-2">
+          <Trend title="(a) Mappings found, % of molecules" kind="mapping" />
+          <Trend title="(b) Bead types found, % of beads" kind="type" />
+        </div>
+      </Numbered>
       {down.length > 0 && (
-        <p className="mt-5 max-w-[62ch] border border-line bg-paper px-4 py-3 text-[16px] leading-relaxed text-ink">
-          <span className="font-semibold">Not everything went up in {last.version}.</span> {down.join(" ")}
+        <p className="mt-6 max-w-[78ch] text-[17px] leading-[1.5] text-ink">
+          <b className="font-semibold">Not everything went up in {last.version}.</b> {down.join(" ")}
         </p>
       )}
-      <ol className="mt-7 grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
+      <ol className={cx(TERMS, "mt-8 border-t border-line pt-3")}>
         {[...VERSIONS].reverse().map((v) => (
-          <li key={v.version} className="border-t border-line pt-3">
-            <h3 className="text-[17px] font-semibold text-ink">
-              {v.version} <span className="nums font-normal text-muted">{v.date}</span>
+          <li key={v.version} className="gap-x-8 py-2.5 sm:grid sm:grid-cols-[11rem_minmax(0,1fr)]">
+            <h3 className="font-semibold">
+              {v.version} <span className="nums ml-2 font-normal text-muted">{v.date}</span>
             </h3>
             <PhoneFold label="What changed">
-              <p className="mt-1 text-[16px] leading-relaxed text-muted">{v.changed}</p>
+              <p className="max-w-[78ch] leading-[1.5] text-muted">{v.changed}</p>
             </PhoneFold>
           </li>
         ))}
       </ol>
-      <p className="mt-6 max-w-[62ch] text-[16px] leading-relaxed text-muted">
-        {other.map((v) => v.over && last.over && `Open points: ${v.version} was measured over ${many(v.over.molecules)} molecules and ${many(v.over.beads)} beads, the last version over ${many(last.over.molecules)} and ${many(last.over.beads)}. `)}
+      <p className="mt-4 max-w-[78ch] text-[16px] leading-[1.5] text-muted">
         Every number is that version's own, read from its README by <Source file="scripts/history.ts" />.
       </p>
-    </section>
+    </Part>
   );
 }
 
@@ -262,43 +249,41 @@ export function Engine({ dark, onOpen }: { dark: boolean; onOpen: (file: string)
   ];
   if (figures.length !== STEPS.length) throw new Error(`${STEPS.length} steps but ${figures.length} figures`);
   return (
-    <div className="space-y-12 sm:space-y-20">
-      <section aria-label={`What happens to ${WALK.name}`}>
-        <Heading title={`What happens to ${WALK.name}`}>
-          The real output of every step, for a molecule without a published model. It takes well under a second: {speed.rows.map((r) => `${r.molecule.replace(/\s*\(.*$/, "")} ${Math.round(r.ms)} ms`).join(", ")} ({speed.machine}).
-        </Heading>
-        <ol className="mt-6 border border-line bg-paper sm:mt-8">
+    <>
+      <Part id="engine-steps" title={`What happens to ${WALK.name}`}>
+        <p className="max-w-[78ch] text-[17px] leading-[1.5] text-ink">
+          The real output of every step, for a molecule without a published model. It takes well under a second: {speed.rows.map((r) => `${r.molecule.replace(/\s*\(.*$/, "").replace("-", "\u2011")} ${Math.round(r.ms)} ms`).join(", ")} ({speed.machine}).
+        </p>
+        <ol className="mt-5">
           {STEPS.map((s, i) => (
-            <li key={s.what} className="grid gap-x-10 gap-y-4 border-t border-line p-4 first:border-t-0 sm:p-6 lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] lg:p-8">
+            <li key={s.what} className="grid gap-x-12 gap-y-4 border-t border-line py-6 sm:py-8 lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)]">
               <div>
-                <h3 className="text-[20px] font-semibold leading-snug text-ink">
+                <h3 className="text-[18px] font-semibold leading-snug text-ink">
                   {i + 1}. {s.what}
                 </h3>
-                <p className="mt-1.5 text-[17px] leading-relaxed text-muted">{s.brief}</p>
+                <p className="mt-1.5 text-[17px] leading-[1.5] text-ink">{s.brief}</p>
                 <More text={s.more} sources={s.sources} />
               </div>
               <div className="min-w-0 self-center">{figures[i]}</div>
             </li>
           ))}
         </ol>
-      </section>
+      </Part>
 
-      <section aria-label="The way back, beads to atoms">
-        <Heading title="The way back, beads to atoms">Nothing is learned here. Atoms are placed by geometry, in 3D, and checked. The counts are from {back.molecules} test molecules.</Heading>
-        <div className="mt-6 border border-line bg-paper p-4 sm:p-6 lg:p-8">
-          <BackFigure
-            dark={dark}
-            checks={[
-              { name: "Stereocentres kept", value: `${back.centres - back.flipped} / ${back.centres}` },
-              { name: "Rigid torsions kept", value: `${back.doubles - back.turned} / ${back.doubles}` },
-              { name: "Rings threaded", value: String(back.threaded) },
-            ]}
-          />
-          <More text="Each atom starts inside its bead. Then bead offset, bond lengths, handedness, rigid torsions, threaded rings and atoms too close together are checked." sources={["src/lib/backmap/job.ts"]} />
-        </div>
-      </section>
+      <Part id="engine-back" title="Beads to atoms">
+        <p className="mb-6 max-w-[78ch] text-[17px] leading-[1.5] text-ink">Nothing is learned here. Atoms are placed by geometry, in 3D, and checked. The counts are from {back.molecules} test molecules.</p>
+        <BackFigure
+          dark={dark}
+          checks={[
+            { name: "Stereocentres kept", value: `${back.centres - back.flipped} / ${back.centres}` },
+            { name: "Rigid torsions kept", value: `${back.doubles - back.turned} / ${back.doubles}` },
+            { name: "Rings threaded", value: String(back.threaded) },
+          ]}
+        />
+        <More text="Each atom starts inside its bead. Then bead offset, bond lengths, handedness, rigid torsions, threaded rings and atoms too close together are checked." sources={["src/lib/backmap/job.ts"]} />
+      </Part>
 
       <History />
-    </div>
+    </>
   );
 }

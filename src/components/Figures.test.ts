@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import account from "../data/provenance.json";
-import { AgreementPlot, AreaPlot, BackPlot, DATA, LogpPlot, moleculeName, nearest, PANELS, percentOff, rmse, scale } from "./Figures";
+import { AgreementPlot, AreaPlot, BackPlot, CAPTIONS, DATA, DotRows, LogpPlot, moleculeName, nearest, PANELS, percentOff, rmse, scale } from "./Figures";
 
 const count = (html: string, tag: string) => html.split(`<${tag}`).length - 1;
 
@@ -51,5 +51,30 @@ describe("the plots", () => {
     for (const p of PANELS)
       for (const r of DATA.back.rows)
         for (const v of [p.of(r.ours), p.of(r.theirs)]) if (v !== null) expect(v).toBeLessThanOrEqual(p.ticks[p.ticks.length - 1]);
+  });
+});
+
+describe("the rows of two shares", () => {
+  const html = renderToStaticMarkup(createElement(DotRows, { rows: [{ name: "Random", ours: 90.66, theirs: 50 }], names: ["Types", "Mappings"], axis: "Share (%)" }));
+
+  it("write both numbers beside their marks and say them in words", () => {
+    expect(html).toContain(">90.7</text>");
+    expect(html).toContain(">50.0</text>");
+    expect(html).toContain('aria-label="Random: Types 90.7 %, Mappings 50.0 %"');
+  });
+
+  it("put a share of 50 % in the middle of the axis", () => {
+    const ticks = [...html.matchAll(/<line x1="([\d.]+)" x2="\1" [^>]*class="stroke-line"/g)].map((m) => Number(m[1]));
+    const join = html.match(/<line x1="([\d.]+)" x2="([\d.]+)" [^>]*class="stroke-muted"/)!;
+    expect(ticks).toHaveLength(5);
+    expect(Number(join[2])).toBeCloseTo((ticks[0] + ticks[4]) / 2);
+  });
+});
+
+describe("the captions", () => {
+  it("carry the numbers of the plots they stand under", () => {
+    expect(CAPTIONS.agreement).toContain(`the same ${DATA.agreement.molecules} molecules`);
+    expect(CAPTIONS.area).toContain(`${percentOff(DATA.area.atomistic).median.toFixed(2)}\u00a0%`);
+    expect(CAPTIONS.logp).toContain(`error ${rmse(DATA.logp.map((m) => [m.measured, m.estimate])).toFixed(1)} log units`);
   });
 });

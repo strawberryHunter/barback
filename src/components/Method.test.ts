@@ -24,7 +24,7 @@ describe("the page on how it was tested", () => {
     const row = account.comparison.rows.find((r) => r.model === ANSWER)!;
     for (const key of ["random", "similar", "other"] as const) {
       expect(html).toContain(`${account.asked[key]!.beads.toLocaleString("en-US")} beads of ${account.asked[key]!.molecules} molecules`);
-      for (const value of [row[key]!, account.mapping[key]!, account.comparison.unlike[key]!.right]) expect(html).toContain(`${value.toFixed(1)}\u00a0%`);
+      for (const value of [row[key]!, account.mapping[key]!, account.comparison.unlike[key]!.right]) expect(html).toContain(`>${value.toFixed(1)}</text>`);
     }
   });
 

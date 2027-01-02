@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { manyWays, PageLink, PhoneFold, staysHere } from "./ui";
+import { manyWays, Page, PageLink, Part, PhoneFold, staysHere } from "./ui";
 
 describe("manyWays", () => {
   it("writes a small count as it is and a big one as a power of ten", () => {
@@ -38,5 +38,22 @@ describe("PageLink", () => {
     expect(staysHere(press)).toBe(true);
     for (const key of ["metaKey", "ctrlKey", "shiftKey", "altKey"]) expect(staysHere({ ...press, [key]: true })).toBe(false);
     expect(staysHere({ ...press, button: 1 })).toBe(false);
+  });
+});
+
+describe("Part and Page", () => {
+  const part = (fold: boolean) => renderToStaticMarkup(createElement(Part, { id: "limits", title: "Limits", fold, children: "the words" }));
+
+  it("names its section by its heading, and stands open unless a phone should fold it", () => {
+    expect(part(false)).toMatch(/<section aria-labelledby="limits"[^]*<h2 id="limits"/);
+    expect(part(false)).not.toContain("<button");
+    expect(part(true)).toMatch(/<button[^>]*aria-expanded="false"[^>]*sm:hidden[^>]*>Limits/);
+    expect(part(true)).toContain('max-sm:hidden">the words</div>');
+  });
+
+  it("has one title, with the other pages above it", () => {
+    const html = renderToStaticMarkup(createElement(Page, { title: "Validation", lede: "What came out.", nav: "the tabs", children: "the parts" }));
+    expect(html.match(/<h1/g)).toHaveLength(1);
+    expect(html.indexOf("the tabs")).toBeLessThan(html.indexOf("Validation"));
   });
 });

@@ -1,6 +1,6 @@
 /**
- * The plots of the first screen: every point comes from src/data/figures.json, which scripts/figures.ts writes from the
- * files in validation/. Axes carry their units, letters are drawn at their real size, and Barback is always the filled
+ * The plots of the pages: every point comes from src/data/figures.json, which scripts/figures.ts writes from the files
+ * in validation/, or is handed in from src/data/provenance.json. Axes carry their units, letters are drawn at their real size, and Barback is always the filled
  * circle, the other program the open square, so that the two can be told apart without colour.
  */
 import { useState, type PointerEvent, type ReactNode } from "react";
@@ -158,6 +158,54 @@ export function AgreementPlot() {
           </g>
         ))}
         <Across ticks={[0, 25, 50, 75, 100]} at={at} y={bottom} from={left} to={right} label="Share (%), 95 % interval" />
+      </svg>
+    </div>
+  );
+}
+
+export interface Pair {
+  name: string;
+  ours: number;
+  theirs: number;
+}
+
+/** Two shares of the same rows, in %: a mark for each on one scale, and both numbers beside them. */
+export function DotRows({ rows, names, axis, ticks = [0, 25, 50, 75, 100] }: { rows: readonly Pair[]; names: [string, string]; axis: string; ticks?: readonly number[] }) {
+  const [box, width] = useWidth(600);
+  const beside = 8 + 8.4 * Math.max(...rows.map((r) => r.name.length));
+  // the name stands over its row where the scale would become too short beside it
+  const narrow = width - beside - 156 < 260;
+  const left = narrow ? 8 : beside;
+  const right = width - (narrow ? 14 : 156);
+  const at = scale(ticks[0], ticks[ticks.length - 1], left, right);
+  const line = narrow ? 58 : 34;
+  const top = narrow ? 0 : 6;
+  const bottom = top + rows.length * line + 4;
+  return (
+    <div ref={box}>
+      <Legend names={names} />
+      <svg width={width} height={bottom + 50} className="block max-w-full" role="img" aria-label={rows.map((r) => `${r.name}: ${names[0]} ${r.ours.toFixed(1)} %, ${names[1]} ${r.theirs.toFixed(1)} %`).join(". ")}>
+        {ticks.map((t) => (
+          <line key={t} x1={at(t)} x2={at(t)} y1={top} y2={bottom} className="stroke-line" />
+        ))}
+        {rows.map((r, k) => {
+          const y = top + k * line + (narrow ? 42 : line / 2);
+          const words = narrow ? y - 22 : y + 5.5;
+          return (
+            <g key={r.name}>
+              {narrow && <rect x={0} y={y - 40} width={width} height={25} className="fill-paper" />}
+              <text x={0} y={words} className={TEXT}>{r.name}</text>
+              <line x1={at(r.ours)} x2={at(r.theirs)} y1={y} y2={y} className="stroke-muted" />
+              <Mark who="theirs" x={at(r.theirs)} y={y} />
+              <Mark who="ours" x={at(r.ours)} y={y} />
+              <Mark who="ours" x={width - 124} y={words - 5.5} r={4.5} />
+              <text x={width - 76} y={words} textAnchor="end" className={cx(TEXT, "nums")}>{r.ours.toFixed(1)}</text>
+              <Mark who="theirs" x={width - 48} y={words - 5.5} r={4.5} />
+              <text x={width} y={words} textAnchor="end" className={cx(TEXT, "nums")}>{r.theirs.toFixed(1)}</text>
+            </g>
+          );
+        })}
+        <Across ticks={ticks} at={at} y={bottom} from={left} to={right} label={axis} />
       </svg>
     </div>
   );
@@ -328,3 +376,18 @@ export function LogpPlot() {
     />
   );
 }
+
+/** What stands under each figure of the validation, on the first screen and on the page of results alike. */
+export const CAPTIONS = (() => {
+  const { agreement, back, area, logp } = DATA;
+  const atoms = percentOff(area.atomistic);
+  const beads = percentOff(area.beads);
+  const estimated = rmse(logp.map((m) => [m.measured, m.estimate]));
+  const simulated = rmse(logp.map((m) => [m.measured, m.simulated]));
+  return {
+    agreement: `Agreement with published Martini 3 models that Barback never learned from. Both programs got the same ${agreement.molecules} molecules, those of ${agreement.asked} for which ${agreement.tool} gave a model. Further right is better. This is agreement with a published choice, not accuracy of a simulation.`,
+    back: `Atoms rebuilt from beads, compared with the atoms the beads were made from: ${back.rows.length} molecules, up to ${back.shapes} conformations each. Further left is better. Half of the stereocentres inverted is what chance gives. ${back.tool} ran without hand-written stereochemistry lines, and has the smaller bond errors because it ends with a force-field relaxation; Barback does not.`,
+    area: `Solvent-accessible surface area of the same coordinates in Barback and in GROMACS. Median difference ${atoms.median.toFixed(2)}\u00a0% for atoms and ${beads.median.toFixed(2)}\u00a0% for beads, largest ${Math.max(atoms.most, beads.most).toFixed(2)}\u00a0%. On the dashed line both are equal.`,
+    logp: `Octanol\u2013water log P against experiment, ${logp.length} molecules. Root mean square error ${estimated.toFixed(1)} log units for the estimate and ${simulated.toFixed(1)} for the published simulations it was fitted on. Use the estimate for orientation only.`,
+  };
+})();

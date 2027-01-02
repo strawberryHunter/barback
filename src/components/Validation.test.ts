@@ -2,11 +2,11 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import runs from "../../validation/gromacs-runs.json";
-import account from "../data/provenance.json";
-import { ANSWER } from "../lib/provenance";
-import { MeasureRows, Models } from "./Models";
-import { Built, Checked } from "./Standing";
+import file from "../data/provenance.json";
+import type { Provenance } from "../lib/provenance";
+import { leaders, MeasureRows, Models, Runs } from "./Models";
 
+const account = file as Provenance;
 const count = (html: string, part: string) => html.split(part).length - 1;
 
 describe("the validation on a phone", () => {
@@ -19,16 +19,28 @@ describe("the validation on a phone", () => {
 
   it("holds every number of the full tables in its lists too", () => {
     const html = renderToStaticMarkup(createElement(Models));
-    const rows = [...account.against.answered.rows, ...account.against.all.rows, ...account.against.unseen.answered.rows, ...account.against.unseen.all.rows];
-    for (const r of rows) expect(count(html, `${r.theirs.toFixed(1)} %`)).toBeGreaterThanOrEqual(2);
-    for (const r of account.comparison.rows) for (const v of [r.random, r.similar, r.other]) expect(count(html, `${v.toFixed(1)} %`)).toBeGreaterThanOrEqual(2);
+    const { unseen, answered, all } = account.against;
+    for (const r of [...answered.rows, ...all.rows, ...(unseen ? [...unseen.answered.rows, ...unseen.all.rows] : [])]) {
+      expect(html).toContain(`>${r.theirs.toFixed(1)} %</span>`);
+      expect(html).toContain(`>${r.theirs.toFixed(1)}</td>`);
+    }
+    for (const r of account.comparison.rows)
+      for (const v of [r.random, r.similar, r.other])
+        if (v !== null) {
+          expect(html).toContain(`>${v.toFixed(1)} %</span>`);
+          expect(html).toContain(`${v.toFixed(1)}</td>`);
+        }
   });
 
-  it("names on its folds the model that leads a test in place of the one in use, and how many runs finished", () => {
-    const { rows } = account.comparison;
-    const best = rows.reduce((a, b) => (b.similar > a.similar ? b : a));
-    const built = renderToStaticMarkup(createElement(Built));
-    if (best.model !== ANSWER) expect(built).toContain(`; ${best.model} leads one test`);
-    expect(renderToStaticMarkup(createElement(Checked))).toContain(`${runs.runs.filter((r) => r.mdFinished).length} of ${runs.runs.length} molecules ran to the end`);
+  it("names the model that leads each test, also when it is not the one in use, and how many runs finished", () => {
+    const html = renderToStaticMarkup(createElement(Models));
+    for (const test of ["random", "similar", "other"] as const) expect(html).toContain(`: ${leaders(account.comparison.rows, test).join(" and ")}.`);
+    expect(renderToStaticMarkup(createElement(Runs))).toContain(`${runs.runs.filter((r) => r.mdFinished).length} of ${runs.runs.length} molecules ran to the end`);
+  });
+
+  it("folds all but the two comparisons with other programs", () => {
+    const html = renderToStaticMarkup(createElement(Models));
+    expect(count(html, 'aria-expanded="false"')).toBe(6);
+    expect(html).toContain("Figure 5.");
   });
 });
