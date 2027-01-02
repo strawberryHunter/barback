@@ -3,7 +3,14 @@
 Visual system for Barback, guided by `PRODUCT.md` and Impeccable's craft floor.
 
 ## Aesthetic Direction
-**A figure from a paper, that can be used.** Barback is a tool for people who run simulations. The first screen has the input on the left and a worked molecule as a figure on the right: the 3D view, the slider from beads to atoms, and the bead types, each of which says what it stands for when pressed. Under it: how it compares, what you get, does it run, then the table of tools. The name and the glass in the wordmark are the only reference to a bar: no props, no themed wording.
+**The results part of a paper, with the tool on top.** Barback is a tool for people who run simulations. The first screen says in one sentence what the program is and has the input on the left, with a short table of facts (version, force field, library, output, licence), and a worked molecule as Figure 1 on the right. Under it, on one white page with hairlines and no bands: Validation (numbered figures and tables), Output, Other programs, Limits, Citation and references. No slogan, no large single numbers, no progress bars, no column that is highlighted because it is ours. The name and the glass in the wordmark are the only reference to a bar: no props, no themed wording.
+
+### Figures and tables
+- Every figure has a number, axes with units, the number of molecules, what is better, and a link to its file in `validation/`. Captions stand under a figure and over a table.
+- The points come from `src/data/figures.json`, written by `scripts/figures.ts` and checked by its test. Shares carry a 95 % interval from resampling whole molecules (`scripts/interval.ts`).
+- Barback is a filled circle in `--mark`, the other series an open square in `--other`, in every plot. Letters are drawn at their real size, 16 px.
+- Tables have a thick rule on top, a thin one under the head and one at the end, and nothing between the rows.
+- A measure where another program is better is shown beside the others, not in a note.
 
 ## Surface & Color Roles
 All colours are CSS variables in `src/index.css`; components use the token names only.
@@ -20,6 +27,8 @@ All colours are CSS variables in `src/index.css`; components use the token names
 | `--accent` | `#14569e` | `#7eb8f4` | What can be pressed, and Barback's own bar in a chart |
 | `--on-accent` | `#ffffff` | `#0c1118` | Text on the accent |
 | `--warn` | `#aa3418` | `#ffa37a` | Cautions |
+| `--mark` | `#14569e` | `#4f93d8` | Barback in a plot |
+| `--other` | `#c2571a` | `#d9702f` | The other series in a plot |
 
 - Bead and element colours belong to the chemistry (`src/lib/colours.ts`) and do not follow the theme.
 
@@ -27,7 +36,7 @@ All colours are CSS variables in `src/index.css`; components use the token names
 - **Display** (`.font-display`): `IBM Plex Sans` 600, slightly closer, for `h1`, section `h2` and large measured numbers.
 - **Body and controls:** `IBM Plex Sans` (400 / 500 / 600 / 700).
 - **Code, file names, topology lines and aligned figures:** `IBM Plex Mono`.
-- **Scale:** first `h1` 34 / 46 / 54 px; section `h2` 28 / 36 px; body 17 px, lede 18 px.
+- **Scale:** first `h1` 26 / 30 px; section `h2` of the first screen 24 / 26 px, of the other pages 28 / 36 px; body 17 px, lede 18 px.
 - **Floor: 16 px** for every piece of HTML text, badges, legends and hints included.
 - Figures in tables use `.nums`; headings balance, prose wraps pretty.
 
@@ -36,7 +45,7 @@ All colours are CSS variables in `src/index.css`; components use the token names
 - Input and figure stand side by side from 1024 px; below that the input comes first.
 - The page is 1320 px wide, 1600 px from a 1900 px window (`.page-width`); running text stops at 66 characters.
 - Every screen has its own address and title, and the menu is made of links, so Back, Forward and a new tab work.
-- A phone (under 640 px) gets a shorter first screen, about 5,700 px at 390: a bar in one line with its name and number, long explanations behind a line to tap (`PhoneFold`), and the table of tools as a list that names the other tools. Nothing measured is left out, and a fold that holds a point for another tool says so in its label.
+- A phone (under 640 px) gets a shorter first screen, about 6,400 px at 390: Figures 4 and 5, the table of programs and the references are each a line to tap (`PhoneFold`), and that table is a list that names the programs. Figure 3, which shows where another program is better, stays open.
 - The bead types on a phone, about 4,800 px at 390: a part of the name or a size in one row with its letter or sphere on the left, the levels one family at a time without their bars, and the labels, the example drawings and the chart of all levels behind a line to tap.
 - Models & validation on a phone, about 3,300 px at 390: the two benchmarks, the tests and the checks stay open; the data, the kinds of model, the runs, the sources and every part of the full account are a line to tap. Inside, a table becomes a list with each number beside its name (`MeasureRows`), so nothing is cut off at the edge.
 - How it was tested (`?view=method`, second page of Validation): the rule with one real molecule, the three tests as dots with the hidden ones open, then what the tests do not show. These stay open on a phone; the definitions and checks fold.

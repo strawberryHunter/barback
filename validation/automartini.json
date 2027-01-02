@@ -21,6 +21,29 @@
     "published beads found, %": 84.9,
     "atoms and type both right, % of beads": 74.2,
     "right type among the beads found, %": 87.4
+   },
+   "beads": 616,
+   "95 % intervals": {
+    "Auto-MartiniM3": {
+     "same mapping, % of molecules": [
+      19.9,
+      32.7
+     ],
+     "atoms and type both right, % of beads": [
+      11.7,
+      20.9
+     ]
+    },
+    "Barback": {
+     "same mapping, % of molecules": [
+      70.2,
+      82.5
+     ],
+     "atoms and type both right, % of beads": [
+      68.8,
+      79
+     ]
+    }
    }
   },
   "all molecules of at most 25 heavy atoms": {
@@ -36,6 +59,29 @@
     "published beads found, %": 85.5,
     "atoms and type both right, % of beads": 76.8,
     "right type among the beads found, %": 89.8
+   },
+   "beads": 1160,
+   "95 % intervals": {
+    "Auto-MartiniM3": {
+     "same mapping, % of molecules": [
+      11.6,
+      20.1
+     ],
+     "atoms and type both right, % of beads": [
+      6.1,
+      11.4
+     ]
+    },
+    "Barback": {
+     "same mapping, % of molecules": [
+      70.4,
+      80.3
+     ],
+     "atoms and type both right, % of beads": [
+      72.8,
+      80.4
+     ]
+    }
    }
   }
  },
@@ -53,6 +99,29 @@
     "published beads found, %": 77.1,
     "atoms and type both right, % of beads": 59.6,
     "right type among the beads found, %": 77.3
+   },
+   "beads": 616,
+   "95 % intervals": {
+    "Auto-MartiniM3": {
+     "same mapping, % of molecules": [
+      19.9,
+      32.7
+     ],
+     "atoms and type both right, % of beads": [
+      11.7,
+      20.9
+     ]
+    },
+    "Barback": {
+     "same mapping, % of molecules": [
+      57.3,
+      71.3
+     ],
+     "atoms and type both right, % of beads": [
+      54,
+      64.8
+     ]
+    }
    }
   },
   "all molecules of at most 25 heavy atoms": {
@@ -68,6 +137,29 @@
     "published beads found, %": 77.8,
     "atoms and type both right, % of beads": 63.8,
     "right type among the beads found, %": 81.9
+   },
+   "beads": 1160,
+   "95 % intervals": {
+    "Auto-MartiniM3": {
+     "same mapping, % of molecules": [
+      11.6,
+      20.1
+     ],
+     "atoms and type both right, % of beads": [
+      6.1,
+      11.4
+     ]
+    },
+    "Barback": {
+     "same mapping, % of molecules": [
+      55.6,
+      66.9
+     ],
+     "atoms and type both right, % of beads": [
+      60,
+      67.4
+     ]
+    }
    }
   }
  },
@@ -93,6 +185,29 @@
     "published beads found, %": 74.9,
     "atoms and type both right, % of beads": 54.2,
     "right type among the beads found, %": 72.3
+   },
+   "beads": 443,
+   "95 % intervals": {
+    "Auto-MartiniM3": {
+     "same mapping, % of molecules": [
+      28.6,
+      44.2
+     ],
+     "atoms and type both right, % of beads": [
+      12.6,
+      22
+     ]
+    },
+    "Barback": {
+     "same mapping, % of molecules": [
+      65.6,
+      79.9
+     ],
+     "atoms and type both right, % of beads": [
+      46.9,
+      61.2
+     ]
+    }
    }
   },
   "all molecules of at most 25 heavy atoms": {
@@ -108,6 +223,29 @@
     "published beads found, %": 73.2,
     "atoms and type both right, % of beads": 52.5,
     "right type among the beads found, %": 71.7
+   },
+   "beads": 493,
+   "95 % intervals": {
+    "Auto-MartiniM3": {
+     "same mapping, % of molecules": [
+      26.5,
+      41
+     ],
+     "atoms and type both right, % of beads": [
+      11.2,
+      19.9
+     ]
+    },
+    "Barback": {
+     "same mapping, % of molecules": [
+      63.3,
+      77.1
+     ],
+     "atoms and type both right, % of beads": [
+      45.6,
+      59.2
+     ]
+    }
    }
   }
  }

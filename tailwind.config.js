@@ -22,6 +22,8 @@ export default {
         accent: "rgb(var(--accent) / <alpha-value>)",
         "on-accent": "rgb(var(--on-accent) / <alpha-value>)",
         warn: "rgb(var(--warn) / <alpha-value>)",
+        mark: "rgb(var(--mark) / <alpha-value>)",
+        other: "rgb(var(--other) / <alpha-value>)",
       },
     },
   },

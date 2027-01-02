@@ -147,19 +147,19 @@ export function Showcase({ dark, onExample, onBack }: { dark: boolean; onExample
     },
   ];
   return (
-    <section aria-labelledby="pipeline-heading" className="border-t border-line bg-canvas">
-      <div className="mx-auto page-width px-4 py-10 sm:px-5 sm:py-16">
-        <h2 id="pipeline-heading" className="font-display text-[28px] leading-tight text-ink sm:text-[36px]">
-          What you get
+    <section aria-labelledby="pipeline-heading" className="mx-auto page-width px-4 sm:px-5">
+      <div className="border-t border-line py-7 sm:py-9">
+        <h2 id="pipeline-heading" className="text-[24px] font-semibold leading-tight text-ink sm:text-[26px]">
+          Output
         </h2>
-        <div className="mt-6 grid gap-5 sm:mt-8 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-10">
+        <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-10">
           <ul className="divide-y divide-line self-start border-y border-line">
             {parts.map((part) => {
               const active = open === part.key;
               return (
                 <li key={part.key} className={cx(active && "bg-side")}>
                   <button type="button" aria-pressed={active} aria-controls="what-you-get" onClick={() => setOpen(part.key)} className={cx("block w-full px-4 py-3 text-left transition-colors sm:py-4", !active && "hover:bg-side/60", FOCUS)}>
-                    <span className="block text-[18px] font-semibold leading-snug text-ink sm:text-[20px]">{part.title}</span>
+                    <span className="block text-[18px] font-semibold leading-snug text-ink ">{part.title}</span>
                     <span className={cx("mt-1 block text-[16px] leading-relaxed text-muted", !active && "max-sm:hidden")}>{part.body}</span>
                   </button>
                   {active && part.action && (

@@ -10,6 +10,7 @@ import { Method, ValidationPages } from "./components/Method";
 import { Models } from "./components/Models";
 import { Bonded } from "./components/Bonded";
 import { Landing } from "./components/Landing";
+import { BIBTEX } from "./lib/citation";
 import { EXAMPLES } from "./lib/menu";
 import { ModelPicker } from "./components/ModelPicker";
 import { SceneView } from "./components/SceneView";
@@ -954,7 +955,7 @@ export default function App() {
           <div className="flex flex-wrap items-center gap-4">
             <button
               type="button"
-              onClick={() => void copyBibtex(`@software{barback,\n  title = {Barback: Atomistic to Martini 3 mapping and backmapping},\n  author = {strawberryHunter},\n  year = {2026},\n  url = {https://github.com/strawberryHunter/barback},\n  note = {Live app: https://strawberryhunter.github.io/barback/}\n}`)}
+              onClick={() => void copyBibtex(BIBTEX)}
               className={cx("inline-flex min-h-11 items-center gap-1 transition-colors hover:text-ink sm:min-h-0", FOCUS)}
             >
               {copiedBibtex === "copied" ? <Check className="size-3.5 text-accent" /> : <Copy className="size-3.5" />}
@@ -964,7 +965,7 @@ export default function App() {
               Validation
             </PageLink>
             <a href="https://github.com/strawberryHunter/barback" target="_blank" rel="noreferrer" className={cx("inline-flex min-h-11 items-center transition-colors hover:text-ink sm:min-h-0", FOCUS)}>
-              Star on GitHub
+              Source code
             </a>
             <span className="font-mono text-[16px]">MIT</span>
           </div>

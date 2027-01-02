@@ -22,6 +22,7 @@ import { perceive } from "../src/lib/perceive";
 import { publishedTiles, teachesMapping } from "../src/lib/mapping";
 import type { Tile } from "../src/lib/tiles";
 import { isomorphism, neighbours, type Bond } from "../src/lib/graph";
+import { interval } from "./interval";
 
 const ARGS = process.argv.slice(2).filter((a) => a !== "--");
 const RUN = ARGS[0];
@@ -104,8 +105,16 @@ for (const kind of EXTERNAL ? ["external"] : ["random", "similar"]) {
       console.log(`  ${name.padEnd(34)} same mapping ${String(r["same mapping, % of molecules"]).padStart(5)} %   beads found ${String(r["published beads found, %"]).padStart(5)} %   atoms + type ${String(r["atoms and type both right, % of beads"]).padStart(5)} %   type of found beads ${String(r["right type among the beads found, %"]).padStart(5)} %`);
       return r;
     };
+    // the 95 % intervals of the two measures that the page shows, by resampling molecules
+    const intervals = (rowOf: (id: string) => Row) => {
+      const of = (f: (r: Row) => { right: number; of: number }) => {
+        const { low, high } = interval(ids.map((id) => f(rowOf(id))));
+        return [low, high];
+      };
+      return { "same mapping, % of molecules": of((r) => ({ right: r.same ? 1 : 0, of: 1 })), "atoms and type both right, % of beads": of((r) => ({ right: r.both, of: r.beads })) };
+    };
     console.log(`${label}: ${ids.length} molecules, ${sum((id) => ours.get(id)!, (r) => r.beads)} published beads`);
-    return { molecules: ids.length, "Auto-MartiniM3": line("Auto-MartiniM3", auto), [EXTERNAL ? "Barback, data set in none of its models" : `Barback, molecule left out (${kind} folds)`]: line(EXTERNAL ? "Barback, never seen" : `Barback, left out (${kind} folds)`, (id) => ours.get(id)!) };
+    return { molecules: ids.length, "Auto-MartiniM3": line("Auto-MartiniM3", auto), [EXTERNAL ? "Barback, data set in none of its models" : `Barback, molecule left out (${kind} folds)`]: line(EXTERNAL ? "Barback, never seen" : `Barback, left out (${kind} folds)`, (id) => ours.get(id)!), beads: sum((id) => ours.get(id)!, (r) => r.beads), "95 % intervals": { "Auto-MartiniM3": intervals(auto), Barback: intervals((id) => ours.get(id)!) } };
   };
   const both = [...theirs.keys()].filter((id) => ours.has(id));
   const all = [...theirs.keys(), ...failed.keys()].filter((id) => ours.has(id));

@@ -4,7 +4,6 @@
  * sources. Every number is read from src/data/provenance.json, which scripts/provenance.ts writes from the
  * validation files; a test fails when the two no longer agree. The long account is on the Models and data screen.
  */
-import { Check } from "lucide-react";
 import type { ReactNode } from "react";
 import account from "../data/provenance.json";
 import gromacsRuns from "../../validation/gromacs-runs.json";
@@ -156,7 +155,7 @@ function Duel({ measure, tool, ours, theirs, mark }: { measure: string; tool: st
  * The benchmark against the tool that exists already, as two pairs of bars: on the molecules of a library Barback
  * never saw where that was run, otherwise on its own library with each molecule left out.
  */
-export function Benchmark({ compact = false }: { compact?: boolean } = {}) {
+export function Benchmark() {
   const { against } = ACCOUNT;
   const { answered, unseen } = against;
   const modelTotal = ACCOUNT.data.reduce((t, d) => t + (d.count?.molecules ?? 0), 0);
@@ -165,7 +164,7 @@ export function Benchmark({ compact = false }: { compact?: boolean } = {}) {
     : answered.rows.map((row) => <Duel key={row.measure} measure={row.measure} tool={against.tool} ours={row.random} theirs={row.theirs} mark={row.similar} />);
   return (
     <section aria-label={`Benchmark against ${against.tool}`} className="flex h-full flex-col justify-between gap-5 rounded-xl border border-line bg-paper p-4 sm:p-6">
-      <div className={cx("grid gap-6", compact ? "grid-cols-1 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] lg:items-start" : "lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_minmax(0,1fr)] lg:items-stretch")}>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_minmax(0,1fr)] lg:items-stretch">
         <div>
           <h3 className="font-display text-[22px] leading-tight text-ink">
             Barback vs{" "}
@@ -184,19 +183,12 @@ export function Benchmark({ compact = false }: { compact?: boolean } = {}) {
               </>
             )}
           </p>
-          {!compact && (
-            <p className="mt-2 font-mono text-[16px] text-muted">
-              <span className="nums text-ink">{modelTotal.toLocaleString("en-US")}</span> models · <span className="whitespace-nowrap"><span className="nums text-ink">{ACCOUNT.checks.sasa.median.toFixed(2)}&nbsp;%</span> vs gmx sasa</span>
-            </p>
-          )}
+          <p className="mt-2 font-mono text-[16px] text-muted">
+            <span className="nums text-ink">{modelTotal.toLocaleString("en-US")}</span> models · <span className="whitespace-nowrap"><span className="nums text-ink">{ACCOUNT.checks.sasa.median.toFixed(2)}&nbsp;%</span> vs gmx sasa</span>
+          </p>
         </div>
-        {compact ? <div className="grid gap-4 sm:gap-5 sm:border-t sm:border-line sm:pt-5 sm:grid-cols-2 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0 sm:[&>*:first-child]:border-l-0 sm:[&>*:first-child]:pl-0">{bars}</div> : bars}
+        {bars}
       </div>
-      {compact && unseen && (
-        <p className="border-t border-line pt-4 text-[16px] leading-relaxed text-muted">
-          Counted where {against.tool} gave a model: <span className="nums font-mono text-ink">{unseen.answered.molecules}</span> of <span className="nums font-mono text-ink">{unseen.all.molecules}</span> molecules. Longer bar is better.
-        </p>
-      )}
     </section>
   );
 }
@@ -321,48 +313,41 @@ export const FEATURES: readonly { what: string; has: Has }[] = [
   { what: "MCP server for AI assistants", has: [true, false, false, false, false] },
   { what: "GROMACS folder that runs as it is", has: [true, false, false, true, false] },
   { what: "Checks each result: geometry, bonds through rings", has: [true, false, false, true, false] },
+  { what: "Relaxes the atoms with a force field", has: [false, false, true, true, false] },
 ];
 
 /** Which of the other tools do a thing too, in words: what a phone shows in place of the columns. */
 export function alsoBy(has: Has): string {
   const others = TOOLS.filter((_, k) => k > 0 && has[k]).map((tool) => tool.name);
+  if (!has[0]) return `Not Barback; ${others.join(", ")}`;
   if (!others.length) return "Only Barback";
   return others.length === TOOLS.length - 1 ? "All of them do" : `Also ${others.join(", ")}`;
 }
 
-/** What Barback does beside the tools that exist already: a table of ticks, or on a phone a list with the others named. */
+/** What each program does: a table of yes and no, or on a phone a list with the programs named. */
 export function Features() {
   return (
-    <section aria-label="What each tool does">
-      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2 sm:mb-6">
-        <h3 className="font-display text-[28px] leading-tight text-ink sm:text-[38px]">
-          Beside the other tools
-        </h3>
-        <p className="text-[16px] text-muted">
-          <span className="sm:hidden">What Barback does, and who else does it. Not how well.</span>
-          <span className="max-sm:hidden">A tick says the tool does it, not how well.</span> Read from each tool&apos;s public version and README.
-        </p>
-      </div>
-      <ul className="divide-y divide-line rounded-xl border border-line bg-paper sm:hidden">
+    <>
+      <ul className="divide-y divide-line border-b border-t-2 border-b-ink border-t-ink sm:hidden">
         {FEATURES.map((f) => (
-          <li key={f.what} className="px-4 py-2.5 text-[16px] leading-snug">
+          <li key={f.what} className="py-2 text-[16px] leading-snug">
             <span className="block text-ink">{f.what}</span>
-            <span className={cx("block", alsoBy(f.has) === "Only Barback" ? "font-semibold text-accent" : "text-muted")}>{alsoBy(f.has)}</span>
+            <span className="block text-muted">{alsoBy(f.has)}</span>
           </li>
         ))}
       </ul>
-      {/* relative: the words for screen readers in the cells are placed out of the flow, and must stay inside this scroller */}
-      <div className="relative hidden overflow-x-auto rounded-xl border border-line bg-paper sm:block">
-        <table className="w-full min-w-[58rem] border-collapse text-[16px]">
+      {/* relative: nothing placed out of the flow may leave this scroller */}
+      <div className="relative hidden overflow-x-auto sm:block">
+        <table className="w-full min-w-[52rem] border-collapse border-b border-t-2 border-b-ink border-t-ink text-[16px]">
           <thead>
-            <tr className="border-b border-line bg-side/70">
-              <th scope="col" className="px-5 py-3.5 text-left text-[16px] font-semibold text-ink">
-                What it does
+            <tr className="border-b border-ink">
+              <th scope="col" className="py-2 pr-4 text-left font-semibold text-ink">
+                Function
               </th>
-              {TOOLS.map((tool, k) => (
-                <th key={tool.name} scope="col" className={cx("w-[8.5rem] whitespace-nowrap px-4 py-3.5 text-center text-[16px]", k === 0 ? "bg-accent/[0.08] font-semibold text-accent" : "font-medium text-muted")}>
+              {TOOLS.map((tool) => (
+                <th key={tool.name} scope="col" className="w-[8.5rem] whitespace-nowrap px-3 py-2 text-left font-semibold text-ink">
                   {tool.url ? (
-                    <a href={tool.url} target="_blank" rel="noreferrer" className={cx("text-muted hover:text-ink hover:underline hover:underline-offset-2", FOCUS)}>
+                    <a href={tool.url} target="_blank" rel="noreferrer" className={cx("underline decoration-line underline-offset-2 hover:decoration-accent", FOCUS)}>
                       {tool.name}
                     </a>
                   ) : (
@@ -372,26 +357,15 @@ export function Features() {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-line">
+          <tbody>
             {FEATURES.map((f) => (
-              <tr key={f.what} className="transition-colors hover:bg-side/35">
-                <th scope="row" className="px-5 py-3.5 text-left font-normal text-ink">
+              <tr key={f.what}>
+                <th scope="row" className="py-1.5 pr-4 text-left font-normal text-ink">
                   {f.what}
                 </th>
                 {f.has.map((yes, k) => (
-                  <td key={k} className={cx("px-4 py-3.5 text-center", k === 0 && "bg-accent/[0.045]")}>
-                    {yes ? (
-                      k === 0 ? (
-                        <span aria-hidden="true" className="inline-grid size-5 place-items-center rounded bg-accent text-on-accent">
-                          <Check className="size-3" strokeWidth={2.75} />
-                        </span>
-                      ) : (
-                        <Check aria-hidden="true" strokeWidth={2} className="mx-auto size-4 text-muted" />
-                      )
-                    ) : (
-                      <span aria-hidden="true" className="text-muted/80">—</span>
-                    )}
-                    <span className="sr-only">{yes ? "yes" : "no"}</span>
+                  <td key={k} className={cx("px-3 py-1.5", yes ? "text-ink" : "text-muted")}>
+                    {yes ? "yes" : "no"}
                   </td>
                 ))}
               </tr>
@@ -399,10 +373,7 @@ export function Features() {
           </tbody>
         </table>
       </div>
-      <p className="mt-3.5 max-w-[66ch] text-[16px] leading-relaxed text-muted">
-        On the way back, Backward needs a map written for each molecule and CG2AT2 a fragment entry for each residue; cg2all is for proteins, and has a demo page that runs on a server.
-      </p>
-    </section>
+    </>
   );
 }
 

@@ -93,12 +93,13 @@ describe("shortlist", () => {
 });
 
 describe("the table of features", () => {
-  it("has a yes or a no of every tool in every row, and Barback does them all", () => {
+  it("has a yes or a no of every tool in every row, and says what Barback does not do", () => {
     expect(TOOLS[0].name).toBe("Barback");
     for (const f of FEATURES) {
       expect(f.has).toHaveLength(TOOLS.length);
-      expect(f.has[0]).toBe(true);
+      expect(f.has.some(Boolean)).toBe(true);
     }
+    expect(FEATURES.filter((f) => !f.has[0]).map((f) => f.what)).toEqual(["Relaxes the atoms with a force field"]);
   });
 
   it("gives the other tools what they do: each goes one way, all have a command line, none takes any molecule back from one structure", () => {
@@ -152,10 +153,10 @@ describe("the table of tools on a phone", () => {
     expect(alsoBy([true, false, false, false, false])).toBe("Only Barback");
     expect(alsoBy([true, false, true, true, true])).toBe("Also Backward, CG2AT2, cg2all");
     expect(alsoBy([true, true, true, true, true])).toBe("All of them do");
+    expect(alsoBy([false, false, true, true, false])).toBe("Not Barback; Backward, CG2AT2");
   });
 
-  it("lists only what Barback does itself, each line with what the table says", () => {
-    expect(FEATURES.every((f) => f.has[0])).toBe(true);
+  it("gives every line of the table with the programs that do it", () => {
     const html = renderToStaticMarkup(createElement(Features));
     for (const f of FEATURES) expect(html).toContain(`>${f.what}</span>`);
     expect(html.split(">Only Barback</span>").length - 1).toBe(FEATURES.filter((f) => !f.has.slice(1).some(Boolean)).length);

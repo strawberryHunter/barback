@@ -1,5 +1,4 @@
 /** The figure of the first screen: an example molecule in 3D or as a drawing, its beads by type, and the way into its model. */
-import { ArrowRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { MoleculeResult } from "../lib/analyze";
 import { familyColour } from "../lib/colours";
@@ -155,7 +154,7 @@ export function Preview({
               onClick={onOpen}
               className={cx("inline-flex h-11 shrink-0 sm:h-10 items-center gap-1.5 border border-accent px-3.5 text-[16px] font-semibold text-accent transition-colors hover:bg-accent hover:text-on-accent disabled:opacity-40", FOCUS)}
             >
-              Open the model <ArrowRight className="size-4" aria-hidden="true" />
+              Open the model
             </button>
           </span>
         </div>

@@ -120,7 +120,7 @@ export function beadDelay(k: number): number {
 }
 
 /** How wide the drawing really is on the screen, so the letters come out the same size whatever the window. */
-function useWidth(fallback: number): [React.RefObject<HTMLDivElement>, number] {
+export function useWidth(fallback: number): [React.RefObject<HTMLDivElement>, number] {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(fallback);
   useEffect(() => {

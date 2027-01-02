@@ -14,6 +14,9 @@
   --accent: 20 86 158;
   --on-accent: 255 255 255;
   --warn: 170 52 24;
+  /* the two series of a plot: Barback and the program beside it; checked for colour blindness on paper */
+  --mark: 20 86 158;
+  --other: 194 87 26;
   color-scheme: light;
 }
 
@@ -28,6 +31,8 @@
   --accent: 126 184 244;
   --on-accent: 12 17 24;
   --warn: 255 163 122;
+  --mark: 79 147 216;
+  --other: 217 112 47;
   color-scheme: dark;
 }
 
