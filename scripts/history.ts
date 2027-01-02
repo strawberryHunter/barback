@@ -15,11 +15,11 @@ const FILE = fileURLToPath(new URL("../validation/history.json", import.meta.url
 
 /** One released version: its commit, and what that version changed about the answer. */
 const VERSIONS: { version: string; commit: string; changed: string }[] = [
-  { version: "0.7.0", commit: "5bc576e", changed: "The first measured version: 90 log-linear weights score the ways to cut a molecule, and the bead type is a graph network averaged with the votes of similar published beads." },
-  { version: "0.9.0", commit: "b5b0518", changed: "The type became the mean of a graph network and 100 randomized decision trees, and the votes of similar beads became evidence for the reader instead of part of the answer. 18 steroid hormones and 24 amino acids were added for types only: they made the mapping worse, so the mapping does not learn from them." },
-  { version: "0.10.0", commit: "7baa30b", changed: "A graph network took over the mapping: it scores every way to cut the molecule into beads, where the 90 weights had scored them before. The settings were chosen on validation molecules, not on the test." },
-  { version: "0.11.0", commit: "7c72592", changed: "The mapping network also learns from 3,000 molecules nobody has modelled, built out of the published ones. They have no published answer, so it is only asked to keep the beads of the parent that the change does not touch. The type network was rebuilt with more atom features and several bond shells." },
-  { version: "0.12.0", commit: "e96ce99", changed: "Two atoms that share a charge, as in a nitro group, now look the same to the models whatever the order of the file, and all models were trained again. A bond that was missing from the topology, between a group and the virtual site it hangs on, is written." },
+  { version: "0.7.0", commit: "942e30c", changed: "The first measured version: 90 log-linear weights score the ways to cut a molecule, and the bead type is a graph network averaged with the votes of similar published beads." },
+  { version: "0.9.0", commit: "a5decbe", changed: "The type became the mean of a graph network and 100 randomized decision trees, and the votes of similar beads became evidence for the reader instead of part of the answer. 18 steroid hormones and 24 amino acids were added for types only: they made the mapping worse, so the mapping does not learn from them." },
+  { version: "0.10.0", commit: "aedfc01", changed: "A graph network took over the mapping: it scores every way to cut the molecule into beads, where the 90 weights had scored them before. The settings were chosen on validation molecules, not on the test." },
+  { version: "0.11.0", commit: "226cb66", changed: "The mapping network also learns from 3,000 molecules nobody has modelled, built out of the published ones. They have no published answer, so it is only asked to keep the beads of the parent that the change does not touch. The type network was rebuilt with more atom features and several bond shells." },
+  { version: "0.12.0", commit: "4e9e856", changed: "Two atoms that share a charge, as in a nitro group, now look the same to the models whatever the order of the file, and all models were trained again. A bond that was missing from the topology, between a group and the virtual site it hangs on, is written." },
 ];
 
 /** The rows of the README table, in the order they stand there. */

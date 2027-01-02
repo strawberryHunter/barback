@@ -39,7 +39,7 @@ export function searchOf(screen: Screen, before = ""): string {
 }
 
 const TITLES: Record<Screen, string> = {
-  landing: "Barback \u2014 Martini 3, both ways.",
+  landing: "Barback: atomistic structures to Martini 3 models, and back",
   work: "Martini 3 model",
   back: "Beads to atoms",
   guide: "Bead types",
