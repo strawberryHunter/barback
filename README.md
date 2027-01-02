@@ -373,6 +373,10 @@ scripts/walk.ts -- write`. The history below it is
 tests of each released version out of the table in the README of that version's own commit, so the page cannot
 claim a number that was never published, and a test fails when its last row and the benchmark files disagree.
 
+## Contact
+
+Need this for larger projects or in a company setting? [Open an issue](https://github.com/strawberryHunter/barback/issues) to get in touch.
+
 ## What it is built on
 
 The published Martini 3 models it learns from, all Apache-2.0, are listed with their commits and papers in
