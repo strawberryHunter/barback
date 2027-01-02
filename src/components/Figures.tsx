@@ -40,7 +40,7 @@ export function percentOff(pairs: readonly (readonly [number, number])[]): { med
 export function Numbered({ label, data, children, caption, className }: { label: string; data?: string; children: ReactNode; caption: ReactNode; className?: string }) {
   const table = label.startsWith("Table");
   const words = (
-    <figcaption className={cx("max-w-[78ch] text-[16px] leading-[1.5] text-muted", table ? "mb-3" : "mt-3")}>
+    <figcaption className={cx("max-w-[72ch] font-['STIX_Two_Text'] text-[18px] leading-[1.42] text-ink", table ? "mb-3" : "mt-3")}>
       <b className="font-semibold text-ink">{label}.</b> {caption}
       {data && (
         <>
@@ -118,7 +118,7 @@ const span = (e: Estimate) => `${e.value.toFixed(1)} (${e.low.toFixed(1)}\u2013$
 export function AgreementPlot() {
   const [box, width] = useWidth(600);
   const { rows, tool } = DATA.agreement;
-  const narrow = width < 520;
+  const narrow = width < 460;
   const left = narrow ? 8 : 126;
   const right = width - (narrow ? 14 : 142);
   const at = scale(0, 100, left, right);

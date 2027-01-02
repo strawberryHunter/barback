@@ -36,7 +36,7 @@ function ModelPane({ dark, copied, onCopy }: { dark: boolean; copied: "idle" | "
   const art = "mx-auto w-full max-w-[16rem]";
   return (
     <div>
-      <div className="grid items-center gap-x-4 gap-y-3 px-4 py-5 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1.15fr)] sm:px-6 sm:py-8">
+      <div className="grid items-center gap-x-4 gap-y-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1.15fr)] sm:py-5">
         <BeadThumb chem={WALK.chem} flat={WALK.flat} atoms={[]} dark={dark} width={150} height={124} bond={24} className={cx(art, "max-sm:hidden")} />
         <ArrowRight className="size-5 text-muted max-sm:hidden" aria-hidden="true" />
         <CutThumb chem={WALK.chem} flat={WALK.flat} beads={WALK.cuts[0].beads} dark={dark} width={150} height={124} bond={24} className={art} title={`${WALK.name} in ${WALK.beads.length} beads`} />
@@ -48,16 +48,16 @@ function ModelPane({ dark, copied, onCopy }: { dark: boolean; copied: "idle" | "
           <li className="py-1.5 text-ink">GROMACS folder in water</li>
         </ul>
       </div>
-      <p className="border-t border-line px-4 py-3 text-[16px] text-muted sm:px-6">
+      <p className="border-t border-line py-3 text-[16px] text-muted">
         {WALK.name.charAt(0).toUpperCase() + WALK.name.slice(1)}: {WALK.chem.atoms.length} heavy atoms in {WALK.beads.length} beads, {WALK.beads.map((b) => b.type).join(" ")}.
       </p>
       <details className="border-t border-line">
-        <summary className={cx("cursor-pointer px-4 py-3 text-[16px] font-medium text-accent underline decoration-1 underline-offset-4 sm:px-6", FOCUS)}>Read {WALK.files[0].name}</summary>
+        <summary className={cx("cursor-pointer py-3 text-[16px] font-medium text-accent underline decoration-1 underline-offset-4", FOCUS)}>Read {WALK.files[0].name}</summary>
         <div className="border-t border-line">
-          <pre className="max-h-[26rem] overflow-auto px-4 py-4 font-mono text-[16px] leading-[1.6] text-ink sm:px-6">
+          <pre className="max-h-[26rem] overflow-auto bg-side px-4 py-4 font-mono text-[16px] leading-[1.6] text-ink">
             <code>{WALK.itp.trimEnd()}</code>
           </pre>
-          <div className="border-t border-line px-4 py-2.5 sm:px-6">
+          <div className="py-2.5">
             <CopyButton state={copied} onCopy={onCopy} />
           </div>
         </div>
@@ -84,8 +84,8 @@ function BackPane() {
     { name: "Rings threaded by a bond", value: String(back.threaded) },
   ];
   return (
-    <div className="px-4 py-5 sm:px-6 sm:py-8">
-      <h4 className="text-[18px] font-semibold text-ink">Backmapping test, {back.molecules} molecules</h4>
+    <div>
+      <h3 className="text-[17px] font-semibold text-ink">Backmapping test, {back.molecules} molecules</h3>
       <dl className="mt-3 divide-y divide-line border-y border-line text-[17px]">
         {counts.map((c) => (
           <div key={c.name} className="flex items-baseline justify-between gap-4 py-2.5">
@@ -105,13 +105,13 @@ function BackPane() {
 function CommandPane({ copied, onCopy }: { copied: "idle" | "copied" | "failed"; onCopy: () => void }) {
   return (
     <div>
-      <pre className="overflow-x-auto px-4 py-5 font-mono text-[16px] leading-[1.7] text-ink sm:px-6">
+      <pre className="overflow-x-auto bg-side px-4 py-4 font-mono text-[16px] leading-[1.7] text-ink">
         <code>{CLI_SNIPPET}</code>
       </pre>
-      <div className="border-t border-line px-4 py-2.5 sm:px-6">
+      <div className="py-2.5">
         <CopyButton state={copied} onCopy={onCopy} />
       </div>
-      <dl className="grid gap-x-8 gap-y-2.5 border-t border-line px-4 py-4 text-[16px] sm:grid-cols-2 sm:px-6">
+      <dl className="grid gap-x-8 gap-y-2.5 border-t border-line py-4 text-[16px] sm:grid-cols-2">
         {MCP_TOOLS.map((tool) => (
           <div key={tool.name} className="min-w-0">
             <dt className="break-words font-mono text-ink">{tool.name}</dt>
@@ -146,36 +146,37 @@ export function Showcase({ dark, onExample, onBack }: { dark: boolean; onExample
       action: null,
     },
   ];
+  const shown = parts.find((part) => part.key === open) ?? parts[0];
   return (
-    <section aria-labelledby="pipeline-heading" className="mx-auto page-width px-4 sm:px-5">
-      <div className="border-t border-line py-7 sm:py-9">
-        <h2 id="pipeline-heading" className="text-[24px] font-semibold leading-tight text-ink sm:text-[26px]">
-          Output
-        </h2>
-        <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-10">
-          <ul className="divide-y divide-line self-start border-y border-line">
-            {parts.map((part) => {
-              const active = open === part.key;
-              return (
-                <li key={part.key} className={cx(active && "bg-side")}>
-                  <button type="button" aria-pressed={active} aria-controls="what-you-get" onClick={() => setOpen(part.key)} className={cx("block w-full px-4 py-3 text-left transition-colors sm:py-4", !active && "hover:bg-side/60", FOCUS)}>
-                    <span className="block text-[18px] font-semibold leading-snug text-ink ">{part.title}</span>
-                    <span className={cx("mt-1 block text-[16px] leading-relaxed text-muted", !active && "max-sm:hidden")}>{part.body}</span>
-                  </button>
-                  {active && part.action && (
-                    <button type="button" onClick={part.action.go} className={cx("mb-3 ml-4 inline-flex min-h-11 items-center gap-1.5 text-[17px] font-semibold text-accent underline decoration-1 underline-offset-4 sm:min-h-8", FOCUS)}>
-                      {part.action.label}
-                    </button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-          <div id="what-you-get" aria-live="polite" className="min-w-0 self-start overflow-hidden border border-line bg-paper">
-            {open === "cg" ? <ModelPane dark={dark} copied={copied} onCopy={() => void copy(WALK.itp)} /> : open === "back" ? <BackPane /> : <CommandPane copied={copied} onCopy={() => void copy(CLI_SNIPPET)} />}
-          </div>
-        </div>
+    <div>
+      <div role="group" aria-label="What comes out" className="flex flex-wrap gap-x-7 border-b border-line">
+        {parts.map((part) => (
+          <button
+            key={part.key}
+            type="button"
+            aria-pressed={open === part.key}
+            aria-controls="what-you-get"
+            onClick={() => setOpen(part.key)}
+            className={cx("-mb-px min-h-11 border-b-2 text-left text-[17px] transition-colors", FOCUS, open === part.key ? "border-accent font-semibold text-ink" : "border-transparent text-muted hover:text-ink")}
+          >
+            {part.title}
+          </button>
+        ))}
       </div>
-    </section>
+      <p className="mt-4 max-w-[78ch] text-[17px] leading-[1.5] text-ink">
+        {shown.body}
+        {shown.action && (
+          <>
+            {" "}
+            <button type="button" onClick={shown.action.go} className={cx("text-accent underline decoration-1 underline-offset-2 hover:text-ink max-sm:min-h-11", FOCUS)}>
+              {shown.action.label}
+            </button>
+          </>
+        )}
+      </p>
+      <div id="what-you-get" aria-live="polite" className="mt-4 min-w-0">
+        {open === "cg" ? <ModelPane dark={dark} copied={copied} onCopy={() => void copy(WALK.itp)} /> : open === "back" ? <BackPane /> : <CommandPane copied={copied} onCopy={() => void copy(CLI_SNIPPET)} />}
+      </div>
+    </div>
   );
 }

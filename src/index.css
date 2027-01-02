@@ -46,10 +46,10 @@
   }
 }
 
-/* Headings and measured numbers: the same face as the text, heavier and a little closer. */
+/* Headings and the words under a figure: STIX Two, the face that was made for scientific journals. */
 .font-display {
   font-weight: 600 !important;
-  letter-spacing: -0.018em !important;
+  letter-spacing: 0 !important;
 }
 
 html,

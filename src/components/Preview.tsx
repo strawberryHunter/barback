@@ -1,7 +1,6 @@
 /** The figure of the first screen: an example molecule in 3D or as a drawing, its beads by type, and the way into its model. */
 import { useEffect, useMemo, useState } from "react";
 import type { MoleculeResult } from "../lib/analyze";
-import { familyColour } from "../lib/colours";
 import { explainType } from "../lib/guide";
 import { EXAMPLES } from "../lib/menu";
 import { moleculeToScene } from "../lib/moleculeScene";
@@ -13,7 +12,7 @@ import { cx, FOCUS } from "./ui";
 /** A bead type in a few words: its size, its kind and how polar it is. */
 export function typeLine(type: string): string {
   const { size, family, level } = explainType(type);
-  return `${type}: ${size.name.toLowerCase()} bead of about ${size.atoms} heavy atoms, ${family.name.toLowerCase()}, ${level.words.replace(/\.$/, "")}`;
+  return `${type}: ${size.name.toLowerCase()} bead of about ${size.atoms} heavy atoms, ${family.name.toLowerCase()}. ${level.words.replace(/\.$/, "")}`;
 }
 
 /** What stands under the picture: the heavy atoms of the molecule and its beads. */
@@ -88,8 +87,8 @@ export function Preview({
   );
 
   return (
-    <figure className="flex flex-col border border-line bg-paper">
-      <div role="group" aria-label="Example molecules" className="flex flex-wrap gap-1.5 border-b border-line p-2.5">
+    <div className="flex flex-col">
+      <div role="group" aria-label="Example molecules" className="flex flex-wrap gap-x-5 border-b border-line">
         {EXAMPLES.map((ex) => (
           <button
             key={ex.file}
@@ -97,7 +96,7 @@ export function Preview({
             aria-pressed={ex.file === file}
             title={ex.what}
             onClick={() => onPick(ex.file)}
-            className={cx("h-11 whitespace-nowrap px-2 sm:h-10 text-[16px] transition-colors max-sm:grow sm:px-3", FOCUS, ex.file === file ? "bg-accent font-semibold text-on-accent" : "bg-side text-ink hover:bg-raised")}
+            className={cx("-mb-px h-11 whitespace-nowrap border-b-2 text-[16px] transition-colors sm:h-10", FOCUS, ex.file === file ? "border-accent font-semibold text-ink" : "border-transparent text-muted hover:text-ink")}
           >
             {ex.name}
           </button>
@@ -106,7 +105,7 @@ export function Preview({
 
       {mode === "3d" && scene3d ? (
         <div className={cx("flex-1 transition-opacity duration-200", loading && "opacity-60")}>
-          <SceneView scene={scene3d} dark={dark} stage="figure" compact autoRotate bothWays initialMix={0.72} marked={selected} />
+          <SceneView scene={scene3d} dark={dark} stage="figure" compact bothWays initialMix={0.72} marked={selected} onMark={(bead) => setSelected((was) => (was === bead ? null : bead))} />
         </div>
       ) : (
         <div className={cx("flex min-h-[320px] flex-1 items-center px-4 py-4 transition-opacity duration-200 sm:min-h-[435px] sm:px-8", loading && molecule && mode === "2d" && "opacity-60")}>
@@ -120,27 +119,10 @@ export function Preview({
         </div>
       )}
 
-      <figcaption className="border-t border-line px-3 py-3 text-[16px] sm:px-4">
-        {molecule && (
-          <ul aria-label={`Bead types of ${name}`} className="flex flex-wrap gap-1.5">
-            {molecule.beads.map((bead, k) => (
-              <li key={k}>
-                <button
-                  type="button"
-                  aria-pressed={selected === k}
-                  onClick={() => setSelected(selected === k ? null : k)}
-                  className={cx("inline-flex h-11 items-center gap-1.5 border px-2 sm:h-9 font-mono text-[16px] text-ink transition-colors", FOCUS, selected === k ? "border-accent bg-side" : "border-line hover:bg-side")}
-                >
-                  <span className="size-2.5 rounded-full" style={{ background: dark ? familyColour(bead.type).fillDark : familyColour(bead.type).fill }} aria-hidden="true" />
-                  {bead.type}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {/* three lines are kept free, so that the picture does not shrink when a type is read */}
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
-          <span aria-live="polite" className="min-h-[3lh] min-w-0 basis-full text-muted sm:flex-1 sm:basis-64">
+      <div className="border-t border-line pt-2.5 text-[16px]">
+        {/* two lines are kept free, so that the picture does not shrink when a type is read */}
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2.5">
+          <span aria-live="polite" className="min-h-[2lh] min-w-0 basis-full text-muted sm:flex-1 sm:basis-64">
             {molecule ? (selected !== null ? typeLine(molecule.beads[selected].type) : `${previewLine(molecule)}. Press a type to see its bead.`) : "\u2026"}
           </span>
           <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -158,7 +140,7 @@ export function Preview({
             </button>
           </span>
         </div>
-      </figcaption>
-    </figure>
+      </div>
+    </div>
   );
 }

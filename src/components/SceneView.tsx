@@ -6,6 +6,7 @@ import type { Scene } from "../lib/backmap/job";
 import { FAMILY, familyColour } from "../lib/colours";
 import { pour, POUR } from "../lib/menu";
 import { nicheView } from "../lib/niche";
+import { rails } from "../lib/rails";
 import { fitZoom, createWebGLRenderer, hexToRgb, MAX_OCCLUDERS, projectParams, studioBeadColor, studioElementColor, type RenderFrameData, type WebGL2MolecularRenderer } from "../lib/render3d";
 import { atomRadius, beadRadius, blend, bondsAmong, boxFits, ease, elementColour, moleculeColour, moleculesOf, shown, span, turned } from "../lib/scene3d";
 import { cx, FOCUS, IconButton } from "./ui";
@@ -481,6 +482,21 @@ function paint2D(ctx: CanvasRenderingContext2D, width: number, height: number, p
   ctx.globalAlpha = 1;
 }
 
+/** The strip that the labels of a figure take above and below the molecule, px. */
+const LABEL_ROOM = 64;
+
+/** Where every bead stands on a stage of this size, px, with its radius there: the same camera as the renderer's. */
+export function stageSpots(scene: Scene, view: View, size: { width: number; height: number }, picked: { middle: readonly number[]; reach: number }): { x: number; y: number; r: number }[] {
+  const { eye, unit } = projectParams(size.width, size.height, picked.reach, view.zoom);
+  const m = turned(view.yaw, view.pitch);
+  const { positions, heavy } = scene.beads;
+  return Array.from(heavy, (n, i) => {
+    const [x, y, z] = [0, 1, 2].map((k) => positions[3 * i + k] - picked.middle[k]);
+    const grow = eye / (eye - (m[6] * x + m[7] * y + m[8] * z));
+    return { x: size.width / 2 + (m[0] * x + m[1] * y + m[2] * z) * unit * grow, y: size.height / 2 - (m[3] * x + m[4] * y + m[5] * z) * unit * grow, r: beadRadius(n) * unit * grow };
+  });
+}
+
 /**
  * Interactive 3D molecular viewer.
  * `scene.atoms` is null until backmapping finishes; `show` isolates one molecule.
@@ -495,6 +511,7 @@ export function SceneView({
   stage = "auto",
   bothWays = false,
   marked = null,
+  onMark,
 }: {
   scene: Scene;
   dark: boolean;
@@ -507,6 +524,8 @@ export function SceneView({
   bothWays?: boolean;
   /** this bead stands out, the others step back */
   marked?: number | null;
+  /** given, every bead gets its type as a label beside the molecule, and a press on it hands the bead over */
+  onMark?: (bead: number) => void;
 }) {
   const isFigure = stage === "figure";
   const frame = useRef<HTMLDivElement>(null);
@@ -532,10 +551,19 @@ export function SceneView({
   const isSingle = alone !== null || (!hasWater && molecules.length === 1);
   const defaultView = useMemo<View>(() => {
     const { positions, heavy } = scene.beads;
-    if (isFigure) return nicheView(positions, (i) => beadRadius(heavy[i]), { ...size, pitch: 0.22, wanted: 1.32, pad: SINGLE_PAD });
+    if (isFigure) {
+      const fitted = nicheView(positions, (i) => beadRadius(heavy[i]), { ...size, pitch: 0.22, wanted: 1.32, pad: SINGLE_PAD });
+      if (!onMark) return fitted;
+      // a labelled figure does not turn by itself: it fills the stage as it is seen, less a strip for the labels above and below
+      const whole = span(positions, Uint32Array.from(heavy, (_, i) => i));
+      const spots = stageSpots(scene, fitted, size, { middle: whole.middle, reach: whole.reach + SINGLE_PAD });
+      const across = Math.max(...spots.map((p) => Math.abs(p.x - size.width / 2) + p.r));
+      const up = Math.max(...spots.map((p) => Math.abs(p.y - size.height / 2) + p.r));
+      return { ...fitted, zoom: fitted.zoom * Math.min((size.width / 2 - 24) / across, (size.height / 2 - LABEL_ROOM) / up) };
+    }
     const wanted = compact ? { yaw: 0.18, pitch: 0.22, zoom: 1.32 } : { yaw: START.yaw, pitch: START.pitch, zoom: isSingle ? 1.18 : 1 };
     return { ...wanted, zoom: fitZoom(wanted.zoom, size.width, size.height) };
-  }, [scene, isFigure, compact, isSingle, size]);
+  }, [scene, isFigure, compact, isSingle, size, onMark === undefined]);
   const [view, setView] = useState<View>(defaultView);
   // a view that nobody has turned yet follows the stage when its size changes, so that a narrow stage does not cut the system
   // (one that turns by itself keeps its turn and takes the zoom); on the first screen another molecule starts from its own view
@@ -731,6 +759,37 @@ export function SceneView({
     return (["P", "N", "C", "X", "Q", "D"] as const).filter((k) => seen.has(k));
   }, [isSingle, scene.beads.types]);
 
+  const names = scene.beads.types;
+  const spots = onMark && isSingle && names?.length === beadCount ? stageSpots(scene, view, size, picked).map((s, i) => ({ ...s, wide: 9.2 * names[i].length + 12 })) : [];
+  const labels = rails(spots, size.width, size.height);
+
+  // beside the labels of a figure there is no free corner: there the buttons stand in the row below
+  const controls = (
+    <div
+      className={cx(
+        "flex gap-0.5 rounded-md",
+        onMark ? "" : isFigure ? "absolute bottom-3 right-3 border border-line bg-paper p-0.5" : "absolute right-2.5 top-2.5 border border-line/80 p-0.5 bg-paper/85 backdrop-blur-sm",
+      )}
+    >
+      <IconButton label="Closer" onClick={() => zoom(1.25)} className={isFigure ? "size-11 sm:size-9" : "size-7"}>
+        <Plus className="size-3.5" />
+      </IconButton>
+      <IconButton label="Further away" onClick={() => zoom(1 / 1.25)} className={isFigure ? "size-11 sm:size-9" : "size-7"}>
+        <Minus className="size-3.5" />
+      </IconButton>
+      <IconButton
+        label="Turn it back"
+        onClick={() => {
+          userMovedRef.current = true;
+          setView(defaultView);
+        }}
+        className={isFigure ? "size-11 sm:size-9" : "size-7"}
+      >
+        <RotateCcw className="size-3.5" />
+      </IconButton>
+    </div>
+  );
+
   const legend = presentFamilies.map((fam) => (
     <span key={fam} className="inline-flex items-center gap-1.5">
       <span className="size-2.5 rounded-full" style={{ background: dark ? FAMILY[fam].fillDark : FAMILY[fam].fill }} aria-hidden="true" />
@@ -744,7 +803,7 @@ export function SceneView({
         ref={frame}
         className={cx(
           "relative w-full overflow-hidden",
-          isFigure ? "min-h-[270px] flex-1 bg-paper sm:min-h-[390px] min-[1900px]:min-h-[520px]" : compact && "min-h-[330px] flex-1",
+          isFigure ? "min-h-[270px] flex-1 bg-paper sm:min-h-[390px] lg:min-h-[520px]" : compact && "min-h-[330px] flex-1",
         )}
         style={
           isFigure
@@ -796,29 +855,33 @@ export function SceneView({
             step[e.key]();
           }}
         />
-        <div
-          className={cx(
-            "absolute flex gap-0.5 rounded-md border p-0.5",
-            isFigure ? "bottom-3 right-3 border-line bg-paper" : "right-2.5 top-2.5 border-line/80 bg-paper/85 backdrop-blur-sm",
-          )}
-        >
-          <IconButton label="Closer" onClick={() => zoom(1.25)} className={isFigure ? "size-11 sm:size-9" : "size-7"}>
-            <Plus className="size-3.5" />
-          </IconButton>
-          <IconButton label="Further away" onClick={() => zoom(1 / 1.25)} className={isFigure ? "size-11 sm:size-9" : "size-7"}>
-            <Minus className="size-3.5" />
-          </IconButton>
-          <IconButton
-            label="Turn it back"
-            onClick={() => {
-              userMovedRef.current = true;
-              setView(defaultView);
-            }}
-            className={isFigure ? "size-11 sm:size-9" : "size-7"}
-          >
-            <RotateCcw className="size-3.5" />
-          </IconButton>
-        </div>
+        {labels.length > 0 && names && (
+          <>
+            <svg className="pointer-events-none absolute inset-0 size-full" aria-hidden="true">
+              {labels.map((l, i) => (
+                <g key={i} opacity={marked === null || marked === i ? 1 : 0.25}>
+                  <line x1={l.x} y1={l.y + (l.isAbove ? 12 : -12)} x2={spots[i].x} y2={spots[i].y} className="stroke-ink" strokeWidth={marked === i ? 1.75 : 0.9} />
+                  <circle cx={spots[i].x} cy={spots[i].y} r={2.5} className="fill-ink" />
+                </g>
+              ))}
+            </svg>
+            <ul aria-label="Bead types" className="pointer-events-none absolute inset-0">
+              {labels.map((l, i) => (
+                <li key={i} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: l.x, top: l.y }}>
+                  <button
+                    type="button"
+                    aria-pressed={marked === i}
+                    onClick={() => onMark?.(i)}
+                    className={cx("pointer-events-auto h-11 px-0.5 text-[16px] leading-none text-ink sm:h-7", FOCUS, marked === i ? "font-bold underline decoration-2 underline-offset-4" : "font-medium hover:underline hover:underline-offset-4")}
+                  >
+                    {names[i]}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {!onMark && controls}
 
         {!isFigure && presentFamilies.length > 0 && (
           <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-line/70 bg-paper/85 px-2.5 py-1 text-[16px] text-muted backdrop-blur-sm">{legend}</div>
@@ -829,7 +892,7 @@ export function SceneView({
         className={cx(
           "flex flex-wrap items-center gap-x-4 gap-y-2 border-t",
           isFigure
-            ? "border-line px-4 py-2.5 text-muted"
+            ? cx("border-line text-muted", onMark ? "py-1.5" : "px-4 py-2.5")
             : compact
               ? "border-line bg-side/50 px-4 py-2"
               : "border-line px-4 py-2.5",
@@ -875,6 +938,7 @@ export function SceneView({
           </button>
         </div>
 
+        {onMark && controls}
         {isFigure && presentFamilies.length > 0 && <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[16px]">{legend}</div>}
 
         {!compact &&

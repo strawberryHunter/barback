@@ -345,7 +345,7 @@ export function Features() {
                 Function
               </th>
               {TOOLS.map((tool) => (
-                <th key={tool.name} scope="col" className="w-[8.5rem] whitespace-nowrap px-3 py-2 text-left font-semibold text-ink">
+                <th key={tool.name} scope="col" className="w-[7.75rem] whitespace-nowrap px-2 py-2 text-left font-semibold text-ink">
                   {tool.url ? (
                     <a href={tool.url} target="_blank" rel="noreferrer" className={cx("underline decoration-line underline-offset-2 hover:decoration-accent", FOCUS)}>
                       {tool.name}
@@ -364,7 +364,7 @@ export function Features() {
                   {f.what}
                 </th>
                 {f.has.map((yes, k) => (
-                  <td key={k} className={cx("px-3 py-1.5", yes ? "text-ink" : "text-muted")}>
+                  <td key={k} className={cx("px-2 py-1.5", yes ? "text-ink" : "text-muted")}>
                     {yes ? "yes" : "no"}
                   </td>
                 ))}

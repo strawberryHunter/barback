@@ -12,19 +12,19 @@ import { Features } from "./Standing";
 import { cx, FOCUS, PageLink, PhoneFold, useCopy } from "./ui";
 
 const LINK = cx("text-accent underline decoration-1 underline-offset-2 hover:text-ink", FOCUS);
-const HEADING = "text-[24px] font-semibold leading-tight text-ink sm:text-[26px]";
+const HEADING = "font-display text-[26px] leading-tight text-ink sm:text-[28px]";
 
-/** A section of the page: a plain heading over its content, a hairline above. */
-function Part({ id, title, aside, children }: { id: string; title: string; aside?: ReactNode; children: ReactNode }) {
+/** A section of the page: its heading stands in the margin of a wide page, its content beside it. */
+export function Part({ id, title, aside, children }: { id: string; title: string; aside?: ReactNode; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="border-t border-line py-7 sm:py-9">
-      <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+    <section aria-labelledby={id} className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-4 border-t border-ink py-6 sm:py-8 xl:grid-cols-[11.5rem_minmax(0,1fr)]">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 xl:block">
         <h2 id={id} className={HEADING}>
           {title}
         </h2>
         {aside}
       </div>
-      {children}
+      <div className="min-w-0">{children}</div>
     </section>
   );
 }
@@ -77,14 +77,15 @@ export function Landing({
   return (
     <div className="w-full bg-paper">
       <div className="mx-auto page-width px-4 sm:px-5">
-        <section className="grid grid-cols-[minmax(0,1fr)] gap-6 py-6 sm:py-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10">
+        <section className="grid grid-cols-[minmax(0,1fr)] gap-6 py-6 sm:py-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7.5fr)] lg:gap-14">
           <div>
-            <h1 className="text-[26px] font-semibold leading-[1.2] text-ink sm:text-[30px]">Atomistic structures to Martini 3 models, and back</h1>
-            <p className="mt-2.5 max-w-[60ch] text-[17px] leading-[1.5] text-ink">
+            <h1 className="font-display text-[32px] leading-[1.15] text-ink sm:text-[36px]">Atomistic structures to Martini 3 models, and back</h1>
+            <p className="mt-3.5 max-w-[56ch] text-[18px] leading-[1.5] text-ink">
               Barback maps a molecule onto Martini 3 beads, assigns the bead types and writes the GROMACS files. It also rebuilds atoms from a coarse-grained system. It runs in the browser: files are not uploaded.
             </p>
 
-            <h2 className="mb-2 mt-5 text-[18px] font-semibold text-ink">Atoms to beads</h2>
+            <div className="mt-6 bg-side p-4 sm:p-5">
+            <h2 className="mb-2.5 text-[18px] font-semibold text-ink">Atoms to beads</h2>
             <DropZone size="dock" title="Drop a structure here" hint="PDB, GRO, ITP, SDF, MOL2 or XYZ" isHeld={isHeld} busy={busy} onChoose={onOpenFiles} />
             {error && (
               <p role="alert" className="mt-3 border border-warn px-3.5 py-2 text-[17px] text-warn">
@@ -95,13 +96,14 @@ export function Landing({
               <NameBox size="large" busy={busy} onLookup={onLookup} seed={seed} />
             </div>
 
-            <h2 className="mb-1 mt-4 text-[18px] font-semibold text-ink">Beads to atoms</h2>
+            <h2 className="mb-1 mt-5 text-[18px] font-semibold text-ink">Beads to atoms</h2>
             <p className="text-[17px] leading-snug text-muted">
               <button type="button" onClick={onBack} className={cx(LINK, "font-medium max-sm:block max-sm:min-h-11")}>
                 Open a coarse-grained system
               </button>{" "}
               with one atomistic structure of each molecule.
             </p>
+            </div>
 
             <dl className="mt-5 border-t border-line text-[16px] leading-snug">
               {facts.map(([name, value]) => (
@@ -113,7 +115,7 @@ export function Landing({
             </dl>
           </div>
 
-          <Numbered label="Figure 1" caption={`${activePreview.name} as Barback maps it. Small spheres are atoms, large ones beads, coloured by the kind of bead type.`}>
+          <Numbered label="Figure 1" caption={`${activePreview.name} as Barback maps it. Small spheres are heavy atoms, translucent ones Martini 3 beads, labelled with their type.`}>
             <Preview file={activePreview.file} name={activePreview.name} busy={busy} dark={dark} onPick={setPreviewFile} onOpen={() => onExample(activePreview.file)} />
           </Numbered>
         </section>
@@ -122,7 +124,7 @@ export function Landing({
           id="validation-heading"
           title="Validation"
           aside={
-            <PageLink href="?view=models" onGo={onModels} className={cx(LINK, "inline-flex min-h-11 items-center text-[17px] sm:min-h-0")}>
+            <PageLink href="?view=models" onGo={onModels} className={cx(LINK, "inline-flex min-h-11 items-center text-[17px] xl:mt-1.5 xl:min-h-0")}>
               All tests and methods
             </PageLink>
           }
@@ -188,11 +190,10 @@ export function Landing({
             </PhoneFold>
           </div>
         </Part>
-      </div>
+        <Part id="pipeline-heading" title="Output">
+          <Showcase dark={dark} onExample={onExample} onBack={onBack} />
+        </Part>
 
-      <Showcase dark={dark} onExample={onExample} onBack={onBack} />
-
-      <div className="mx-auto page-width px-4 sm:px-5">
         <Part id="programs-heading" title="Other programs">
           <PhoneFold label="Table 2: what related programs do">
           <Numbered label="Table 2" caption="Functions of related programs, read from their public versions and documentation. It says what a program does, not how well.">

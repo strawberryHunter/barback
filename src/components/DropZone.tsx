@@ -1,5 +1,5 @@
 /** Minimalist drop zone and inline Name/SMILES input. */
-import { ArrowRight, Search, Upload } from "lucide-react";
+import { Search, Upload } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { cx, FOCUS } from "./ui";
 
@@ -28,7 +28,7 @@ export function DropZone({
         "group block w-full transition-colors",
         FOCUS,
         size === "dock"
-          ? cx("border border-dashed px-3 py-3 sm:px-4 sm:py-4", isHeld ? "border-accent bg-raised" : "border-muted/70 hover:border-accent hover:bg-paper")
+          ? cx("border border-dashed px-3 py-3 sm:px-4 sm:py-5", isHeld ? "border-accent bg-raised" : "border-muted bg-paper hover:border-accent")
           : cx("rounded-lg border border-dashed", isHeld ? "border-accent bg-accent/5" : "border-ink/20 bg-paper hover:border-ink/45 hover:bg-side/60"),
         size === "large" && "card flex flex-1 flex-col items-center justify-center px-6 py-9 text-center",
         size === "strip" && "rounded-lg px-4 py-3 text-left",
@@ -47,13 +47,13 @@ export function DropZone({
           </span>
         </>
       ) : size === "dock" ? (
-        <span className="block text-center">
-          {/* a phone has nothing to drop: there the button says enough, unless a file is being read */}
-          <span className={cx("block text-[18px] font-semibold text-ink", !busy && !isHeld && "max-sm:hidden")}>{says}</span>
-          <span className="mt-1 block text-balance text-[16px] leading-snug text-muted">{hint}</span>
-          <span className="mt-2.5 flex h-12 sm:mt-3.5 items-center justify-center gap-2 bg-accent px-4 text-[18px] font-semibold text-on-accent transition-opacity group-hover:opacity-90">
-            <Upload className="size-[18px]" aria-hidden="true" /> Choose a file
+        <span className="flex items-center justify-between gap-x-4 gap-y-3 max-sm:flex-col max-sm:items-stretch">
+          <span className="min-w-0 text-left">
+            {/* a phone has nothing to drop: there the button says enough, unless a file is being read */}
+            <span className={cx("block text-[18px] font-semibold leading-snug text-ink", !busy && !isHeld && "max-sm:hidden")}>{says}</span>
+            <span className="block text-[16px] leading-snug text-muted max-sm:text-center">{hint}</span>
           </span>
+          <span className="inline-flex h-12 shrink-0 items-center justify-center bg-accent px-5 text-[17px] font-semibold text-on-accent transition-opacity group-hover:opacity-90 sm:h-11">Choose a file</span>
         </span>
       ) : size === "strip" ? (
         <span className="flex items-center gap-3">
@@ -124,7 +124,7 @@ export function NameBox({ size, busy, onLookup, seed, embedded = false }: { size
         >
           {busy ? "…" : (
             <>
-              Map <ArrowRight className="size-3.5" />
+              Map
             </>
           )}
         </button>

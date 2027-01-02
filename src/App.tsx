@@ -523,7 +523,7 @@ export default function App() {
             <span className="hidden font-mono text-[16px] text-muted sm:inline">v{__APP_VERSION__}</span>
           </div>
 
-          <nav aria-label="Primary navigation" className="hidden items-center gap-1 md:flex">
+          <nav aria-label="Primary navigation" className="hidden items-stretch gap-7 self-stretch md:flex">
             {navItems.map((item) => (
               <PageLink
                 key={item.view}
@@ -531,9 +531,9 @@ export default function App() {
                 aria-current={item.active ? "page" : undefined}
                 onGo={item.onClick}
                 className={cx(
-                  "whitespace-nowrap rounded-md px-3 py-1.5 text-[16px] transition-colors",
+                  "-mb-px flex items-center whitespace-nowrap border-b-[3px] border-t-[3px] border-t-transparent text-[17px] transition-colors",
                   FOCUS,
-                  item.active ? "bg-accent font-semibold text-on-accent" : "font-normal text-ink hover:bg-raised",
+                  item.active ? "border-b-accent font-semibold text-ink" : "border-b-transparent text-muted hover:text-ink",
                 )}
               >
                 <span className="lg:hidden">{item.short}</span>
